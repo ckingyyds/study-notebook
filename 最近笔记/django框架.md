@@ -276,7 +276,9 @@ from web_app01.views import first,second
 # 请求映射关系
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("login/", login)
+    #还是得写路由和函数,很麻烦,我们等下就解决
+    path("first_page/",first),  
+	path("second_page/",second),
 ]
 ```
 
@@ -285,10 +287,13 @@ urlpatterns = [
 ```bash
 python manage.py runserver 0.0.0.0:8080
 ```
-
+http://127.0.0.1:8000/first_page/
+http://127.0.0.1:8000/second_page/
 ![image8](assets/image8.png)
 
 ## 路由分层
+
+简单来说,我们刚才在新模块写的函数,还要一个一个导入到主文件的urls里,如果函数多了不好维护
 
 在一个web项目中可能会有很多的业务单元，如果将所有的url全部维护在项目的urls.py文件中，后期路径的维护将会非常的不方便，所以后续在项目中可以将路由进行分层处理。
           
