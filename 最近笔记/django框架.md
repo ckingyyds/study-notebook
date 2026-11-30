@@ -905,6 +905,9 @@ def hello4(request):
 
 # Response对象
 
+1.单体应用
+2.前后端分离
+
 ## 响应数据
 
 **html  一般用于前后端不分离情况**
