@@ -358,7 +358,7 @@ http://127.0.0.1:8000/app01/second_page/
 
 ![image9](assets/image9.png)
 
-## 路由常见写法
+## 路由常见写法?
 
 ```python
 # 主路由
@@ -375,7 +375,7 @@ def news(request, nid):
     return HttpResponse('Hello World News nid = ' + str(nid))
 ```
 
-## 路由name
+## 路由name?
 
 路由中配置的name属性表示路由的别名，可以在一定程度上实现解耦合
 
@@ -393,7 +393,7 @@ redirect(reverse('home',kwargs={nid:1}}))
 <a href='{% url 'home' nid=1 %}'>跳转</a>
 ```
 
-## 路由namespace
+## 路由namespace?
 
 **辅助name实现路由**
 
@@ -403,7 +403,7 @@ redirect(reverse('namespace:name'))
 # 使用了namespace之后 需要设置app_name 属性
 ```
 
-# Django管理后台
+# Django管理后台?
 
 访问后台管理系统  http://localhost:8000/admin
 
@@ -426,35 +426,28 @@ python manage.py createsuperuser
 # 初识视图
 
 先讲一下HttpResponse这个函数
-先说一句：`content:` 那个灰色小字是 **PyCharm 的参数名提示**（Inlay Hint），不是你要敲的代码。你实际写的是：
-
-python
-
-```
+网页返回的内容:
+```python
 return HttpResponse("<h1>Hello World!你好世界</h1>", content_type="text/html;charset=utf-8")
 ```
-
-**这行能正常跑，但第二个参数其实是多余的——可以删掉。**
-
-## 为什么多余：Django 的默认值就是它
-
-`HttpResponse` 不传 `content_type` 时，Django 内部给的默认值是：
-
-代码块
-
+Django 的HttpResponse默认content_type参数就是它
 ```
 text/html; charset=utf-8
 ```
+`content_type` 什么时候才真正有用
+
+当你要返回**非 HTML** 的内容时，必须显式指定，否则浏览器会按 HTML 解析：
+
+| 场景          | 该写什么                                       |
+| ----------- | ------------------------------------------ |
+| 返回纯文本       | `content_type="text/plain; charset=utf-8"` |
+| 返回 JSON（手写） | `content_type="application/json"`          |
+| 返回 XML      | `content_type="application/xml"`           |
+| 返回图片        | `content_type="image/png"`                 |
+| 返回 HTML     | **不用写，默认就是**                               |
 
 
-
-
-
-
-
-
-
-
+**开始视图讲解**
 ```python
 def login(request):
     # 业务操作
@@ -463,7 +456,7 @@ def login(request):
 
 - request 请求对象 包含了浏览器发起请求时的相关数据
 - 业务操作
-- 返回数据 HttpResponse("<h1>Hello World!</h1>") 返回普通文本
+- 返回数据 HttpResponse("\<h1>Hello World!\</h1>") 返回普通文本
 - 返回数据 render(request,'login.html') 默认会到根目录下的templates中找login.html模板
 - 返回数据 redirect('http://www.baidu.com') 请求重定向
 
@@ -486,6 +479,9 @@ INSTALLED_APPS = [
 <span style="color:#ff0009">**访问优先级**</span>
 
 <span style="color:#ff0009">**如果在项目根路径下和app中的templates目录下有相同的模板，优先访问的是项目根路径下的模板，一般将公共的模板访问项目根路径下，单独的模板写在app中**</span>
+
+我们写网页的话,可以直接在函数里写,并返回
+
 
 # 初识模板
 
