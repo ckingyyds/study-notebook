@@ -596,6 +596,7 @@ def method1(request):
 
 在实际的web项目中，页面中展示的数据往往是通过查询数据库得到的数据，也就是说页面中的数据不是固定不变的，而是可能随着时间地点的不同展示不同的内容，这时候就需要用到Django项目中的模板语法
 
+## 模板简答使用
 在根路径下创建一个templates文件夹,里面就可以写模板(前端文件)
 比如在templates下写一个hello.html
 ```html
@@ -651,7 +652,8 @@ INSTALLED_APPS = [
 如果根目录下templates和模块下templates有重名文件,会优先找项目根路径下的页面文件
 
 
-**页面展示数据时的模板语法**
+## **页面展示数据时的模板语法(模板数据解析)**
+
 ```python
 # 学生信息列表
 def student_list(request):
@@ -661,13 +663,15 @@ def student_list(request):
     students = ['张三', '李四', '王五']
     # 数据字典
     student = {'name': 'lisi', 'age': 20, 'sex': '男'}
-    return render(request, 'student_list.html', {'title': title, 'students': students, 'student': student})
+    return render(request, 'student_list.html', {'title': title, 'students': students, 'student': student})#一一对应
 ```
 
+创建一个student_list.html在模块templates下
+**在页面文件中**
 **模板注释**
 
-```htmldjango
-{#单行注释#}
+```html
+{#单行注释#}   ctrl+/即可
 
 {% comment %}
     这里面是多行注释
@@ -675,14 +679,15 @@ def student_list(request):
 ```
 
 **获取简单数据**
+像vue2的插值语法
 
-```htmldjango
+```html
 {{ title }}
 ```
 
 **获取数据列表**
 
-```htmldjango
+```html
 #遍历列表
 {% for student in students %}
     <li>{{ student }}</li>
