@@ -475,7 +475,7 @@ def login(request):
     return render(request, "login.html")
 ```
 
-- 三种业务操作
+- 三种业务操作(返回方式)
 ```python
 #先简单记
 # 直接给浏览器一段内容
@@ -550,6 +550,12 @@ Django 返回 302，Location: http://www.baidu.com
 **编辑settings.py**
 
 ```python
+TEMPLATES = [  
+	    {  
+        "DIRS": ['templates'] #设置在templates下    
+    },  
+]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -604,13 +610,32 @@ def method1(request):
 </html>
 ```
 
-模块中的views,使用render实时渲染
+模块中的views,使用==🔴render==实时渲染(注意setting配置一下)
 ```python
 from django.shortcuts import render
 
 def res_html(request):  
     return render(request,"hello.html")
 ```
+再进行路由分层导入,访问网页
+![image13](assets/image30.png)
+但是同样的,你不能说把所有页面都放在一个templates文件夹下面,还是很麻烦,我们在web_app01下面创建一个templates文件夹,放一个新的hi.html进去
+```html
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <title>Title</title>  
+</head>  
+<body>  
+<h1>hello app01 Django,我是最新的噢噢噢噢耶</h1>  
+</body>  
+</html>
+```
+这时运行回报错,因为
+
+
+
 
 
 
