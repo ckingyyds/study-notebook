@@ -689,6 +689,13 @@ def student_list(request):
 
 ```html
 #遍历列表
+
+语法
+{%for%}
+循环体
+{%endfor%}
+
+
 {% for student in students %}
     <li>{{ student }}</li>
 {% endfor %}
@@ -725,7 +732,7 @@ def student_list(request):
 <h2>模板数据解析</h2>
 <h4>获取简单数据</h4>
 <h3>{{ title }}</h3>
-<h3>{{ title.1 }}</h3>
+<h3>{{ title.1 }}</h3><!--字符串也可以取下标-->
 
 <h4>获取列表数据</h4>
 <ul>
@@ -754,8 +761,10 @@ def student_list(request):
 </body>
 </html>
 ```
-结果:
+结果:想要修改直接改py的函数就行
 ![image13](assets/image32.png)
+
+
 
 
 **案例： 使用表格展示用户信息列表**
