@@ -270,7 +270,8 @@ def second(request):
 修改主文件的urls.py文件
 
 ```python
-from web_
+#从模块的views里导入函数到主文件的urls.py文件
+from web_app01.views import first,second
 
 # 请求映射关系
 urlpatterns = [
