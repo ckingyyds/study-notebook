@@ -497,19 +497,56 @@ def login(request):
     return HttpResponse("未登录", status=401)
 	return HttpResponse("ok", content_type="text/plain")
 ```
+
 - 返回数据 render(request,'login.html') 默认会到根目录下的templates中找login.html模板
 ```python
 from django.shortcuts import render
 
 def login(request):
     return render(request, "login.html")
+    
+    
+#它大致等价于：
+from django.template import loader
+from django.http import HttpResponse
+def login(request):
+    template = loader.get_template("login.html")
+    return HttpResponse(template.render({}, request))
+    
+#render 常用形式：
+return render(request, "login.html", {"error": "用户名或密码错误"})
 ```
+
 - 返回数据 redirect('http://www.baidu.com') 请求重定向
+```python
+#redirect 用于请求重定向。
+
+from django.shortcuts import redirect
+def login(request):
+    return redirect("http://www.baidu.com")
 ```
 
+```http
+它不是直接返回百度首页的内容，而是告诉浏览器：
+HTTP/1.1 302 Found
+Location: http://www.baidu.com
+
+浏览器收到 302 响应后，会自动再发起一次请求，访问 http://www.baidu.com。
 ```
 
-**调整模板默认查找的位置**
+```text
+流程是：
+
+浏览器请求 /login/
+        ↓
+Django 返回 302，Location: http://www.baidu.com
+        ↓
+浏览器自动请求 http://www.baidu.com
+        ↓
+百度返回页面
+```
+
+**调整模板默认查找的位置(render)**
 **编辑settings.py**
 
 ```python
@@ -532,7 +569,7 @@ INSTALLED_APPS = [
 
 
 
-我们写网页的话,可以直接在函数里写,并返回
+我们写网页的话,可以直接在函数里写,并返回,但是很麻烦,我们接下来用模板解决这个问题
 ```python
 def method1(request):
     content = """
@@ -546,7 +583,7 @@ def method1(request):
     return HttpResponse(content, content_type="text/html;charset=utf-8")
 ```
 
-# 初识模板
+# 初识模板(templates:MVT中的T)
 
 在实际的web项目中，页面中展示的数据往往是通过查询数据库得到的数据，也就是说页面中的数据不是固定不变的，而是可能随着时间地点的不同展示不同的内容，这时候就需要用到Django项目中的模板语法
 
