@@ -455,13 +455,61 @@ def login(request):
 ```
 
 - request 请求对象 包含了浏览器发起请求时的相关数据
-- 业务操作
+例如：
+request.method：请求方法，如 GET、POST
+request.GET：URL 查询参数，如 ?name=abc
+request.POST：表单 POST 提交的数据
+request.headers / request.META：请求头、客户端信息等
+request.COOKIES：Cookie
+request.session：会话数据
+request.user：当前登录用户，需启用认证中间件
+request.FILES：上传文件
+```python
+#例如登录业务中通常会写：
+def login(request):
+    if request.method == "POST":
+        username = request.POST.get("username")
+        password = request.POST.get("password")
+        # 校验用户名密码、查询数据库、写入 session 等
+        ...
+    return render(request, "login.html")
+```
+
+- 三种业务操作
+```python
+#先简单记
+# 直接给浏览器一段内容
+return HttpResponse("<h1>Hello World!</h1>")
+
+# 用模板生成页面再给浏览器
+return render(request, "login.html", {"error": "错误提示"})
+
+# 让浏览器去访问另一个地址
+return redirect("/index/")
+```
 - 返回数据 HttpResponse("\<h1>Hello World!\</h1>") 返回普通文本
+```python
+from django.http import HttpResponse
+
+def login(request):
+    return HttpResponse("<h1>Hello World!</h1>")
+    #也可以指定状态码和内容类型：
+    return HttpResponse("未登录", status=401)
+	return HttpResponse("ok", content_type="text/plain")
+```
 - 返回数据 render(request,'login.html') 默认会到根目录下的templates中找login.html模板
+```python
+from django.shortcuts import render
+
+def login(request):
+    return render(request, "login.html")
+```
 - 返回数据 redirect('http://www.baidu.com') 请求重定向
+```
+
+```
 
 **调整模板默认查找的位置**
-
 **编辑settings.py**
 
 ```python
@@ -476,12 +524,27 @@ INSTALLED_APPS = [
 ]
 ```
 
-<span style="color:#ff0009">**访问优先级**</span>
+<span style="color:#ff0009">访问优先级</span>
+<span style="color:#ff0009">如果在项目根路径下和app中的templates目录下有相同的模板，优先访问的是项目根路径下的模板，一般将公共的模板访问项目根路径下，单独的模板写在app中</span>
 
-<span style="color:#ff0009">**如果在项目根路径下和app中的templates目录下有相同的模板，优先访问的是项目根路径下的模板，一般将公共的模板访问项目根路径下，单独的模板写在app中**</span>
+
+
+
+
 
 我们写网页的话,可以直接在函数里写,并返回
-
+```python
+def method1(request):
+    content = """
+        <ul>
+            <li>1</li>
+            <li>2</li>
+            <li>3</li>
+        </ul>
+    """
+    
+    return HttpResponse(content, content_type="text/html;charset=utf-8")
+```
 
 # 初识模板
 
