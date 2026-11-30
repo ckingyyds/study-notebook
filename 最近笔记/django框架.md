@@ -322,10 +322,12 @@ urlpatterns = [
     path("second_page/",views.second),  
 ]
 
-#也可以这么写,上面写法只要导入一次,但函数前面要加views.,这种写法不要写views.
+#也可以这么写,上面写法只要导入一次,但函数前面要加views.,这种写法不要写views.,但导入时要导入多个函数
 from django.contrib import admin  
 from django.urls import path  
-from views import   first,second
+from .views import first,second
+#这种写法也可以这么导入,绝对导入
+from web_app01.views import first, second
   
 urlpatterns = [  
     #path("admin/", admin.site.urls),  
@@ -343,15 +345,15 @@ import web_app01.urls
   
 urlpatterns = [  
     path("admin/", admin.site.urls),  
-    path("web_app01/",include(web_app01.urls)),  
+    path("app01/",include(web_app01.urls)),  
 ]
 ```
 
 <span style="color:#00a64e">重启项目访问，注意路径需要添加一个前缀 app01</span>
 
 ```text
-http://127.0.0.1:8000/web_app01/first_page/
-http://127.0.0.1:8000/web_app01/second_page/
+http://127.0.0.1:8000/app01/first_page/
+http://127.0.0.1:8000/app01/second_page/
 ```
 
 ![image9](assets/image9.png)
