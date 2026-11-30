@@ -653,7 +653,7 @@ INSTALLED_APPS = [
 
 
 ## **页面展示数据时的模板语法(模板数据解析)**
-
+==🟡views.py==
 ```python
 # 学生信息列表
 def student_list(request):
@@ -712,6 +712,49 @@ def student_list(request):
     <p>{{ value }}</p>
 {% endfor %}
 ```
+
+student_list.html
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+</head>
+<body>
+<h2>模板数据解析</h2>
+<h4>获取简单数据</h4>
+<h3>{{ title }}</h3>
+
+<h4>获取列表数据</h4>
+<ul>
+{% for student in students  %}
+    <li>{{ student }}</li>
+{% endfor %}
+</ul>
+<p>{{students.0}}</p>
+<p>{{students.1}}</p>
+<p>{{students.2}}</p>
+
+<h4>获取字典数据</h4>
+{#student = {'name': 'lisi', 'age': 20, 'sex': '男'}#}
+<p>姓名:{{ student.name }}</p>
+<p>年龄:{{ student.age}}</p>
+<p>性别:{{ student.sex}}</p>
+
+{% for value in student.values %}
+<p>{{value}}</p>
+{% endfor %}
+
+{% for k,v in student.items %}
+<p>{{k}}:{{ v }}</p>
+{% endfor %}
+
+</body>
+</html>
+```
+
+
 
 **案例： 使用表格展示用户信息列表**
 
