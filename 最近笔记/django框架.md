@@ -589,6 +589,32 @@ def method1(request):
 
 在实际的web项目中，页面中展示的数据往往是通过查询数据库得到的数据，也就是说页面中的数据不是固定不变的，而是可能随着时间地点的不同展示不同的内容，这时候就需要用到Django项目中的模板语法
 
+在根路径下创建一个templates文件夹,里面就可以写模板(前端文件)
+比如在templates下写一个hello.html
+```html
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <title>Title</title>  
+</head>  
+<body>  
+<h1>hello app01 Django</h1>  
+</body>  
+</html>
+```
+
+模块中的views,使用render实时渲染
+```python
+from django.shortcuts import render
+
+def res_html(request):  
+    return render(request,"hello.html")
+```
+
+
+
+
 ```python
 # 学生信息列表
 def student_list(request):
