@@ -46,7 +46,7 @@ Django 的 MVT 模式本质上和 MVC 是一样的，也是为了各组件间保
 
 - M 表示模型（Model）：编写程序应有的功能，负责业务对象与数据库的映射(ORM)。
 - T 表示模板 (Template)：负责如何把页面(html)展示给用户。
-- V 表示视图（View）：负责业务逻辑，并在适当时候调用 Model和 Template。
+- V 表示视图（View）：负责业务逻辑，函数,并在适当时候调用 Model和 Template。
 
 除了以上三层之外，还需要一个 URL 分发器，它的作用是将一个个 URL 的页面请求分发给不同的 View 处理，View 再调用相应的 Model 和 Template，MTV 的响应模式如下所示：
 
@@ -583,7 +583,7 @@ def method1(request):
     return HttpResponse(content, content_type="text/html;charset=utf-8")
 ```
 
-# 初识模板(templates:MVT中的T)
+# 初识模板(templatesMVT中的T)
 
 在实际的web项目中，页面中展示的数据往往是通过查询数据库得到的数据，也就是说页面中的数据不是固定不变的，而是可能随着时间地点的不同展示不同的内容，这时候就需要用到Django项目中的模板语法
 
