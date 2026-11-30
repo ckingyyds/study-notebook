@@ -298,6 +298,7 @@ http://127.0.0.1:8000/second_page/
 在一个web项目中可能会有很多的业务单元，如果将所有的url全部维护在项目的urls.py文件中，后期路径的维护将会非常的不方便，所以后续在项目中可以将路由进行分层处理。
 		  
 <span style="color:#00a64e">1.模块文件views的函数正常按需求</span>
+
 ```python
 from django.shortcuts import render  
 from django.http import HttpResponse  
@@ -341,11 +342,10 @@ urlpatterns = [
 ```python
 from django.contrib import admin  
 from django.urls import path, include  
-import web_app01.urls  
   
 urlpatterns = [  
     path("admin/", admin.site.urls),  
-    path("app01/",include(web_app01.urls)),  
+    path("app01/",include("web_app01.urls")),  
 ]
 ```
 
@@ -424,6 +424,36 @@ python manage.py createsuperuser
 ![image13](assets/image13.png)
 
 # 初识视图
+
+先讲一下HttpResponse这个函数
+先说一句：`content:` 那个灰色小字是 **PyCharm 的参数名提示**（Inlay Hint），不是你要敲的代码。你实际写的是：
+
+python
+
+```
+return HttpResponse("<h1>Hello World!你好世界</h1>", content_type="text/html;charset=utf-8")
+```
+
+**这行能正常跑，但第二个参数其实是多余的——可以删掉。**
+
+## 为什么多余：Django 的默认值就是它
+
+`HttpResponse` 不传 `content_type` 时，Django 内部给的默认值是：
+
+代码块
+
+```
+text/html; charset=utf-8
+```
+
+
+
+
+
+
+
+
+
 
 ```python
 def login(request):
