@@ -25,18 +25,16 @@
             }
           },
           {
-            "id": "a3e9a91a249c403d",
+            "id": "3e2362eeb190daec",
             "type": "leaf",
-            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
                 "file": "最近笔记/django框架.md",
-                "mode": "source",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
-              "pinned": true,
               "icon": "lucide-file",
               "title": "django框架"
             }
@@ -246,13 +244,14 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "a3e9a91a249c403d",
+  "active": "3e2362eeb190daec",
   "lastOpenFiles": [
+    "最近笔记/FastAPI从入门到实战完整教程.md",
+    "最近笔记/django框架.md",
+    "最近笔记/assets/image32.png",
     "最近笔记/assets/image31.png",
     "最近笔记/assets/image30.png",
     "Pasted image 20261130141501.png",
-    "最近笔记/FastAPI从入门到实战完整教程.md",
-    "最近笔记/django框架.md",
     "笔记大全(备份)/Linux/Docker.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md",
     "笔记大全(备份)/Linux/白马Linux课程笔记.md",
@@ -266,8 +265,6 @@
     "Pasted image 20261127144804 1.png",
     "Pasted image 20261127144804.png",
     "Pasted image 20261127144803 7.png",
-    "Pasted image 20261127144803 6.png",
-    "Pasted image 20261127144803 5.png",
     "笔记大全(备份)/Linux/虚拟机环境清单.md",
     "笔记大全(备份)/Linux/Tomcat部署网页-虚拟机.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF234e76a.TMP",

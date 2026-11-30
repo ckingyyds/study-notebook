@@ -693,7 +693,7 @@ def student_list(request):
     <li>{{ student }}</li>
 {% endfor %}
 
-# 通过索引
+# 通过索引  注意这里索引是点,不是中括号
 <p>{{ students.0 }}</p>
 <p>{{ students.1 }}</p>
 <p>{{ students.2 }}</p>
@@ -713,7 +713,7 @@ def student_list(request):
 {% endfor %}
 ```
 
-student_list.html
+==🟡student_list.html==
 ```html
 <!DOCTYPE html>
 <html lang="en">
@@ -725,6 +725,7 @@ student_list.html
 <h2>模板数据解析</h2>
 <h4>获取简单数据</h4>
 <h3>{{ title }}</h3>
+<h3>{{ title.1 }}</h3>
 
 <h4>获取列表数据</h4>
 <ul>
@@ -753,7 +754,8 @@ student_list.html
 </body>
 </html>
 ```
-
+结果:
+![image13](assets/image32.png)
 
 
 **案例： 使用表格展示用户信息列表**
