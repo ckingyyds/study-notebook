@@ -564,6 +564,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     'web.apps.WebConfig',
+    "web_app01"#要注册对应app的templates
 ]
 ```
 
@@ -619,7 +620,8 @@ def res_html(request):
 ```
 再进行路由分层导入,访问网页
 ![image13](assets/image30.png)
-但是同样的,你不能说把所有页面都放在一个templates文件夹下面,还是很麻烦,我们在web_app01下面创建一个templates文件夹,放一个新的hi.html进去
+但是同样的,你不能说把所有页面都放在一个templates文件夹下面,还是很麻烦,我们想要对应页面放在对应的模块下
+我们在web_app01下面创建一个templates文件夹,放一个新的hi.html进去
 ```html
 <!DOCTYPE html>  
 <html lang="en">  
@@ -632,14 +634,24 @@ def res_html(request):
 </body>  
 </html>
 ```
-这时运行回报错,因为
+这时运行会报错,因为框架找不到这个页面文件,因此我们要将新的templates进行一步全局注册
+```python
+INSTALLED_APPS = [  
+    "django.contrib.admin",  
+    "django.contrib.auth",  
+    "django.contrib.contenttypes",  
+    "django.contrib.sessions",  
+    "django.contrib.messages",  
+    "django.contrib.staticfiles",  
+    "web_app01"  <--注册自定义的webapp下的templates
+]
+```
+访问网页就能找到了
+![image13](assets/image31.png)
+如果根目录下templates和模块下templates有重名文件,会优先找项目根路径下的页面文件
 
 
-
-
-
-
-
+**页面展示数据时的模板语法**
 ```python
 # 学生信息列表
 def student_list(request):
