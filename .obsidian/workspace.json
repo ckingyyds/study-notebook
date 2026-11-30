@@ -41,7 +41,8 @@
               "title": "django框架"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -120,7 +121,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/FastAPI从入门到实战完整教程.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -245,10 +246,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "00e5b2a2c1acaf7b",
+  "active": "a3e9a91a249c403d",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/FastAPI从入门到实战完整教程.md",
+    "最近笔记/django框架.md",
     "笔记大全(备份)/Linux/Docker.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md",
     "笔记大全(备份)/Linux/白马Linux课程笔记.md",
