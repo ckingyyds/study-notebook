@@ -118,7 +118,7 @@ $ tree
 
 - HelloWorld: 项目的容器。
 - manage.py: 一个实用的命令行工具，可让你以各种方式与该 Django 项目进行交互-----启动项目 创建项目 数据迁移。
-- \_init__<p>.py: 一个空文件，告诉 Python 该目录是一个 Python 包。
+- \_init__.py: 一个空文件，告诉 Python 该目录是一个 Python 包。
 - asgi.py: 和项目发布有关，一个 ASGI 兼容的 Web 服务器的入口，以便运行你的项目。
 - wsgi.py: 和项目发布有关，一个 WSGI 兼容的 Web 服务器的入口，以便运行你的项目。
 - settings.py: 该 Django 项目的设置/配置（数据库、app 注册、密钥等,跨域处理）。
@@ -249,7 +249,7 @@ HelloWorld
 ```
 
 - migrations 数据库迁移文件存放目录，不需要操作，会自动生成
-- views.py 视图函数==🟡(业务处理函数)==编写文件 <span style="color:#da3330">经常操作</span>
+- views.py 视图函数==🟡(业务处理函数)==编写文件 <span style="color:#da3330">经常操作,MVT的V</span>
 - models.py 数据库相关操作 类->SQL(ORM) <span style="color:#da3330">经常操作,MVT的M</span>
 - apps.py APP的名字(身份证,这个模块的配置文件) 不需要操作
 - admin.py 内置的后台管理的配置文件 不需要操作,可删
@@ -259,9 +259,12 @@ HelloWorld
 修改views.py文件
 
 ```python
-# 编写一个视图函数
-def login(request):
-    return HttpResponse("<h1>Hello World!</h1>")
+# 编写一个视图函数,可以直接将之前在主文件下的urls.py里写的函数迁移过来,注意导包
+def first(request):  
+    return HttpResponse("<h1>这是我的第一个Django页面</h1>")  
+  
+def second(request):  
+    return HttpResponse("<h1>这是我的第二个Django页面</h1>")
 ```
 
 修改urls.py文件
