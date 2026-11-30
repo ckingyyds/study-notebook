@@ -135,7 +135,7 @@ SECRET_KEY —— 加密签名用，别提交到 Git
 LANGUAGE_CODE / TIME_ZONE —— 想用中文界面和 Asia/Shanghai 就改这俩
 STATIC_URL —— 静态资源文件:Static files (CSS, JavaScript, Images)
 ```
-- urls.py: 该 Django 项目的 URL 声明; 一份由 Django 驱动的网站"目录"。MVT模式的url分发器的实现,用户访问一个path,这个请求由urls.py接受并分发到到对应的views.py的逻辑中
+- urls.py: 分发器:该 Django 项目的 URL 声明; 一份由 Django 驱动的网站"目录"。MVT模式的url分发器的实现,用户访问一个path,这个请求由urls.py接受并分发到到对应的views.py的逻辑中
 
 ```
 浏览器请求 /blog/3/
@@ -219,6 +219,7 @@ urlpatterns = [
 ## 项目优化
 
 **刚才是整个项目默认生成的根目录,不建议直接在这里写代码,可以认为这是一个全局配置文件**
+**我们通常每一个模块,创建一个文件夹(APP)**
 
 通过以上操作可以完成Django项目创建和请求处理，但之前项目中请求处理函数和请求映射编写在了同一个文件中，项目的管理不是特别的规范，特别是后续项目比较大的情况下，项目的管理不是特别方便。一般在创建Django项目时，会在Django项目中创建子项目app实现请求函数的编写
 
