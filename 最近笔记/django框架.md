@@ -583,6 +583,8 @@ def method1(request):
     return HttpResponse(content, content_type="text/html;charset=utf-8")
 ```
 
+
+
 # 初识模板(templatesMVT中的T)
 
 在实际的web项目中，页面中展示的数据往往是通过查询数据库得到的数据，也就是说页面中的数据不是固定不变的，而是可能随着时间地点的不同展示不同的内容，这时候就需要用到Django项目中的模板语法
