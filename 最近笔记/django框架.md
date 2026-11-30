@@ -267,10 +267,10 @@ def second(request):
     return HttpResponse("<h1>这是我的第二个Django页面</h1>")
 ```
 
-修改urls.py文件
+修改主文件的urls.py文件
 
 ```python
-from web.views import login
+from web_
 
 # 请求映射关系
 urlpatterns = [
