@@ -296,34 +296,62 @@ http://127.0.0.1:8000/second_page/
 简单来说,我们刚才在新模块写的函数,还要一个一个导入到主文件的urls里,如果函数多了不好维护
 
 在一个web项目中可能会有很多的业务单元，如果将所有的url全部维护在项目的urls.py文件中，后期路径的维护将会非常的不方便，所以后续在项目中可以将路由进行分层处理。
-          
-<span style="color:#00a64e">1.在子项目中创建一个urls.py文件,内容和根项目中保持一致</span>
+		  
+<span style="color:#00a64e">1.模块文件views的函数正常按需求</span>
+```python
+from django.shortcuts import render  
+from django.http import HttpResponse  
+# Create your views here.  
+def first(request):  
+    return HttpResponse("<h1>这是我的第一11111个Django页面</h1>")  
+  
+def second(request):  
+    return HttpResponse("<h1>这是我的第二22222个Django页面</h1>")
+```
+
+<span style="color:#00a64e">2.在子项目中创建一个urls.py文件,内容和根项目中保持一致</span>
 
 ```python
-from django.urls import path
-from . import views
-urlpatterns = [
-    path("hello/", views.hello),
+from django.contrib import admin  
+from django.urls import path  
+from . import views  
+  
+urlpatterns = [  
+    #path("admin/", admin.site.urls),  
+    path("first_page/",views.first),  
+    path("second_page/",views.second),  
+]
+
+#也可以这么写,上面写法只要导入一次,但函数前面要加views.,这种写法不要写views.
+from django.contrib import admin  
+from django.urls import path  
+from views import   first,second
+  
+urlpatterns = [  
+    #path("admin/", admin.site.urls),  
+    path("first_page/",first),  
+    path("second_page/",second),  
 ]
 ```
 
-<span style="color:#00a64e">2.将子项目中的路由，添加到根项目路由文件中</span>
+<span style="color:#00a64e">3.将子项目中的路由，添加到根项目路由文件中</span>
 
 ```python
-from django.contrib import admin
-from django.urls import path, include
-import django_app_01.urls as app_01_urls
-
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("app01/", include(app_01_urls)),
+from django.contrib import admin  
+from django.urls import path, include  
+import web_app01.urls  
+  
+urlpatterns = [  
+    path("admin/", admin.site.urls),  
+    path("web_app01/",include(web_app01.urls)),  
 ]
 ```
 
 <span style="color:#00a64e">重启项目访问，注意路径需要添加一个前缀 app01</span>
 
 ```text
-http://localhost:8000/app01/hello
+http://127.0.0.1:8000/web_app01/first_page/
+http://127.0.0.1:8000/web_app01/second_page/
 ```
 
 ![image9](assets/image9.png)
