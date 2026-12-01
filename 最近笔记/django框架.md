@@ -1201,8 +1201,7 @@ def method1(request):
     #因为是字典,可以通过键名取值
     print(request.GET['id'],request.GET['username'])
     #1 admin
-    
-    
+    #如果加上.get,不会报错,会返回none,后面建议这样写
     # 没有参数传递 返回None
     print(f'请求参数:', request.GET.get('age'))
     
@@ -1274,10 +1273,22 @@ def hello4(request):
 | 方法      | 语义  | 参数位置                       | 怎么携带参数               |
 | ------- | --- | -------------------------- | -------------------- |
 | GET     | 查询  | URL 查询串 `?id=1&name=admin` | querystring(query参数) |
-| POST    | 新增  | 请求体 body                   | form-data            |
+| POST    | 新增  | 请求体 body                   | form-data(表单数据)      |
 | PUT     | 修改  | 请求体 body                   | 参照POST               |
 | DELETE  | 删除  | 参照 GET，一般走路径               | 参照GET                |
 | OPTIONS | 预检  | 浏览器自动发出，不用手写               |                      |
+ **不同请求方法，参数怎么获取？**
+
+| 请求方式   | 参数位置                              | Django 获取方式    |
+| ------ | --------------------------------- | -------------- |
+| GET    | URL 查询字符串`?id=1&name=admin`       | `request.GET`  |
+| POST   | form-data / x-www-form-urlencoded | `request.POST` |
+| POST   | JSON 请求体                          | `request.body` |
+| PUT    | JSON 请求体                          | `request.body` |
+| DELETE | JSON 请求体                          | `request.body` |
+
+注意：这里区分的是参数的存放位置，而不是单纯根据请求方法判断。
+
 
 **OPTIONS 是预检请求**：处理跨域, 询问后台接口是否允许跨域请求: 跨域请求时，浏览器先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。抓包时看到 OPTIONS 后面跟着 POST，是正常流程。
 
