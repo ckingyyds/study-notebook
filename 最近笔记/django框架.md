@@ -1176,6 +1176,7 @@ layui/
 ![image35](assets/image35.png)
 
 前端向你请求method1的时候会带一个参数过来,那我们怎么通过request得到这个参数呢
+<span style="color:#00a64e">请求方式是GET时</span>
 ```python
 '''
 http请求：http://127.0.0.1:8000/request?id=1&username=admin
@@ -1203,7 +1204,7 @@ def method1(request):
     #1 admin
     #如果加上.get,不会报错,会返回none,后面建议这样写
     # 没有参数传递 返回None
-    print(f'请求参数:', request.GET.get('age'))
+    print(f'请求参数:', request.GET.get('money'))
     
     # 没有参数传递 设置默认值
     print(request.GET.get('age',50))
@@ -1223,7 +1224,7 @@ def method1(request):
 - 它包含请求方法、请求路径、请求头、GET 参数、POST 数据等信息。
 
 
-<span style="color:#00a64e">请求方式是POST，参数接收</span>
+<span style="color:#00a64e">请求方式是POST时，参数接收</span>
 
 ```python
 def hello2(request):
@@ -1237,7 +1238,7 @@ def hello2(request):
     return HttpResponse("<h1>Hello World2!</h1>", content_type="text/html")
 ```
 
-<span style="color:#00a64e">**请求头参数**</span>
+<span style="color:#00a64e">请求头参数</span>
 
 ```python
 #  获取请求头参数
@@ -1248,7 +1249,7 @@ def hello3(request):
     return HttpResponse("<h1>Hello World3!</h1>", content_type="text/html")
 ```
 
-<span style="color:#00a64e">**上传文件**</span>
+<span style="color:#00a64e">上传文件</span>
 
 ```python
 #  获取上传文件
