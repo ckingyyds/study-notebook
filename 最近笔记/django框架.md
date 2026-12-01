@@ -1243,8 +1243,10 @@ def method2(request):
 在html中引入css和js:
 ```html
 <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">
-<script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.js' %}"></script>
+<script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引,没有让ai帮你下 #}
+<script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}
 ```
+
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 想要自定义的文字,对应位置修改就行
 
