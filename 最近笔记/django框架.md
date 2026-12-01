@@ -1109,6 +1109,24 @@ def method1(request):
 #如果我们想添加样式,可以在static下写css样式实现样式复用
 ```
 
+```html
+{#templates下的hi.html#}
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <title>Title</title>  
+</head>  
+<body>  
+<h1>hello app01 Django,我是最新的噢噢噢噢耶</h1>  
+  
+<div class="box">
+  
+</div>  
+</body>  
+</html>
+```
+
 
 为了简化样式的设置，可以引入一些第三方的开源UI组件库，这里我们使用LayUI作为静态资源
 
