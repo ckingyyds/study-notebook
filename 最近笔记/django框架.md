@@ -659,6 +659,7 @@ INSTALLED_APPS = [
 | `'DIRS': [BASE_DIR / 'templates']` | 项目根 templates **优先         |
 | `'DIRS': []`（默认空）                  | 项目根不参与，只有 app templates 生效 |
 **「谁优先」不是绝对的，取决于 DIRS 配没配。**
+如果多个模块zh
 
 
 
