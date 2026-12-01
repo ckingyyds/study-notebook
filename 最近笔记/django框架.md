@@ -1203,19 +1203,6 @@ layui/
 
 ![image15](assets/image15.png)
 
-动态引入静态资源
-
-```htmldjango
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <title>用户信息列表</title>
-    <link rel="stylesheet" href="{% static 'layui/css/layui.css' %}">
-</head>
-```
-
 
 
 
