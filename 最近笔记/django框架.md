@@ -1272,12 +1272,26 @@ def method3(request):
 ```
 
 <span style="color:#00a64e">当参数是restful风格时,参数接收</span>
-假设这里是delete请求   /app02/m4/1
+假设这里是delete请求   /app02/m4/1/2/3/4
 ```python
-
+#views.py
+#形参要加一个id  
+def method4(request,id):  
+    print("请求方式:",request.method)  
+    # 请求方式: POST  
+  
+    #获取请求参数  
+    print("id=",id)    #http://127.0.0.1:8000/app02/m4/3
+    #id= 3  
+  
+    return HttpResponse("<h1>invoke DELETE请求 methed4 ok</h1>")
+    
+#urls.py
+# m4/1需要做一个声明  m4/<int:id> 声明一个int型的id  
+path("m4/<int:id>", method4),
 ```
 
-<span style="color:#00a64e">请求头参数</span>
+<span style="color:#00a64e">请求头参数?</span>
 ```python
 #  获取请求头参数
 def hello3(request):
@@ -1287,8 +1301,7 @@ def hello3(request):
     return HttpResponse("<h1>Hello World3!</h1>", content_type="text/html")
 ```
 
-<span style="color:#00a64e">上传文件</span>
-
+<span style="color:#00a64e">上传文件?</span>
 ```python
 #  获取上传文件
 def hello4(request):
