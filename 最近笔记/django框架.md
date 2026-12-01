@@ -1172,7 +1172,8 @@ layui/
 
 
 
-# Request对象
+# Request对象(前端请求)
+![image35](assets/image35.png)
 
 前端向你请求method1的时候会带一个参数过来,那我们怎么通过request得到这个参数呢
 ```python
@@ -1298,12 +1299,16 @@ GET /app02/user/?id=1
 - `id=1`：一个请求参数。
 这就是请求参数。
 
+
+**带参方式**
+
 | 方式          | 长相                              | 适用                         |
 | ----------- | ------------------------------- | -------------------------- |
 | querystring | `/user/add?id=1&username=admin` | 非隐私的查询条件；**密码绝不能拼在 URL 里** |
 | form-data   | POST 请求体里的表单数据                  | 浏览器表单、文件上传                 |
 | JSON        | POST 请求体里的 JSON 字符串             | 前后端分离的主流方式                 |
 | 路径参数        | `/user/1`                       | RESTful风格 的资源标识            |
+
 
 ### **Apifox 实测**
 
@@ -1320,7 +1325,7 @@ GET /app02/user/?id=1
 **注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下,我们也可以手写防御策略。
 
 设置前端请求参数
-我们想在路由后面加?id=1&username=admin时会提示我们在query参数处填写,点击发送,后端就能通过request.GET得到请求参数
+我们想模拟前端发送带参请求, 想在路由后面加?id=1&username=admin时会提示我们在query参数处填写,点击发送,后端就能通过request.GET得到请求参数
 ![image34](assets/image34.png)
 
 
@@ -1328,7 +1333,7 @@ GET /app02/user/?id=1
 
 
 
-# Response对象
+# Response对象(后端响应)
 
 ## Json格式拓展
 项目开发
