@@ -25,6 +25,40 @@
             }
           },
           {
+            "id": "fd8f584c9df830a5",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/django框架.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "django框架"
+            }
+          },
+          {
+            "id": "53afd50aecf79f91",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/20261130 django补充笔记.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "20261130 django补充笔记"
+            }
+          },
+          {
             "id": "ca16d8339421cd5a",
             "type": "leaf",
             "state": {
@@ -38,26 +72,9 @@
               "icon": "lucide-file",
               "title": "2026-12-01"
             }
-          },
-          {
-            "id": "321bced406d7f7de",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/django框架_录屏补充版.md",
-                "mode": "preview",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "django框架_录屏补充版"
-            }
           }
         ],
-        "currentTab": 1
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -263,10 +280,11 @@
   },
   "active": "ca16d8339421cd5a",
   "lastOpenFiles": [
-    "最近笔记/django框架_录屏补充版.md",
-    "2026-12-01.md",
+    "最近笔记/20261130 django补充笔记.md",
     "最近笔记/django框架.md",
     "最近笔记/FastAPI从入门到实战完整教程.md",
+    "2026-12-01.md",
+    "最近笔记/django框架_录屏补充版.md",
     "最近笔记/django框架_录屏补充版.md~RFecb1cf.TMP",
     "最近笔记/django框架_录屏补充版.md~RFebc4fe.TMP",
     "2026-11-27.md",
