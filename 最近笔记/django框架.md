@@ -1225,21 +1225,53 @@ def method1(request):
 
 
 <span style="color:#00a64e">请求方式是POST时，参数接收</span>
-
+当参数以form-data传入时:request.POST
 ```python
-def hello2(request):
-    # 只能接收post请求体参数
-    print(request.POST,type(request.POST))
-    print(request.POST.get('name'))
-    print(request.POST.get('age'))
-    print(request.POST.getlist('lv'),type(request.POST.getlist('lv')))
-    # 一般通过json格式进行数据传输
-    print(json.loads(request.body),type(json.loads(request.body)))
-    return HttpResponse("<h1>Hello World2!</h1>", content_type="text/html")
+def method2(request):  
+    print("请求方式:",request.method)  
+    # 请求方式: POST  
+  
+    #参数以表单形式携带,APIFOX中填写Body的form-data  
+    print("请求参数:", request.POST, "参数类型:", type(request.POST))  
+    # 请求参数: <QueryDict: {'id': ['1'], 'username': ['admin']}>  
+    # 参数类型: <class 'django.http.request.QueryDict'>  
+  
+    print(f"请求参数:", request.GET.get("id"),request.GET.get("username"))  
+    # 请求参数: 1 admin  
+  
+    #也可以用GET得到POST的Query参数,携带参数的位置决定你可以用什么方法得到参数  
+    print(request.GET["id"], request.GET["username"])  
+  
+    return HttpResponse("<h1>invoke POST请求 methed2 ok</h1>")
+```
+
+当参数以json传入时:request.body
+```python
+def method3(request):  
+    print("请求方式:",request.method)  
+    # 请求方式: POST  
+  
+    #参数以JSON形式携带,APIFOX中填写Body的JSON  
+    print("请求参数:", request.POST, "参数类型:", type(request.POST))  
+    # JSON无法通过request.POST拿到  
+    # 要用request.body,但是拿到的二进制数据我们看不懂,加上decode  
+    print("请求参数:", request.body.decode('utf-8'), "参数类型:", type(request.body.decode('utf-8')))  
+    # 请求参数: {  
+    #     "num":1,    #     "msg":"JSON",    #     "id":1    # } 参数类型: <class 'str'>  
+  
+    # 如果想拿到具体的值,我们还要把json数据转成Py中的字典类型  
+    data = json.loads(request.body.decode('utf-8'))  
+    print(data['num'],data['msg'],data['id'])  
+    # 12345 JSON 1  
+  
+    #也可以用GET得到POST的Query参数,携带参数的位置决定你可以用什么方法得到参数  
+    print(f"请求参数:", request.GET.get("id"),request.GET.get("username"))  
+    # 请求参数: 1 admin  
+  
+    return HttpResponse("<h1>invoke POST请求 methed3 ok</h1>")
 ```
 
 <span style="color:#00a64e">请求头参数</span>
-
 ```python
 #  获取请求头参数
 def hello3(request):
