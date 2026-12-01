@@ -1181,6 +1181,7 @@ http请求：http://127.0.0.1:8000/request?name=admin&age=20
 请求协议 域名  资源地址  【参数】
 '''
 def method1(request):
+	print(request,type(request))
     # 获取请求方式
     print(f'请求方式:', request.method)
     # 获取请求路径
@@ -1195,6 +1196,15 @@ def method1(request):
     print(f'请求参数:', request.GET.getlist('lvs'))
     return HttpResponse('<h1>ok</h1>')
 ```
+第一个打印
+- `request`：浏览器发送过来的请求对象。
+- `type(request)`：查看 request 对象的数据类型。
+- `WSGIRequest`：Django 封装的 HTTP 请求对象
+- 结果:
+- <WSGIRequest: GET '/app02/m1/'>     这是一个GET请求
+- <class 'django.core.handlers.wsgi.WSGIRequest'>
+- 它包含请求方法、请求路径、请求头、GET 参数、POST 数据等信息。
+
 
 <span style="color:#00a64e">请求方式是POST，参数接收</span>
 
