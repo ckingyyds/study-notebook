@@ -1246,6 +1246,12 @@ def method2(request):
 <script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.js' %}"></script>
 ```
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
+想要自定义的文字,对应位置修改就行
+
+
+
+
+
 
 
 
