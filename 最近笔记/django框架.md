@@ -649,7 +649,21 @@ INSTALLED_APPS = [
 ```
 访问网页就能找到了
 ![image13](assets/image31.png)
-如果根目录下templates和模块下templates有重名文件,会优先找项目根路径下的页面文件
+
+
+如果根目录下templates和模块下templates有重名文件,要考虑setting文件怎么配置
+
+| 配置                                 | 实际优先级                      |
+| ---------------------------------- | -------------------------- |
+| `'DIRS': [BASE_DIR / 'templates']` | 项目根 templates **优先         |
+| `'DIRS': []`（默认空）                  | 项目根不参与，只有 app templates 生效 |
+
+**「谁优先」不是绝对的，取决于 DIRS 配没配。**
+
+
+
+
+
 
 
 ## **页面展示数据时的模板语法(模板数据解析)**

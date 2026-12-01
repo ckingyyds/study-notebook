@@ -32,7 +32,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/django框架.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -74,7 +74,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -136,8 +136,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -153,7 +152,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "2026-12-01.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -278,12 +277,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "ca16d8339421cd5a",
+  "active": "fd8f584c9df830a5",
   "lastOpenFiles": [
     "最近笔记/20261130 django补充笔记.md",
     "最近笔记/django框架.md",
-    "最近笔记/FastAPI从入门到实战完整教程.md",
     "2026-12-01.md",
+    "最近笔记/FastAPI从入门到实战完整教程.md",
     "最近笔记/django框架_录屏补充版.md",
     "最近笔记/django框架_录屏补充版.md~RFecb1cf.TMP",
     "最近笔记/django框架_录屏补充版.md~RFebc4fe.TMP",
