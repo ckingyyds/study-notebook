@@ -1178,7 +1178,7 @@ layui/
 前端向你请求method1的时候会带一个参数过来,那我们怎么通过request得到这个参数呢
 ```python
 '''
-http请求：http://127.0.0.1:8000/request?name=admin&age=20
+http请求：http://127.0.0.1:8000/request?id=1&username=admin
 请求协议 域名  资源地址  【参数】
 '''
 def method1(request):
@@ -1193,8 +1193,15 @@ def method1(request):
     # 获取请求路径
     print(f'请求路径是:', request.path)
     
-    # 没有参数传递会抛出异常
-    print(f'请求参数:', request.GET['name'])
+    #获取请求参数,以及参数类型, QueryDict字典格式  
+	#可以用APIFOX添加query参数测试,假设这里用APIFOX模拟请求传参
+	print(f"请求参数:", request.GET,f"参数类型:",type(request.GET)) 
+    #请求参数: <QueryDict: {'id': ['1'], 'username':['admin']}> 
+    #参数类型: <class 'django.http.request.QueryDict'>
+    #因为是字典,可以通过键名取值
+    print(request.GET['id'],request.GET['username'])
+    #1 admin
+    
     
     # 没有参数传递 返回None
     print(f'请求参数:', request.GET.get('age'))
