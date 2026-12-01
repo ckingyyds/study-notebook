@@ -1252,26 +1252,26 @@ def hello4(request):
 ### 请求方法
 目前只讲五种
 
-| 方法      | 语义  | 参数位置                       |     |
-| ------- | --- | -------------------------- | --- |
-| GET     | 查询  | URL 查询串 `?id=1&name=admin` |     |
-| POST    | 新增  | 请求体 body                   |     |
-| PUT     | 修改  | 请求体 body                   |     |
-| DELETE  | 删除  | 参照 GET，一般走路径               |     |
-| OPTIONS | 预检  | 浏览器自动发出，不用手写               |     |
+| 方法      | 语义  | 参数位置                       | 怎么携带参数      |
+| ------- | --- | -------------------------- | ----------- |
+| GET     | 查询  | URL 查询串 `?id=1&name=admin` | querystring |
+| POST    | 新增  | 请求体 body                   | form-data   |
+| PUT     | 修改  | 请求体 body                   | 参照POST      |
+| DELETE  | 删除  | 参照 GET，一般走路径               | 参照GET       |
+| OPTIONS | 预检  | 浏览器自动发出，不用手写               |             |
 
-**OPTIONS 是预检请求**：跨域请求时，浏览器先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。抓包时看到 OPTIONS 后面跟着 POST，是正常流程。
+**OPTIONS 是预检请求**：处理跨域, 询问后台接口是否允许跨域请求: 跨域请求时，浏览器先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。抓包时看到 OPTIONS 后面跟着 POST，是正常流程。
 
-**RESTful 风格**：同一路径 `/user`，靠方法区分语义——GET 查、POST 增、PUT 改、DELETE 删。比 `/user/add`、`/user/delete?id=1` 一堆动词路径更简洁。
+**RESTful 设计风格**：一个路径搞定所有风格, 同一路径 `/user`，靠方法区分语义——GET 查、POST 增、PUT 改、DELETE 删。比 `/user/add`、`/user/delete?id=1` 一堆动词路径更简洁。
 
 ### 四种带参方式
 
-|方式|长相|适用|
-|---|---|---|
-|querystring|`/user?id=1&username=admin`|非隐私的查询条件；**密码绝不能拼在 URL 里**|
-|form-data|POST 请求体里的表单数据|浏览器表单、文件上传|
-|JSON|POST 请求体里的 JSON 字符串|前后端分离的主流方式|
-|路径参数|`/user/1`|RESTful 的资源标识|
+| 方式          | 长相                              | 适用                         |
+| ----------- | ------------------------------- | -------------------------- |
+| querystring | `/user/add?id=1&username=admin` | 非隐私的查询条件；**密码绝不能拼在 URL 里** |
+| form-data   | POST 请求体里的表单数据                  | 浏览器表单、文件上传                 |
+| JSON        | POST 请求体里的 JSON 字符串             | 前后端分离的主流方式                 |
+| 路径参数        | `/user/1`                       | RESTful 的资源标识              |
 
 ### Apifox 实测
 
