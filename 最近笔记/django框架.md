@@ -1298,15 +1298,18 @@ def hello5(request):
 **json  一般用于前后端分离情况**
 
 ```python
-def hello6(request):
-    """响应json格式数据"""
-    data = {
-        "age": 50,
-        "name":"tom",
-        "sex":"男"
-    }
-    data_json = json.dumps(data)
-    return HttpResponse(data_json, content_type="application/json")
+#响应json格式数据  
+import json  
+def res_json(request):  
+    user ={  
+        "username": "super",  
+        "age": 20,  
+        "password": "123456",  
+    }  
+    # json有四种方法:json.dumps(user) 将字典转成json格式
+    return #content_type="application/json 声明响应格式是json
+HttpResponse(json.dumps(user),content_type="application/json,charset=utf-8")
+    
 from django.http.response import JsonResponse
 def hello6(request):
     """响应json格式数据"""
