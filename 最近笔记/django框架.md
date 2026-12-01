@@ -1174,6 +1174,7 @@ layui/
 
 # Request对象
 
+前端向你请求method1的时候会带一个参数过来,那我们怎么通过request得到这个参数呢
 ```python
 '''
 http请求：http://127.0.0.1:8000/request?name=admin&age=20
