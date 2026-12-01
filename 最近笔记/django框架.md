@@ -663,7 +663,20 @@ def student_list(request):
     students = ['张三', '李四', '王五']
     # 数据字典
     student = {'name': 'lisi', 'age': 20, 'sex': '男'}
-    return render(request, 'student_list.html', {'title': title, 'students': students, 'student': student})#一一对应
+    # 字典列表嵌套  
+users = [  
+    {  
+        "username": "super",  
+        "age": 20,  
+        "password": "1231451",  
+    },  
+    {  
+        "username": "admin",  
+        "age": 30,  
+        "password": "412412",  
+    }  
+]
+    return render(request, 'student_list.html', {'title': title, 'students': students, 'student': student,'users': users})#一一对应
 ```
 
 创建一个student_list.html在模块templates下
@@ -756,6 +769,13 @@ def student_list(request):
 
 {% for k,v in student.items %}
 <p>{{k}}:{{ v }}</p>
+{% endfor %}
+
+<h4>字典嵌套列表</h4>  
+{% for user in users %}  
+    {% for k,v in user.items %}  
+        <p>{{k}}:{{ v }}</p>  
+        {% endfor %}  
 {% endfor %}
 
 </body>
