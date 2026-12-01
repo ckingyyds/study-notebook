@@ -475,7 +475,7 @@ def login(request):
     return render(request, "login.html")
 ```
 
-- 三种业务操作(返回方式)
+- 三种业务操作(三种响应返回方式)
 ```python
 #先简单记
 # 直接给浏览器一段内容
@@ -487,7 +487,7 @@ return render(request, "login.html", {"error": "错误提示"})
 # 让浏览器去访问另一个地址
 return redirect("/index/")
 ```
-- 返回数据 HttpResponse("\<h1>Hello World!\</h1>") 返回普通文本
+- 返回数据 HttpResponse("\<h1>Hello World!\</h1>") 返回普通文本,也常常用来响应json格式(看后面响应数据)
 ```python
 from django.http import HttpResponse
 
@@ -1235,6 +1235,7 @@ def hello4(request):
 
 # Response对象
 
+## Json格式拓展
 项目开发
 1.单体应用  前端页面  后台代码  耦合不便于代码维护  无法多段适配(移动端可能用不了)   我们前面就是单体应用,比如res_dt这个函数,不仅要处理数据,还要管理前端页面 
 
@@ -1285,9 +1286,10 @@ def hello4(request):
 前端拿到响应后：先看 `code` 判断成败，失败就把 `message` 弹出来提示用户，成功就把 `data` 拿去渲染。
 
 
+
 ## 响应数据
 
-**html  一般用于前后端不分离情况(单体应用)**
+### **html  一般用于前后端不分离情况(单体应用)**
 
 ```python
 def hello5(request):
@@ -1295,7 +1297,7 @@ def hello5(request):
     return HttpResponse("<h1>Hello World5!</h1>", content_type="text/html")
 ```
 
-**json  一般用于前后端分离情况**
+### **json  一般用于前后端分离情况**
 
 ```python
 #响应json格式数据  
@@ -1318,6 +1320,7 @@ def res_json(request):
     }]  
   
     resp ={  
+    #业务状态码
         'code':200,  
         'message':'success',  
         'data':users  
@@ -1326,7 +1329,12 @@ def res_json(request):
     return HttpResponse(json.dumps(resp),content_type="application/json,charset=utf-8")
     #content_type="application/json 声明响应格式是json
     
-#老师还没讲这个,下面图片是上面的运行结果
+
+```
+![image8](assets/image33.png)
+
+```python
+#老师还没讲这个
 from django.http.response import JsonResponse
 def hello6(request):
     """响应json格式数据"""
@@ -1339,10 +1347,36 @@ def hello6(request):
     # JsonResponse不直接支持列表数据转换为json格式，需要开启非安全模式
     return  JsonResponse(data_list,safe=False)
 ```
-![image8](assets/image33.png)
 
 
-**文件下载**
+
+
+
+
+### **HTTP 状态码 vs 业务 code**
+这是两套完全独立的标准，很容易混。
+
+**状态码是 HTTP 协议层的**，看这次请求本身是否完成：
+
+|段位|含义|常见值|
+|---|---|---|
+|2xx|成功|200|
+|3xx|重定向|302（让浏览器再发一次请求到新地址）|
+|4xx|基本是前端问题|400 参数错误、401 未登录/未认证、403 已登录但无权限、404 路径/资源不存在|
+|5xx|基本是后端/服务器问题|500 服务器内部错误|
+
+排查时第一眼看状态码段位，就知道该往哪边找：4xx 先查自己传的参数、路径、登录态；5xx 去看服务端日志。
+
+**业务 code 是自己定的**，写在响应体里，成功写 `200` 也行，拉开到 `20000`、`0` 也行，只要和前端约定好。它跟状态码可以不一致——业务失败时状态码依然可以是 200（请求本身成功了，只是业务没办成）。
+
+**F12 Network 面板辨析(检查)**：打开 F12 → Network 发请求，能看到每条请求的 `Status Code`。老把业务 code 改成 500 后(下面代码的resp)，Network 里的 Status Code(状态代码) 仍然是 **200**——浏览器只关心「这次 HTTP 往返成功了」，不关心里面装的业务结果是成功还是失败。
+
+两个使用细节：
+
+- Network 面板可以按 `Fetch/XHR` 过滤，只看接口请求；在地址栏直接访问 URL 属于同步文档请求，不会出现在 `Fetch/XHR` 里。
+- 调试接口时点开请求看 `Preview(预览)` / `Response(响应)` 标签，能直接看到返回的 JSON。
+
+### **文件下载**
 
 ```python
 # 返回图片文件
@@ -1353,16 +1387,16 @@ def hello7(request):
     return HttpResponse(content=data, content_type='image/png')
 ```
 
-**常见的MIME类型**
+### **常见的MIME类型**
 
-### 1. 文本类型（Text）
+#### 1. 文本类型（Text）
 
 - text/plain：纯文本文件
 - text/html：HTML文档
 - text/css：CSS样式表文件
 - text/csv：CSV文件
 
-### 2. 图像类型（Image）
+#### 2. 图像类型（Image）
 
 - image/jpeg：JPEG图像文件
 - image/png：PNG图像文件
@@ -1371,7 +1405,7 @@ def hello7(request):
 - image/svg+xml：SVG图像文件
 - image/webp：WebP图像文件
 
-### 3. 音频类型（Audio）
+#### 3. 音频类型（Audio）
 
 - audio/mpeg：MP3音频文件
 - audio/wav：WAV音频文件
@@ -1379,7 +1413,7 @@ def hello7(request):
 - audio/flac：FLAC音频文件
 - audio/aac：AAC音频文件
 
-### 4. 视频类型（Video）
+#### 4. 视频类型（Video）
 
 - video/mp4：MP4视频文件
 - video/webm：WebM视频文件（
@@ -1387,7 +1421,7 @@ def hello7(request):
 - video/quicktime：QuickTime视频文件
 - video/mpeg：MPEG视频文件
 
-### 5. 应用类型（Application）
+#### 5. 应用类型（Application）
 
 - application/json：JSON文件（
 - application/pdf：PDF文件
@@ -1397,7 +1431,7 @@ def hello7(request):
 - application/javascript JavaScript文件
 - application/octet-stream二进制流文件（用于通用二进制文件）。
 
-### 6. 字体类型（Font）
+#### 6. 字体类型（Font）
 
 - font/woff：WOFF字体文件（如
 
@@ -1418,6 +1452,8 @@ def hello7(request):
 - font/svg：SVG字体文件（如
 
 .svg）。
+
+
 
 ## 页面跳转
 
