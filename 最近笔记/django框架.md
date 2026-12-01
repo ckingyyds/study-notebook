@@ -1271,7 +1271,7 @@ def hello4(request):
 | querystring | `/user/add?id=1&username=admin` | 非隐私的查询条件；**密码绝不能拼在 URL 里** |
 | form-data   | POST 请求体里的表单数据                  | 浏览器表单、文件上传                 |
 | JSON        | POST 请求体里的 JSON 字符串             | 前后端分离的主流方式                 |
-| 路径参数        | `/user/1`                       | RESTful 的资源标识              |
+| 路径参数        | `/user/1`                       | RESTful风格 的资源标识            |
 
 ### Apifox 实测
 
