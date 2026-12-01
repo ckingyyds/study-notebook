@@ -1181,19 +1181,29 @@ http请求：http://127.0.0.1:8000/request?name=admin&age=20
 请求协议 域名  资源地址  【参数】
 '''
 def method1(request):
-	print(request,type(request))
+	#请求对象及其类型
+	print(f"请求对象及其类型:",request,type(request))
+	#请求对象及其类型: <WSGIRequest: GET '/app02/m1/'> <class 'django.core.handlers.wsgi.WSGIRequest'>
+	
     # 获取请求方式
     print(f'请求方式:', request.method)
+    #请求方式: GET
+    
     # 获取请求路径
     print(f'请求路径是:', request.path)
+    
     # 没有参数传递会抛出异常
     print(f'请求参数:', request.GET['name'])
+    
     # 没有参数传递 返回None
     print(f'请求参数:', request.GET.get('age'))
+    
     # 没有参数传递 设置默认值
     print(request.GET.get('age',50))
+    
     # 获取多个值
     print(f'请求参数:', request.GET.getlist('lvs'))
+    
     return HttpResponse('<h1>ok</h1>')
 ```
 第一个打印
@@ -1275,19 +1285,17 @@ def hello4(request):
 
 ### Apifox 实测
 
-浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。
+浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。使用Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。点一次发送相当于网页请求了一次
 
-### 坑：CSRF 拦截导致 403 Forbidden
-
-用 Apifox 改 POST 发送后返回 **403 Forbidden**——Django 的 CSRF 防护中间件拦住了。
-
+注意：CSRF中间件 拦截导致 403 Forbidden
+现象:用 Apifox 改 POST 发送后返回 **403 Forbidden**——Django 的 CSRF 防护中间件拦住了。
 课堂测试的临时解法：`settings.py` 的 `MIDDLEWARE` 里把这一行注释掉：
-
 ```python
 'django.middleware.csrf.CsrfViewMiddleware',
 ```
+后续的POST,PULL各种请求都能通过。
+**注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下。
 
-重发就通过。**注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下。
 
 
 
