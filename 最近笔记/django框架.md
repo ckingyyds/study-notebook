@@ -1152,7 +1152,7 @@ def method1(request):
 | 原生 HTML/CSS/JS     | Bootstrap                 | 老牌、class 驱动、栅格系统成熟   |
 | 原生 HTML/CSS/JS（国内） | Layui                     | 中文文档、组件齐全、上手快        |
 
-## 下载引用?
+## 下载引用
 
 您可以通过以下任意一种方式获得 Layui ，您可以在 [官网首页](https://layui.dev/)下载到 Layui，它经过了自动化构建，更适合用于生产环境。目录结构如下：
 
@@ -1166,8 +1166,41 @@ layui/
 ![image14](assets/image14.png)
 
 引入css资源，优化用户信息列表页面效果
+其实直接找资源复制代码就有结构不过,我不知道样式怎么解析
 
-```htmldjango
+```python
+def method2(request):  
+    users = [  
+        {  
+            'id': 1,  
+            'name': '张三',  
+            'age': 20,  
+            'password': '123456'  
+        },  
+        {  
+            'id': 2,  
+            'name': '李四',  
+            'age': 21,  
+            'password': 'abc123'  
+        },  
+        {  
+            'id': 3,  
+            'name': '王五',  
+            'age': 22,  
+            'password': '666666'  
+        },  
+        {  
+            'id': 4,  
+            'name': '赵六',  
+            'age': 19,  
+            'password': '888888'  
+        }  
+    ]  
+  
+    return render(request, 'demo.html', {'users': users})
+```
+
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1199,13 +1232,13 @@ layui/
 </html>
 ```
 
-## 重启项目，展示效果?
+## 重启项目，展示效果
 
 ![image15](assets/image15.png)
 
 
 
-
+<span style="color:#00a64e">我们还可以选择Bootstrap组件库</span>
 
 
 
