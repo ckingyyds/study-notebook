@@ -375,6 +375,45 @@ def news(request, nid):
     return HttpResponse('Hello World News nid = ' + str(nid))
 ```
 
+> 🎬 **录屏补充 · 2026-11-30（第 3 段）**
+
+### 路径参数：视图形参 + url 占位符
+
+上面的 `<int:nid>` 就是**路径参数**，适用于 RESTful 场景：资源标识放在路径里，不在查询串、也不在 body 里。
+
+典型场景：`DELETE /app02/m4/1`，那个 `1` 就是 id。
+
+```python
+# views.py —— 视图直接加形参接住
+def message4(request, id):
+    print('id =', id)
+    return HttpResponse('ok')
+```
+
+```python
+# urls.py —— 必须写占位符，名字要和形参对应
+path('m4/<int:id>/', views.message4),
+```
+
+**常见 404**：urls 里不写占位符、直接写 `path('m4/1/', ...)`，再访问 `/app02/m4/1` 时，Django 会把 `m4/1` 整个当成路径去匹配，报 `Page not found (404) at /app02/m4/1`。老师现场先写死 `m4/1` 就是这个结果，改成 `<int:id>` 才好。
+
+**改完 urls.py 要手动重启 runserver**——自动重载不总能捕获路由结构变化，改了不生效先重启再说。
+
+### 四个内置转换器
+
+| 转换器 | 匹配 | 例子 |
+|---|---|---|
+| `<int:id>` | 非负整数 | `/user/1` |
+| `<str:name>` | 非空字符串，**不含斜杠** | `/user/admin` |
+| `<slug:x>` | 字母、数字、下划线、连字符 | `/post/hello-world` |
+| `<path:p>` | 任意字符串，**含斜杠** | `/files/a/b/c` |
+
+`<int:id>` 类比 Vue 路由里的 `:id`。
+
+**注意顺序**：urlpatterns 从上到下逐条匹配、命中即停。若把 `<str:nid>` 写在 `<int:nid>` 前面，`/news/123` 会被 str 先吃掉（str 也能匹配数字），int 那条永远进不去。
+
+**惯例**：POST 一般不在路径带参，参数全放 body；RESTful 路径只带一个资源标识（一般是 id），其余字段转 JSON 放 body。路径堆成 `/1/2/3` 能跑，但违背了简洁的初衷。
+
 ## 路由name?
 
 路由中配置的name属性表示路由的别名，可以在一定程度上实现解耦合
@@ -651,6 +690,31 @@ INSTALLED_APPS = [
 ![image13](assets/image31.png)
 如果根目录下templates和模块下templates有重名文件,会优先找项目根路径下的页面文件
 
+> 🎬 **录屏补充 · 2026-11-30（第 1 段）**
+
+### 模板查找顺序：一个容易讲混的地方
+
+**录屏里讲师的说法**：先在应用目录找，有同名的先返回 app 的；没有同名的，再回项目根 templates 找。
+
+**本文档上面的结论正好相反**：同名时优先项目根。两者不冲突，因为真正的顺序由配置决定。
+
+Django 把查找拆成两个 loader，按顺序串行、找到即停：
+
+1. `filesystem.Loader` —— 查 `TEMPLATES['DIRS']` 列出的目录（通常就是项目根 templates）
+2. `app_directories.Loader` —— 按 `INSTALLED_APPS` 顺序查每个 app 下的 `templates/`
+
+所以：
+
+| 配置 | 实际优先级 |
+|---|---|
+| `'DIRS': [BASE_DIR / 'templates']` | 项目根 templates **优先**（本文档上面的情况） |
+| `'DIRS': []`（默认空） | 项目根不参与，只有 app templates 生效（讲师描述的情况） |
+
+`'APP_DIRS': True` 控制第二个 loader 开不开；关掉它，app 里的模板就找不到。
+
+**「谁优先」不是绝对的，取决于 DIRS 配没配。** 按本文档的配置（DIRS 指向项目根），同名时项目根胜出。
+
+实践建议：app 的模板最好再加一层目录命名空间（如 `web_app01/templates/web_app01/hi.html`），这样多个 app 有同名模板也互不干扰，不必依赖优先级去抢。
 
 ## **页面展示数据时的模板语法(模板数据解析)**
 ==🟡views.py==
@@ -1056,6 +1120,43 @@ default 为变量提供一个默认值。
 </html>
 ```
 
+> 🎬 **录屏补充 · 2026-11-30（第 4 段）**
+
+### 引入 Bootstrap 的三个要点
+
+**1. 静态资源目录结构**
+
+官网「入门/下载」取生产包，**整体**解压后放进 static/，层级保持：
+
+```text
+static/
+└─ bootstrap/
+   ├─ css/
+   │  └─ bootstrap.min.css
+   ├─ js/
+   │  ├─ jquery.min.js
+   │  └─ bootstrap.min.js
+   └─ fonts/          # 字体图标，缺了图标会显示成方块
+```
+
+**2. jQuery 必须先于 bootstrap.js 引入**
+
+上面 head 里三行不是随便排的：
+
+```django
+<link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+<script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引 #}
+<script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}
+```
+
+Bootstrap 的 JS 组件（下拉菜单、弹层、模态框）依赖 jQuery。**顺序反了，bootstrap.js 会报 `$ is not defined`，下拉菜单、弹层全不工作**，但页面样式（CSS）却正常——「样式对、交互坏」最容易误导人，先查这两行顺序。
+
+**3. 验证是否生效**
+
+写一个裸 `<button>普通按钮</button>` 和一个 `<button class="btn btn-primary">普通按钮</button>` 对比，刷新后样式不同就说明接入成功。
+
+**资源一律用 `{% static %}`**，凡 CSS/JS 路径都不写相对路径，理由见上面「为什么必须用 {% static %}」。
+
 <span style="color:#00a64e">**子模版**</span>
 
 ```htmldjango
@@ -1083,11 +1184,119 @@ default 为变量提供一个默认值。
 {% endblock %}
 ```
 
+> 🎬 **录屏补充 · 2026-11-30（第 4 段）**
+
+### 模板继承 ≈ Vue 的具名插槽
+
+母版（如 layout.html）挖坑：`{% block content %}{% endblock %}`；
+子模板只写 `{% extends 'layout.html' %}`，再按名字把坑填上，公共结构一行都不用写。
+
+这和 Vue 的**具名插槽**是同一个思想：
+
+| Vue | Django 模板继承 |
+|---|---|
+| `<slot name="content"></slot>` | `{% block content %}{% endblock %}` |
+| `<template #content>...</template>` | `{% block content %}...{% endblock %}` |
+| 子组件 `<template #content>` 填内容 | 子模板 `{% extends %}` + 填 block |
+
+可以挖多个坑（`{% block title %}`、`{% block content %}`），也可以给 block 写默认内容——子模板不填就用默认值。
+
+### 改成母版后的坑：原页面变空白
+
+把某个模板改成纯母版后，**原来 render 它的视图会变成空白页**。
+
+原因：母版里只剩 `{% block %}`，没有实际内容，而「填坑」是子模板的事，直接把母版 render 出去就是一个空壳。
+
+**解法**：新建一个子模板（如 `user_index.html`）`{% extends %}` 母版并填好 block，再把这个视图的 render 目标改成子模板。
+
+### 页面多了按业务建目录
+
+`templates/user/user_index.html`、`templates/dept/dept_index.html`……按业务模块分子目录。
+
+**注意**：文件拖进子目录后模板路径要同步改——`render(request, 'index.html')` 必须变成 `render(request, 'user/index.html')`，否则报 `TemplateDoesNotExist`。
+
 <span style="color:#00a64e">**静态资源处理**</span>
 
 以上通过模板可以动态的渲染数据库的数据在页面中，但页面的UI效果不是特别的友好，在Django的web项目中可以引入一些静态资源，对模板渲染效果进行一些优化
 
 在创建的web app的根路径下创建一个static的目录，并将项目中需要使用的静态资源放在该目录中，为了简化样式的设置，可以引入一些第三方的开源UI组件库，这里我们使用LayUI作为静态资源
+
+> 🎬 **录屏补充 · 2026-11-30（第 3 段）**
+
+### 为什么必须用 `{% static %}`，不能写相对路径
+
+老师现场演示了一个经典错误，值得单独记：
+
+**错误写法**：页面里写 `<link rel="stylesheet" href="../static/base.css">`，刷新后样式没生效。
+
+**排查**：F12 → Network，看到 `base.css` 这条请求是 **404**，而且真实请求地址是 `/app03/static/base.css`。
+
+**根因**：`../` 是「URL 上的上一级」，不是文件系统里的上一级。当前页面地址是 `/app03/m1/`，在 URL 层面 `../` 只能退到 `/app03/`，拼出来就是 `/app03/static/base.css`；而 static 目录实际对应的 URL 是**站点根的 `/static/`**，两者对不上。
+
+**正确写法**：
+
+```django
+{% load static %}          {# 模板顶部先加载 static 标签 #}
+<link rel="stylesheet" href="{% static 'base.css' %}">
+```
+
+`{% static 'xxx' %}` 会按 settings 里的 STATIC_URL 直接拼出完整 URL，跟当前页面在几层目录完全无关：
+
+```django
+{% static 'base.css' %}          → /static/base.css
+{% static 'css/base.css' %}      → /static/css/base.css
+```
+
+有子目录就写子目录，层级再深也不用数 `../`。
+
+**静态资源查找顺序**（开发模式、`django.contrib.staticfiles` 已注册时）：先找项目根的 `static/` 目录，找不到再遍历各 app 下的 `static/`。
+
+**顺带一个模板语法坑**：模板里的注释用 `{# 注释 #}`，不要用 HTML 的 `<!-- -->`——后者会被 Django 当成模板内容编译，写错了直接报错。
+
+### 第三方 UI 组件库怎么选
+
+手写后台的布局、表格、弹层成本很高，用开源 UI 库直接套现成 class 更快。选型主要看技术栈配套：
+
+| 技术栈 | 推荐 | 说明 |
+|---|---|---|
+| Vue | Element UI / Element Plus | 与 Vue 配套，组件就是 Vue 组件 |
+| 原生 HTML/CSS/JS | Bootstrap | 老牌、class 驱动、栅格系统成熟 |
+| 原生 HTML/CSS/JS（国内） | Layui | 中文文档、组件齐全、上手快 |
+
+Bootstrap 的意义有点像 JSP 之于 Java Web：用「写 class」代替「手写样式」，用「模板渲染」代替「字符串拼标签」。技术没有绝对好坏，能解决问题就行。
+
+### Bootstrap 常用写法速查
+
+> 下面这些 class 就是课堂上用到的，翻官网「组件」页对照着看即可，不用背。
+
+**栅格**：一行 12 等分，`row` 包 `col-md-*`，数字加起来不超过 12；`md` 是断点，响应式会自动堆叠。
+
+**按钮**：`btn` 打底，后面跟颜色和尺寸：
+
+| class | 效果 |
+|---|---|
+| `btn-primary` | 蓝色主按钮 |
+| `btn-info` | 浅蓝（常当编辑按钮） |
+| `btn-danger` | 红色（删除按钮） |
+| `btn-success` | 绿色（新增/提交） |
+| `btn-default` | 白底灰边 |
+| `btn-sm` / `btn-xs` | 小 / 更小，跟在 `btn` 后面 |
+
+**表格**：`table` 打底，三个修饰可叠加：
+
+| class | 效果 |
+|---|---|
+| `table-striped` | 隔行变色 |
+| `table-bordered` | 补全竖线边框 |
+| `table-hover` | 鼠标悬停变色 |
+
+**面板**：`panel` + `panel-heading`（内含 `panel-title`）+ `panel-body`，给一块内容套壳并带标题；颜色变体有 `panel-success`、`panel-info` 等。
+
+**表单**：`form-group` 包一组「标签 + 输入框」，`form-control` 给 input/select/textarea 加统一样式。
+
+**容器**：`container` 有最大宽度并自动左右居中；`container-fluid` 撑满整行。
+
+> 用法上不用纠结源码 CSS：先复制官网示例，改文案、删多余结构，样式不够再自己补。
 
 ## 下载引用?
 
@@ -1161,6 +1370,10 @@ layui/
 
 # Request对象
 
+> 🎬 **录屏补充 · 2026-11-30（第 2 段）**
+>
+> `print(request)` / `type(request)` 输出的是 `WSGIRequest` 对象——它不是自己 new 出来的，是 Django 在请求进来时构造好、作为第一个参数传进视图的。WSGI 是同步部署协议，ASGI 是异步的（Django 3.0+ 才有），默认走 WSGI。
+
 ```python
 '''
 http请求：http://127.0.0.1:8000/request?name=admin&age=20
@@ -1220,10 +1433,205 @@ def hello4(request):
     return HttpResponse("<h1>Hello World3!</h1>", content_type="text/html")
 ```
 
+> 🎬 **录屏补充 · 2026-11-30（第 2、3 段）**
+
+## 请求方法
+
+HTTP 常用五种方法，方法决定了参数该放哪儿：
+
+| 方法 | 语义 | 参数位置 |
+|---|---|---|
+| GET | 查询 | URL 查询串 `?id=1&name=admin` |
+| POST | 新增 | 请求体 body |
+| PUT | 修改 | 请求体 body |
+| DELETE | 删除 | 参照 GET，一般走路径 |
+| OPTIONS | 预检 | 浏览器自动发出，不用手写 |
+
+**OPTIONS 是预检请求**：跨域请求时，浏览器会先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。所以抓包时看到 OPTIONS 后面跟着 POST，是正常的预检流程，不是多此一举。
+
+**RESTful 风格**：同一路径 `/user`，靠方法区分语义——GET 查、POST 增、PUT 改、DELETE 删。比 `/user/add`、`/user/delete?id=1` 一堆动词路径更简洁。
+
+## 四种带参方式
+
+| 方式 | 长相 | 适用 |
+|---|---|---|
+| querystring | `/user?id=1&username=admin` | 非隐私的查询条件；**密码绝不能拼在 URL 里**（会被浏览器历史、服务器日志记下来） |
+| form-data | POST 请求体里的表单数据 | 浏览器表单、文件上传 |
+| JSON | POST 请求体里的 JSON 字符串 | 前后端分离的主流方式，多字段首选 |
+| 路径参数 | `/user/1` | RESTful 的资源标识 |
+
+## 实测工具：Apifox
+
+浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。
+
+### 坑一：CSRF 拦截导致 403 Forbidden
+
+用 Apifox 改 POST 发送后，返回 **403 Forbidden**——Django 的 CSRF 防护中间件拦住了（它要求带 csrf token，用于防跨站伪造请求）。
+
+课堂测试的临时解法：`settings.py` 的 `MIDDLEWARE` 里把这一行注释掉：
+
+```python
+'django.middleware.csrf.CsrfViewMiddleware',
+```
+
+重发就通过。**注意：这是测试权宜之举，生产环境不能随便关**，否则站点会暴露在 CSRF 攻击下。
+
+### 坑二：参数放错位置，取不到值
+
+这是最容易迷糊的一点，老师课上专门演示：
+
+**参数写在 URL 问号后面，却发的是 POST**，视图里用 `request.POST` 取 → **拿到的是空**。
+
+原因：`request.POST` 只封装**请求体（body）**，不封装 URL 上的查询串。参数要挪到 Body 的 `form-data` 里，`request.POST` 才拿得到。
+
+> **核心结论：用什么方法取值，取决于参数在哪儿带，而不是请求方法。** 发的是 POST 但参数挂在 URL 上，就得用 `request.GET` 取。
+
+## 解析 JSON 请求体
+
+Apifox 里删掉 form-data，切到 JSON 页签，写：
+
+```json
+{"num": 1, "msg": "xxx"}
+```
+
+JSON 语法：**只能用双引号**（单引号不合法），字符串必须加引号、数字不加。
+
+此时 `request.POST` 是空的（表单格式才归它管），要拿原始请求体 `request.body`：
+
+```python
+import json
+
+def demo(request):
+    print(request.body)          # b'{"num": 1, "msg": "json"}'   bytes 类型
+    print(type(request.body))    # <class 'bytes'>
+
+    data = request.body.decode() # 先解码成 str
+    print(data, type(data))      # {"num": 1, "msg": "json"} <class 'str'>
+
+    data = json.loads(data)      # 再转成 dict
+    print(data, type(data))      # {'num': 1, 'msg': 'json'} <class 'dict'>
+
+    print(data.get('num'))       # 1
+    print(data.get('msg'))       # json
+    return HttpResponse('ok')
+```
+
+链路记法：`bytes` → `.decode()` → `str` → `json.loads()` → `dict`，和响应侧 `json.dumps()`（dict → str）正好相反。
+
+## QueryDict 取值的两个坑
+
+`request.GET` / `request.POST` 都是 `QueryDict` 对象，取值有两种写法，风险不同：
+
+```python
+request.GET['id']               # key 不存在 → 直接抛 KeyError，表现为 500 错误
+request.GET.get('id')           # key 不存在 → 返回 None
+request.GET.get('id', '默认值')  # key 不存在 → 返回默认值
+request.GET.getlist('lvs')      # 一个 key 有多个值（?lvs=1&lvs=2）→ 返回列表
+```
+
+老师现场演示：URL 只传 `id` 不传 `username`，用 `request.GET['username']` 直接 500。
+
+**结论：推荐一律用 `.get()`**，前端少传一个参数不该让后端崩。
+
+## 四种取参方式对照
+
+| 参数在哪儿 | 用什么取 | 示例 |
+|---|---|---|
+| URL 查询串 `?id=1` | `request.GET.get('id')` | GET 查询 |
+| 请求体 form-data | `request.POST.get('id')` | 传统表单 |
+| 请求体 JSON | `request.body` → `.decode()` → `json.loads()` | 前后端分离 |
+| URL 路径 `/user/1` | 视图形参 + `path('user/<int:id>/')` | RESTful（见「路由常见写法」） |
+
+**不要用请求方法反推取值方法**——POST 也可能把参数放 URL 上，那还是得用 GET 取。
+
 # Response对象
 
-1.单体应用
-2.前后端分离
+> 🎬 **录屏补充 · 2026-11-30（第 1 段）**
+
+## 单体应用 vs 前后端分离
+
+**1. 单体应用（前后端不分离）**
+
+Django 的 MVT 就是典型的单体应用：视图函数既处理业务，又直接 `render` 到具体模板，前后端由同一个人、在同一个项目里完成。
+
+这种写法有两个明显弊端：
+
+- **前后端强耦合**：`return render(request, 'hello.html')` 把模板文件名写死了，模板一改名，所有 render 过它的视图都要跟着改，改一处牵动全身。
+- **无法多端适配**：`render` 只能产出 HTML 页面，只能给 PC 浏览器看。要做 App、小程序、车机大屏，就得把业务逻辑再写一遍。而现在电商 90% 以上的成交发生在移动端（京东、淘宝），只做 PC 网页等于放弃大部分用户。
+
+**2. 前后端分离**
+
+- 前端只负责展示：用 Vue 这类框架做路由跳转、页面切换、渲染数据；
+- 后端只负责业务：查库、计算，把数据以 JSON 交出去，**不关心长什么样**；
+- 好处一：解耦，各改各的；
+- 好处二：多端适配——PC 网站、App、小程序，只要能解析 JSON，就能接同一套接口。
+
+JSON（JavaScript Object Notation）是轻量级的跨语言数据格式：前端 JS 天生能解析，后端各语言也都有对应库，所以成了前后端之间的通用语言。
+
+> **关键前提：格式必须事先约定。** 比如后端成功时返回 `code: 200`，前端却按 `status` 取；后端字段叫 `message`，前端按 `msg` 读——两边代码都没错，但就是对接不上。团队开发前必须先定好接口文档。
+
+## 统一响应格式
+
+约定一套固定结构，前端只认这套壳：
+
+```python
+# 增、删、改：不需要返回数据，只要结果
+{
+    "code": 200,
+    "message": "OK"
+}
+
+# 查询：多一个 data 装数据
+{
+    "code": 200,
+    "message": "OK",
+    "data": {"username": "admin", "age": 18}   # 单条：字典
+}
+
+{
+    "code": 200,
+    "message": "OK",
+    "data": [{"username": "admin"}, {"username": "tom"}]   # 多条：列表套字典
+}
+
+# 分页查询：在 data 里再套一层
+{
+    "code": 200,
+    "message": "OK",
+    "data": {
+        "total": 100,          # 总条数，只要没增删改就不变
+        "table_data": [ ... ]  # 当前页的数据
+    }
+}
+```
+
+前端拿到响应后：先看 `code` 判断成败，失败就把 `message` 弹出来提示用户，成功就把 `data` 拿去渲染。
+
+因为每次都要写 `json.dumps` + 这套壳，实际项目里会封装成两个工具函数（成功一个、失败一个，差别只在 data），视图里一行调用，不用重复写。
+
+## HTTP 状态码 vs 业务 code
+
+这是两套完全独立的标准，很容易混。
+
+**状态码是 HTTP 协议层的**，看这次请求本身是否完成：
+
+| 段位 | 含义 | 常见值 |
+|---|---|---|
+| 2xx | 成功 | 200 |
+| 3xx | 重定向 | 302（让浏览器再发一次请求到新地址） |
+| 4xx | 基本是前端问题 | 400 参数错误、401 未登录/未认证、403 已登录但没有权限、404 路径/资源不存在 |
+| 5xx | 基本是后端/服务器问题 | 500 服务器内部错误 |
+
+排查时第一眼看状态码段位，就知道该往哪边找：4xx 先查自己传的参数、路径、登录态；5xx 去看服务端日志。
+
+**业务 code 是自己定的**，写在响应体里，成功写 `200` 也行，拉开到 `20000`、`0` 也行，只要和前端约定好。它跟状态码可以不一致——业务失败时状态码依然可以是 200（请求本身成功了，只是业务没办成）。
+
+**F12 Network 面板辨析（老师现场演示）**：打开 F12 → Network 发请求，能看到每条请求的 `Status Code`。老师把业务 code 改成 500 后，Network 里的 Status Code 仍然是 **200**——因为浏览器只关心「这次 HTTP 往返成功了」，它不关心里面装的业务结果是成功还是失败。
+
+补充两个使用细节：
+
+- Network 面板可以按 `Fetch/XHR` 过滤，只看接口请求；在地址栏直接访问 URL 属于同步文档请求，不会出现在 `Fetch/XHR` 里。
+- 调试接口时点开请求看 `Preview` / `Response` 标签，能直接看到返回的 JSON。
 
 ## 响应数据
 
