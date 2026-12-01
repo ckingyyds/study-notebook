@@ -1271,6 +1271,12 @@ def method3(request):
     return HttpResponse("<h1>invoke POST请求 methed3 ok</h1>")
 ```
 
+<span style="color:#00a64e">当参数是restful风格时,参数接收</span>
+假设这里是delete请求   /app02/m4/1
+```python
+
+```
+
 <span style="color:#00a64e">请求头参数</span>
 ```python
 #  获取请求头参数
