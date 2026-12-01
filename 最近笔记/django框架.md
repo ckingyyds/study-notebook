@@ -1301,15 +1301,32 @@ def hello5(request):
 #响应json格式数据  
 import json  
 def res_json(request):  
-    user ={  
+    users =[{  
         "username": "super",  
         "age": 20,  
         "password": "123456",  
+    },  
+    {  
+        "username": "admin",  
+        "age": 20,  
+        "password": "123456",  
+    },  
+    {  
+        "username": "user",  
+        "age": 20,  
+        "password": "123456",  
+    }]  
+  
+    resp ={  
+        'code':200,  
+        'message':'success',  
+        'data':users  
     }  
-    # json有四种方法:json.dumps(user) 将字典转成json格式
-    return #content_type="application/json 声明响应格式是json
-HttpResponse(json.dumps(user),content_type="application/json,charset=utf-8")
+    # json有四种方法:json.dumps(user) 将字典转成字符串  
+    return HttpResponse(json.dumps(resp),content_type="application/json,charset=utf-8")
+    #content_type="application/json 声明响应格式是json
     
+#老师还没讲这个,下面图片是上面的运行结果
 from django.http.response import JsonResponse
 def hello6(request):
     """响应json格式数据"""
@@ -1322,6 +1339,8 @@ def hello6(request):
     # JsonResponse不直接支持列表数据转换为json格式，需要开启非安全模式
     return  JsonResponse(data_list,safe=False)
 ```
+![image8](assets/image33.png)
+
 
 **文件下载**
 
