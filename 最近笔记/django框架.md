@@ -1020,9 +1020,9 @@ default 为变量提供一个默认值。
 </div>
 ```
 
-<span style="color:#00a64e">**将代码拆分为两个文件，实现继承**</span>
+<span style="color:#00a64e">将代码拆分为两个文件，实现继承</span>
 
-<span style="color:#00a64e">**主模版**</span>
+<span style="color:#00a64e">主模版</span>
 
 ```htmldjango
 {% load static %}
@@ -1069,7 +1069,7 @@ default 为变量提供一个默认值。
 </html>
 ```
 
-<span style="color:#00a64e">**子模版**</span>
+<span style="color:#00a64e">子模版</span>
 
 ```htmldjango
 {% extends 'layout.html' %}
@@ -1096,7 +1096,7 @@ default 为变量提供一个默认值。
 {% endblock %}
 ```
 
-<span style="color:#00a64e">**静态资源处理**</span>
+<span style="color:#00a64e">静态资源处理</span>
 
 以上通过模板可以动态的渲染数据库的数据在页面中，但页面的UI效果不是特别的友好，在Django的web项目中可以引入一些静态资源，对模板渲染效果进行一些优化
 
@@ -1278,7 +1278,7 @@ def method3(request):
 #形参要加一个id  
 def method4(request,id):  
     print("请求方式:",request.method)  
-    # 请求方式: POST  
+    # 请求方式: DELETE
   
     #获取请求参数  
     print("id=",id)    #http://127.0.0.1:8000/app02/m4/3
