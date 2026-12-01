@@ -659,7 +659,7 @@ INSTALLED_APPS = [
 | `'DIRS': [BASE_DIR / 'templates']` | 项目根 templates **优先         |
 | `'DIRS': []`（默认空）                  | 项目根不参与，只有 app templates 生效 |
 **「谁优先」不是绝对的，取决于 DIRS 配没配。**
-如果多个模块zh
+如果多个模块中也有同名文件,会默认优先从上到下
 
 
 
@@ -1111,12 +1111,15 @@ def method1(request):
 ```
 
 ```html
-{#templates下的hi.html#}
+<!--templates下的hi.html-->
+{% load static %}  <!--声明加载一下static,否则无法解析路径-->
 <!DOCTYPE html>  
 <html lang="en">  
 <head>  
     <meta charset="UTF-8">  
     <title>Title</title>  
+    {#  引入外部样式link标签,写相对路径不好使  #}  
+	<link type="text/css" rel="stylesheet" href="{% static 'base.css'%}">
 </head>  
 <body>  
 <h1>hello app01 Django,我是最新的噢噢噢噢耶</h1>  
@@ -1128,8 +1131,18 @@ def method1(request):
 </html>
 ```
 
+```css
+<!--static下的base.css-->
+.box{  
+    width: 200px;  
+    height: 300px;  
+    background-color: aquamarine;  
+}
+```
+**静态资源查找顺序**（开发模式、`django.contrib.staticfiles` 已注册时）：先找项目根的 `static/`，找不到再遍历各 app 下的 `static/`。
 
-为了简化样式的设置，可以引入一些第三方的开源UI组件库，这里我们使用LayUI作为静态资源
+
+为了简化样式的设置，可以引入一些第三方的开源UI组件库，这里我们使用LayUI作为静态资源(配合html,css)
 
 ## 下载引用?
 
