@@ -1166,7 +1166,7 @@ layui/
 ![image14](assets/image14.png)
 
 引入css资源，优化用户信息列表页面效果
-其实直接找资源复制代码就有结构不过,我不知道样式怎么解析
+其实直接找资源复制代码就有结构,不过我不知道样式怎么解析
 
 ```python
 def method2(request):  
@@ -1239,6 +1239,13 @@ def method2(request):
 
 
 <span style="color:#00a64e">我们还可以选择Bootstrap组件库</span>
+具体操作,下载压缩包文件,解压后复制到static下
+在html中引入css和js:
+```html
+<link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">
+<script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.js' %}"></script>
+```
+在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 
 
 
