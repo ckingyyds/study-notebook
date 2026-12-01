@@ -1259,22 +1259,22 @@ def hello4(request):
 📍 **插入位置**：`# Request对象` 章节末尾（原笔记 L1221，上传文件代码之后、`# Response对象` 之前）  
 🎬 **录屏二 10:00–25:00**
 
-### 请求方法
+### **请求方法**
 目前只讲五种
 
-| 方法      | 语义  | 参数位置                       | 怎么携带参数      |
-| ------- | --- | -------------------------- | ----------- |
-| GET     | 查询  | URL 查询串 `?id=1&name=admin` | querystring |
-| POST    | 新增  | 请求体 body                   | form-data   |
-| PUT     | 修改  | 请求体 body                   | 参照POST      |
-| DELETE  | 删除  | 参照 GET，一般走路径               | 参照GET       |
-| OPTIONS | 预检  | 浏览器自动发出，不用手写               |             |
+| 方法      | 语义  | 参数位置                       | 怎么携带参数               |
+| ------- | --- | -------------------------- | -------------------- |
+| GET     | 查询  | URL 查询串 `?id=1&name=admin` | querystring(query参数) |
+| POST    | 新增  | 请求体 body                   | form-data            |
+| PUT     | 修改  | 请求体 body                   | 参照POST               |
+| DELETE  | 删除  | 参照 GET，一般走路径               | 参照GET                |
+| OPTIONS | 预检  | 浏览器自动发出，不用手写               |                      |
 
 **OPTIONS 是预检请求**：处理跨域, 询问后台接口是否允许跨域请求: 跨域请求时，浏览器先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。抓包时看到 OPTIONS 后面跟着 POST，是正常流程。
 
 **RESTful 设计风格**：一个路径搞定所有风格, 同一路径 `/user`，靠方法区分语义——GET 查、POST 增、PUT 改、DELETE 删。比 `/user/add`、`/user/delete?id=1` 一堆动词路径更简洁。
 
-### 四种带参方式
+### **四种带参方式(获取请求参数)**
 
 | 方式          | 长相                              | 适用                         |
 | ----------- | ------------------------------- | -------------------------- |
@@ -1283,9 +1283,10 @@ def hello4(request):
 | JSON        | POST 请求体里的 JSON 字符串             | 前后端分离的主流方式                 |
 | 路径参数        | `/user/1`                       | RESTful风格 的资源标识            |
 
-### Apifox 实测
+### **Apifox 实测**
 
-浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。使用Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。点一次发送相当于网页请求了一次
+浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。Apifox这个接口测试工具可以帮助我们
+使用Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。点一次发送相当于网页请求了一次
 
 注意：CSRF中间件 拦截导致 403 Forbidden
 现象:用 Apifox 改 POST 发送后返回 **403 Forbidden**——Django 的 CSRF 防护中间件拦住了。
@@ -1294,7 +1295,13 @@ def hello4(request):
 'django.middleware.csrf.CsrfViewMiddleware',
 ```
 后续的POST,PULL各种请求都能通过。
-**注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下。
+**注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下,我们也可以手写防御策略。
+
+设置请求参数
+我们想在路由后面加?id=1&username=admin时会提示我们在query参数处填写,点击发送,后端就能通过request.GET得到参数
+![image34](assets/image34.png)
+
+
 
 
 
