@@ -1244,6 +1244,53 @@ def hello4(request):
     return HttpResponse("<h1>Hello World3!</h1>", content_type="text/html")
 ```
 
+## 请求方法 / 四种带参 / Apifox / CSRF
+
+📍 **插入位置**：`# Request对象` 章节末尾（原笔记 L1221，上传文件代码之后、`# Response对象` 之前）  
+🎬 **录屏二 10:00–25:00**
+
+### 请求方法
+目前只讲五种
+
+| 方法      | 语义  | 参数位置                       |     |
+| ------- | --- | -------------------------- | --- |
+| GET     | 查询  | URL 查询串 `?id=1&name=admin` |     |
+| POST    | 新增  | 请求体 body                   |     |
+| PUT     | 修改  | 请求体 body                   |     |
+| DELETE  | 删除  | 参照 GET，一般走路径               |     |
+| OPTIONS | 预检  | 浏览器自动发出，不用手写               |     |
+
+**OPTIONS 是预检请求**：跨域请求时，浏览器先自动发一个 OPTIONS 问后端「我要发 POST，你允许吗」，后端返回 200 且带上允许的头，浏览器才发真正的 POST/PUT。抓包时看到 OPTIONS 后面跟着 POST，是正常流程。
+
+**RESTful 风格**：同一路径 `/user`，靠方法区分语义——GET 查、POST 增、PUT 改、DELETE 删。比 `/user/add`、`/user/delete?id=1` 一堆动词路径更简洁。
+
+### 四种带参方式
+
+|方式|长相|适用|
+|---|---|---|
+|querystring|`/user?id=1&username=admin`|非隐私的查询条件；**密码绝不能拼在 URL 里**|
+|form-data|POST 请求体里的表单数据|浏览器表单、文件上传|
+|JSON|POST 请求体里的 JSON 字符串|前后端分离的主流方式|
+|路径参数|`/user/1`|RESTful 的资源标识|
+
+### Apifox 实测
+
+浏览器地址栏只能发 GET，PUT/DELETE 以及带 JSON 体的请求必须借工具。Apifox 新建接口，环境前缀填 `http://localhost:8000`，就能选方法、填 URL、写 Body。
+
+### 坑：CSRF 拦截导致 403 Forbidden
+
+用 Apifox 改 POST 发送后返回 **403 Forbidden**——Django 的 CSRF 防护中间件拦住了。
+
+课堂测试的临时解法：`settings.py` 的 `MIDDLEWARE` 里把这一行注释掉：
+
+```python
+'django.middleware.csrf.CsrfViewMiddleware',
+```
+
+重发就通过。**注意：这是测试权宜之举，生产环境不能随便关**，否则站点暴露在 CSRF 攻击下。
+
+
+
 # Response对象
 
 ## Json格式拓展
