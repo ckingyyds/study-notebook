@@ -1274,7 +1274,7 @@ def hello4(request):
 | 方法      | 语义  | 参数位置                       | 怎么携带参数               |
 | ------- | --- | -------------------------- | -------------------- |
 | GET     | 查询  | URL 查询串 `?id=1&name=admin` | querystring(query参数) |
-| POST    | 新增  | 请求体 body                   | form-data(表单数据)      |
+| POST    | 新增  | 请求体 body                   | form-data(表单数据),body |
 | PUT     | 修改  | 请求体 body                   | 参照POST               |
 | DELETE  | 删除  | 参照 GET，一般走路径               | 参照GET                |
 | OPTIONS | 预检  | 浏览器自动发出，不用手写               |                      |
