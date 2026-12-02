@@ -1490,36 +1490,22 @@ urlpatterns = [
             <tr>  
                 <th>ID</th>  
                 <th>username</th>  
+                <th>age</th>  
                 <th>password</th>  
                 <th>操作</th>  
             </tr>  
+            {% for user in users %}  
             <tr>  
-                <td>1</td>  
-                <td>super</td>  
-                <td>123456</td>  
+                <td>{{user.id}}</td>  
+                <td>{{user.name}}</td>  
+                <td>{{user.age}}</td>  
+                <td>{{user.password}}</td>  
                 <td>  
                     <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
                     <button type="button" class="btn btn-danger">删除</button>  
                 </td>  
             </tr>  
-            <tr>  
-                <td>2</td>  
-                <td>admin</td>  
-                <td>543210</td>  
-                <td>  
-                    <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
-                    <button type="button" class="btn btn-danger">删除</button>  
-                </td>  
-            </tr>  
-            <tr>  
-                <td>3</td>  
-                <td>user</td>  
-                <td>000000</td>  
-                <td>  
-                    <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
-                    <button type="button" class="btn btn-danger">删除</button>  
-                </td>  
-            </tr>  
+            {% endfor  %}  
         </table>  
     </div>  
 {% endblock %}
