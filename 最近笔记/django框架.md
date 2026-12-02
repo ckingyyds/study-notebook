@@ -858,7 +858,7 @@ def user_list(request):
 </table>
 ```
 
-**forloop对象，获取循环次数**
+**forloop对象，获取循环次数(从这到模板继承没有讲)**
 
 在 {% for %} 标签里可以通过 {{forloop}} 变量获取循环序号。
 
@@ -942,162 +942,184 @@ default 为变量提供一个默认值。
 
 ## 模板继承
 
-多个页面有相同的头部信息
+假设你正在开发一个后台管理系统，有三个页面：
+- 首页
+- 用户管理页面
+- 商品管理页面
+这三个页面可能都有相同的部分：如果每个页面都重新全写一遍很麻烦,所以Django 提供了模板继承机制。简单来说，它就是：**把多个 HTML 页面中重复的部分提取出来，放到一个公共模板中，其他页面继承这个模板，只需要编写各自不同的内容。**
 
-```htmldjango
-<nav class="navbar navbar-default">
-    <div class="container">
-        <div class="navbar-header">
-            <span class="navbar-brand">OA</span>
-        </div>
-        <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-            <ul class="nav navbar-nav">
-                <li><a href="/app02/dept/list/">部门管理</a></li>
-                <li><a href="#">用户管理</a></li>
-            </ul>
-            <ul class="nav navbar-nav navbar-right">
-                <li><a href="#">登录</a></li>
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true"
-                       aria-expanded="false">Admin <span class="caret"></span></a>
-                    <ul class="dropdown-menu">
-                        <li><a href="#">个人中心</a></li>
-                        <li><a href="#">修改密码</a></li>
-                        <li role="separator" class="divider"></li>
-                        <li><a href="#">安全退出</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </div>
-    </div>
-</nav>
-<div>
-    <div class="container">
-        <div style="margin-bottom: 15px">
-            <a class="btn btn-success btn-sm" href="/app02/dept/add">
-                <span class="glyphicon glyphicon-plus" aria-hidden="true"></span>
-                新增</a>
-        </div>
-        <div class="panel panel-default">
-            <div class="panel-heading">
-                <span class="glyphicon glyphicon-th-list" aria-hidden="true"></span>
-                部门列表
-            </div>
-            <table class="table table-bordered table-hover">
-                <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>部门名称</th>
-                    <th>部门地址</th>
-                    <th>创建时间</th>
-                    <th>操作</th>
-                </tr>
-                </thead>
-                <tbody>
-                {% if dept_list %}
-                    {% for dept in dept_list %}
-                        <tr>
-                            <td>{{ dept.id }}</td>
-                            <td>{{ dept.title }}</td>
-                            <td>{{ dept.location }}</td>
-                            <td>{{ dept.create_time|date:'Y-m-d' }}</td>
-                            <td>
-                                <a class="btn btn-primary btn-xs" href="/app02/dept/edit/?id={{ dept.id }}">编辑</a>
-                                <a class="btn btn-danger btn-xs" href="/app02/dept/remove/{{ dept.id }}">删除</a>
-                            </td>
-                         </tr>
-                    {% endfor %}
-                 {% else %}
-                    <tr>
-                        <td colspan="5" style="text-align: center">数据为空,请添加数据</td>
-                    </tr>
-                {% endif %}
+Django 模板继承主要使用三个标签：
+其中最重要的是 `extends` 和 `block`。
 
-                </tbody>
+|标签|作用|
+|---|---|
+|`{% extends %}`|继承父模板|
+|`{% block %}`|在父模板中定义内容区域|
+|`{% endblock %}`|结束内容区域|
 
-            </table>
-        </div>
-    </div>
-</div>
+
+
+**实际代码演示**
+我们通过一个简单的例子理解。
+
+假设我们要制作两个页面：
+- 用户列表页面
+- 商品列表页面
+
+它们都使用相同的页面布局。
+### **1. 创建父模板 base.html**
+
+首先创建一个公共模板 `base.html`。
+建议目录结构：
+
+```
+web_app03/
+└── templates/
+    └── web_app03/
+        ├── base.html
+        ├── user.html
+        └── goods.html
 ```
 
-<span style="color:#00a64e">将代码拆分为两个文件，实现继承</span>
-
-<span style="color:#00a64e">主模版</span>
-
-```htmldjango
+`base.html`：
+```html
 {% load static %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <title>主页</title>
-    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}"></link>
-    <script type="text/javascript" src="{% static 'bootstrap/js/jquery.min.js' %}"></script>
-    <script type="text/javascript" src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>
+    <title>后台管理系统</title>
 </head>
 <body>
-<nav class="navbar navbar-default">
-    <div class="container">
-        <div class="navbar-header">
-            <span class="navbar-brand">OA</span>
-        </div>
-        <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
-            <ul class="nav navbar-nav">
-                <li><a href="/app02/dept/list/">部门管理</a></li>
-                <li><a href="#">用户管理</a></li>
-            </ul>
-            <ul class="nav navbar-nav navbar-right">
-                <li><a href="#">登录</a></li>
-                <li class="dropdown">
-                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true"
-                       aria-expanded="false">Admin <span class="caret"></span></a>
-                    <ul class="dropdown-menu">
-                        <li><a href="#">个人中心</a></li>
-                        <li><a href="#">修改密码</a></li>
-                        <li role="separator" class="divider"></li>
-                        <li><a href="#">安全退出</a></li>
-                    </ul>
-                </li>
-            </ul>
-        </div>
+
+    <h1>后台管理系统</h1>
+
+    <div>
+        <a href="#">首页</a>
+        <a href="#">用户管理</a>
+        <a href="#">商品管理</a>
     </div>
-</nav>
-<div>
-    {% block content %}{% endblock %}
-</div>
+
+    <hr>
+
+    <!-- 预留内容区域,也就是不同页面需要自己写的部分,可以有多个 -->
+    {% block content %}
+    {% endblock %}
+
+    <hr>
+
+    <footer>
+        版权所有：Django管理系统
+    </footer>
+
 </body>
 </html>
 ```
 
-<span style="color:#00a64e">子模版</span>
+这里重点看：
+```
+{% block content %}
+{% endblock %}
+```
+这两个标签定义了一个名为 `content` 的内容区域。
+你可以把它理解为：**这里预留了一个位置，等待子模板填充内容。**
 
-```htmldjango
-{% extends 'layout.html' %}
+### **2. 创建子模板 user.html**
+
+现在创建用户列表页面。
+```html
+{% extends 'web_app03/base.html' %}
 
 {% block content %}
-    <div class="container">
-    <div class="panel panel-success">
-        <div class="panel-heading">新增部门</div>
-        <div class="panel-body">
-             <form method="post" action="/app02/dept/add/">
-            <div class="form-group">
-                <label for="title">部门名称</label>
-                <input type="text" class="form-control" id="title" name="title" placeholder="请输入部门名称">
-            </div>
-            <div class="form-group">
-                <label for="location">部门地址</label>
-                <input type="text" class="form-control" id="location"  name="location"  placeholder="请输入部门地址">
-            </div>
-            <button type="submit" class="btn btn-success btn-sm">新增</button>
-        </form>
-        </div>
-    </div>
-</div>
+
+<h2>用户管理</h2>
+
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>姓名</th>
+    </tr>
+    <tr>
+        <td>1</td>
+        <td>张三</td>
+    </tr>
+    <tr>
+        <td>2</td>
+        <td>李四</td>
+    </tr>
+</table>
+
 {% endblock %}
 ```
 
-<span style="color:#00a64e">静态资源处理</span>
+重点看第一行：
+
+```html
+{% extends 'web_app03/base.html' %}
+```
+
+它表示：
+
+**当前 HTML 页面继承** `base.html` **这个父模板。**
+
+再看：
+
+```html
+{% block content %}
+    ...
+{% endblock %}
+```
+
+它表示：
+**将当前页面的内容填充到父模板中名为 content 的区域。**
+
+### **3. 创建子模板 goods.html**
+
+再创建一个商品列表页面：
+```html
+{% extends 'web_app03/base.html' %}
+
+{% block content %}
+
+<h2>商品管理</h2>
+
+<table border="1">
+    <tr>
+        <th>ID</th>
+        <th>商品名称</th>
+    </tr>
+    <tr>
+        <td>1</td>
+        <td>手机</td>
+    </tr>
+    <tr>
+        <td>2</td>
+        <td>电脑</td>
+    </tr>
+</table>
+
+{% endblock %}
+```
+
+你会发现，它和 `user.html` 的结构几乎一样。
+区别就是里面的内容不同。：
+
+```html
+{% block content %}
+	...
+{% endblock %}
+```
+
+
+
+
+
+
+
+
+
+
+## 静态资源处理
 
 以上通过模板可以动态的渲染数据库的数据在页面中，但页面的UI效果不是特别的友好，在Django的web项目中可以引入一些静态资源，对模板渲染效果进行一些优化
 
@@ -1142,6 +1164,10 @@ def method1(request):
 **静态资源查找顺序**（开发模式、`django.contrib.staticfiles` 已注册时）：先找项目根的 `static/`，找不到再遍历各 app 下的 `static/`。
 
 
+
+
+## 下载资源引用
+
 为了简化样式的设置，可以引入一些第三方的开源UI组件库，这里我们使用LayUI作为静态资源(配合html,css)
 
  第三方 UI 组件库怎么选
@@ -1152,7 +1178,6 @@ def method1(request):
 | 原生 HTML/CSS/JS     | Bootstrap                 | 老牌、class 驱动、栅格系统成熟   |
 | 原生 HTML/CSS/JS（国内） | Layui                     | 中文文档、组件齐全、上手快        |
 
-## 下载引用
 
 您可以通过以下任意一种方式获得 Layui ，您可以在 [官网首页](https://layui.dev/)下载到 Layui，它经过了自动化构建，更适合用于生产环境。目录结构如下：
 
@@ -1232,7 +1257,7 @@ def method2(request):
 </html>
 ```
 
-## 重启项目，展示效果
+*重启项目，展示效果*
 
 ![image15](assets/image15.png)
 
@@ -1250,9 +1275,7 @@ def method2(request):
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 想要自定义的文字,对应位置修改就行
 
-但是要是每个文件都引入会很复杂,我们这里介绍使用**模板继承**的方法,有点类似于Vue的插槽
-
-**我们这里用bootstarp做一个小案例**
+**我们这里用bootstarp做一个小案例,同时使用模板继承语法简化代码**
 
 <span style="color:#00a64e">views.py</span>
 ```python
