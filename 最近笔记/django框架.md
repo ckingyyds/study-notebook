@@ -2164,12 +2164,34 @@ python manage.py migrate
 在django中,一个类就是一张表
 
 ```python
-# 默认会自动添加一个自增的主键字段id  类必须继承models.Model
-class User_Info(models.Model):
-    username = models.CharField(max_length=50, verbose_name='用户名')  # varchar
-    password = models.CharField(max_length=20, verbose_name='密码')  # varchar
-    age = models.IntegerField(verbose_name='年龄')  # int
-    birth = models.DateField(verbose_name='生日')
+"""  
+    类 User 模型,对应数据库中的一张表  类名对应表名  
+        属性  对应  表的字段  可以加类型约束            操作后实际上实现了数据迁移,会生成一个数据迁移文件  
+    1.生成数据迁移文件  make migrations    2.真正实现数据迁移  migrate    设计表考虑  
+        业务字段  
+        id 主键字段 条件(django自动生成)  
+        create_time  创建时间  
+        update_time  更新时间  
+"""
+```
+
+```python
+class User(models.Model):  
+    # 默认会自动添加一个自增的主键字段id  
+    #设置username为varchar字符串类型,  
+    # max_length是最大长度(默认值255),  
+    # 后面是约束,这里设置唯一约束,不设置的话默认都是非空字段  
+    username = models.CharField(max_length = 255,unique=True)  
+    # 密码不用唯一,不设置了  
+    password = models.CharField(max_length = 255)  
+    #设置默认值  
+    age = models.IntegerField(default = 18)  
+    # 设计创建表时一般会设置两个默认字段创建时间和更新时间  
+    # 不一定要向用户展示,但是处理业务很有用  
+    # auto_now_add = True/填充策略:只会在新增的时候自动填充  
+    create_time = models.DateTimeField(auto_now_add=True)  
+    # auto_now = True/填充策略:不管是新增还是更新都填充修改  
+    update_time = models.DateTimeField(auto_now=True)
 ```
 
 <span style="color:#da3330">表名组成结构为：应用名_类名（如：TestModel_user_info）</span>
