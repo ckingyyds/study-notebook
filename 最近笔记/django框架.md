@@ -2166,8 +2166,10 @@ python manage.py migrate
 ```python
 """  
     类 User 模型,对应数据库中的一张表  类名对应表名  
-        属性  对应  表的字段  可以加类型约束            操作后实际上实现了数据迁移,会生成一个数据迁移文件  
-    1.生成数据迁移文件  make migrations    2.真正实现数据迁移  migrate    设计表考虑  
+        属性  对应  表的字段  可以加类型约束            
+        操作后实际上实现了数据迁移,会生成一个数据迁移文件  
+    1.生成数据迁移文件  make migrations    
+    2.真正实现数据迁移  migrate    设计表考虑  
         业务字段  
         id 主键字段 条件(django自动生成)  
         create_time  创建时间  
@@ -2194,9 +2196,9 @@ class User(models.Model):
     update_time = models.DateTimeField(auto_now=True)
 ```
 
-<span style="color:#da3330">表名组成结构为：应用名_类名（如：TestModel_user_info）</span>
+<span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
 
-<span style="color:#da3330">**注意：**尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
+
 
 
 ### 单表ORM
