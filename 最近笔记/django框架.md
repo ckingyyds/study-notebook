@@ -2095,7 +2095,7 @@ create database 数据库名称 default charset=utf8; # 防止编码问题，指
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql", # 数据库类型声明
-        "NAME": "localhost",   #数据库名
+        "NAME": "itbz",   #数据库名
         "USER": 'root',    # 用户名
         "PASSWORD": '032005', # 密码
         "HOST": '127.0.0.1',  # 数据库服务器地址
@@ -2103,6 +2103,15 @@ DATABASES = {
     }
 }
 ```
+
+<span style="color:#00a64e">在项目根目录下_init_.py配置pymysql</span>
+
+```python
+import pymysql
+#  默认使用MySQLdb  设置使用pymysql替代MySQLdb
+pymysql.install_as_MySQLdb()
+```
+
 
 <span style="color:#00a64e">配置连接池</span>
 
@@ -2125,19 +2134,7 @@ django内部默认使用mysqlclient连接数据库
 pip install mysqlclient
 ```
 
-<span style="color:#00a64e">使用pymysql</span>
 
-```bash
-pip install pymysql
-```
-
-<span style="color:#00a64e">在项目根目录下_init_.py配置pymysql</span>
-
-```python
-import pymysql
-#  默认使用MySQLdb  设置使用pymysql替代MySQLdb
-pymysql.install_as_MySQLdb()
-```
 
 ### 创建和管理数据库迁移
 
@@ -2162,7 +2159,9 @@ python manage.py migrate
 
 ### 创建表
 
-编辑app01_login项目中的models.py文件，创建类
+编辑web_app01项目中的models.py文件，创建类
+
+在django中,一个类就是一张表
 
 ```python
 # 默认会自动添加一个自增的主键字段id  类必须继承models.Model
