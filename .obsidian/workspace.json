@@ -42,24 +42,22 @@
             }
           },
           {
-            "id": "53afd50aecf79f91",
+            "id": "4a35942e9f04e212",
             "type": "leaf",
-            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/20261130 django补充笔记.md",
-                "mode": "source",
+                "file": "最近笔记/20261201 django补充笔记.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
-              "pinned": true,
               "icon": "lucide-file",
-              "title": "20261130 django补充笔记"
+              "title": "20261201 django补充笔记"
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -138,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/20261201 django补充笔记.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -263,18 +261,19 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "fd8f584c9df830a5",
+  "active": "4a35942e9f04e212",
   "lastOpenFiles": [
+    "最近笔记/录屏笔记/20261130 django补充笔记.md",
+    "最近笔记/录屏笔记",
+    "最近笔记/20261201 django补充笔记.md",
+    "最近笔记/django框架.md",
     "最近笔记/assets/image38.png",
     "最近笔记/assets/image37.png",
     "最近笔记/assets/image36.png",
-    "最近笔记/20261130 django补充笔记.md",
-    "最近笔记/django框架.md",
     "笔记大全(备份)/前端/Vue3课件.md",
     "最近笔记/Vue2课件.md",
     "笔记大全(备份)/前端/html+css.md",
     "笔记大全(备份)/前端/JavaScript教程.md",
-    "最近笔记/20261201 django补充笔记.md",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "2026-12-01.md",
     "笔记大全(备份)/Python/FastAPI从入门到实战完整教程.md",
@@ -297,7 +296,6 @@
     "Pasted image 20261127150802.png",
     "Pasted image 20261127145407.png",
     "最近笔记/assets/image32.png",
-    "最近笔记/assets/image31.png",
     "笔记大全(备份)/Linux/Docker.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md",
     "笔记大全(备份)/Linux/白马Linux课程笔记.md",
@@ -308,7 +306,6 @@
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF234e76a.TMP",
     "最近笔记/assets/FastAPI-01",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF6087da.TMP",
-    "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF311389.TMP",
     "笔记大全(备份)/Linux/全第2章_命令与文件系统.md",
     "笔记大全(备份)/Linux/全第1章1_基础与环境搭建.md",
     "未命名.canvas"
