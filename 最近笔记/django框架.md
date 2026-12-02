@@ -454,10 +454,25 @@ urlpatterns = [
     path("m5/", method5),  
 ]
 ```
+- `render` = 转发 = **服务器替你去拿** → 用户无感，URL 不变
+- `redirect` = 重定向 = **服务器让你自己去** → 用户能看到地址变了
+
+**给路由设置name属性起别名实现解耦合**
 
 ```python
-
+#urls.py
+urlpatterns = [  
+    path("m1/", method1),  
+    path("m2/", method2,name='mth2'),  
+    path("m3/", method3,name='mth3'),  
+    path("m4/", method4,name='mth4'),  
+    path("m5/", method5,name='mth5'),  
+]
 ```
+
+
+
+
 
 ## 路由namespace?
 
@@ -1387,9 +1402,11 @@ def method4(request):
 <span style="color:#00a64e">urls.py</span>
 ```python
 urlpatterns = [  
-    path("m2/", method1),  
-    path("m3/", method3),  
-    path("m4/", method4),  
+    path("m1/", method1),  
+    path("m2/", method2,name='mth2'),  
+    path("m3/", method3,name='mth3'),  
+    path("m4/", method4,name='mth4'),  
+    path("m5/", method5,name='mth5'),  
 ]
 ```
 
