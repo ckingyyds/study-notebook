@@ -1237,7 +1237,7 @@ def method2(request):
 ![image15](assets/image15.png)
 
 
-
+## Bootstrap
 <span style="color:#00a64e">我们还可以选择Bootstrap组件库</span>
 具体操作,下载压缩包文件,解压后复制到static下
 在html中引入css和js:
@@ -1250,11 +1250,43 @@ def method2(request):
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 想要自定义的文字,对应位置修改就行
 
+**我们这里用bootstarp做一个小案例**
 
+<span style="color:#00a64e">views.py</span>
+```python
+def method1(request):  
+    return render(request,'hi.html')
 
+def method3(request):  
+    return render(request,'user_add.html')  
+  
+def method4(request):  
+    return render(request,'user_edit.html')
+```
 
+<span style="color:#00a64e">urls.py</span>
+```python
+urlpatterns = [  
+    path("m1/", method1),  
+    path("m3/", method3),  
+    path("m4/", method4),  
+]
+```
 
+<span style="color:#00a64e">demo.html</span>
+```
 
+```
+
+<span style="color:#00a64e">user_add.html</span>
+```
+
+```
+
+<span style="color:#00a64e">user_edit.html</span>
+```
+
+```
 
 
 # Request对象(前端请求)
