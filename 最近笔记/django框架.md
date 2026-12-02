@@ -2088,7 +2088,8 @@ pip install pymysql
 create database 数据库名称 default charset=utf8; # 防止编码问题，指定为 utf8
 ```
 
-编辑settings.py文件
+
+<span style="color:#00a64e">编辑settings.py文件</span>
 
 ```python
 #  设置mysql连接参数
@@ -2113,44 +2114,6 @@ pymysql.install_as_MySQLdb()
 ```
 
 
-<span style="color:#00a64e">配置连接池</span>
-
-<span style="color:#00a64e">安装连接池</span>
-
-```python
-pip install django-db-connection-pool
-"POOL_OPTIONS": {
-    "pool_size": 10,  # 最小
-    "max_overflow": 10,  # 最大在原来基础上增加10个 也就是 20个
-    "timeout": 30,  # 等待时间
-}
-```
-
-### 安装mysqlclient
-
-django内部默认使用mysqlclient连接数据库
-
-```bash
-pip install mysqlclient
-```
-
-
-
-### 创建和管理数据库迁移
-
-**创建迁移文件**：对于每个Django模型，你需要创建一个迁移文件。这可以通过运行以下命令完成：
-
-```bash
-python manage.py makemigrations
-```
-
-**应用迁移**：迁移文件创建后，你需要将它们应用到数据库中
-
-```bash
-python manage.py migrate
-```
-
-![image19](assets/image19.png)
 
 
 **数据库中的表**
@@ -2160,8 +2123,6 @@ python manage.py migrate
 ### 创建表
 
 编辑web_app01项目中的models.py文件，创建类
-
-在django中,一个类就是一张表
 
 ```python
 """  
@@ -2197,6 +2158,45 @@ class User(models.Model):
 ```
 
 <span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
+
+### 创建和管理数据库迁移
+
+sheng'i
+**创建迁移文件**：对于每个Django模型，你需要创建一个迁移文件。这可以通过运行以下命令完成：
+
+```bash
+python manage.py makemigrations
+```
+
+**应用迁移**：迁移文件创建后，你需要将它们应用到数据库中
+
+```bash
+python manage.py migrate
+```
+
+![image19](assets/image19.png)
+
+
+<span style="color:#00a64e">配置连接池</span>
+
+<span style="color:#00a64e">安装连接池</span>
+
+```python
+pip install django-db-connection-pool
+"POOL_OPTIONS": {
+    "pool_size": 10,  # 最小
+    "max_overflow": 10,  # 最大在原来基础上增加10个 也就是 20个
+    "timeout": 30,  # 等待时间
+}
+```
+
+### 安装mysqlclient
+
+django内部默认使用mysqlclient连接数据库
+
+```bash
+pip install mysqlclient
+```
 
 
 
