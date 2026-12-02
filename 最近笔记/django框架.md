@@ -2232,8 +2232,14 @@ def user_add(request):
         age = request.POST.get("age")  
   
     try:  #这里捕获异常的应用场景很棒
+    #两种方式留一个
     #保存数据方式一:相当于SQL的insert  
     User.objects.create(username=username,password=password, age=age)  
+    
+    # 保存数据方式二:模型也是一个class的类啊,类封装成一个实例对象(实例化),用save方法保存  
+user_list=User(username=username,password=password,age=age)  
+	# 保存数据  
+	user_list.save()
 	except IntegrityError as e:  
 		    print(e)  
 		    return HttpResponse(f"用户名{username}重复")  
