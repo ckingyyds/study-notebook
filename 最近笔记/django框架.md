@@ -2231,17 +2231,24 @@ def user_add(request):
         password = request.POST.get("password")  
         age = request.POST.get("age")  
   
-        #保存数据方式一  
-        User.objects.create(username=username, password=password, age=age)  
-    return HttpResponse("增加数据成功")
+    try:  #这里捕获异常的应用场景很棒
+    #保存数据方式一:相当于SQL的insert  
+    User.objects.create(username=username,password=password, age=age)  
+	except IntegrityError as e:  
+		    print(e)  
+		    return HttpResponse(f"用户名{username}重复")  
+	return HttpResponse("增加数据成功")
     
     #urls.py
     urlpatterns = [  
     path("add/", user_add),  
 ]
 ```
-去apifox模拟数据请求发数据
+去apifox模拟数据请求发送数据刷新navicat就能看到数据
 ![image40](assets/image40.png)
+
+![image41](assets/image41.png)
+
 
 #### 查询
 
