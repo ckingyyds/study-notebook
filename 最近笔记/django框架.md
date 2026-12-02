@@ -440,20 +440,17 @@ def news(request, nid):    return HttpResponse('Hello World News nid = ' + str(n
 我们页面如果写一直a标签超链接href互相跳转会很耦合,如果一处路由名字修改了,别的地方也要修改,耦合性极强
 
 **redirect重定向**
-
 ```python
 #views.py
+from django.shortcuts import render,redirect
 def method5(request):  
     print("请求被重定向")  
-    # 请求m5,被重定向到m2  
-    return redirect('/app03/m2') #第三种方式,
+    # 请求m5,被重定向到m2.检查一下发现m5状态码是302,m2是200
+    return redirect('/app03/m2') #除了render和HttpResponse第三种方式,重定向
     
 #urls.py
 urlpatterns = [  
-    path("m1/", method1),  
-    path("m2/", method2),  
-    path("m3/", method3),  
-    path("m4/", method4),  
+    path("m2/", method2),    
     path("m5/", method5),  
 ]
 ```
