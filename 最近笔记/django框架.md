@@ -1280,8 +1280,35 @@ def method2(request):
 
 <span style="color:#00a64e">views.py</span>
 ```python
-def method1(request):  
-    return render(request,'hi.html')
+def method2(request):  
+    users = [  
+        {  
+            'id': 1,  
+            'name': '张三',  
+            'age': 20,  
+            'password': '123456'  
+        },  
+        {  
+            'id': 2,  
+            'name': '李四',  
+            'age': 21,  
+            'password': 'abc123'  
+        },  
+        {  
+            'id': 3,  
+            'name': '王五',  
+            'age': 22,  
+            'password': '666666'  
+        },  
+        {  
+            'id': 4,  
+            'name': '赵六',  
+            'age': 19,  
+            'password': '888888'  
+        }  
+    ]  
+  
+    return render(request, 'user/user_index.html', {'users': use
 
 def method3(request):  
     return render(request,'user_add.html')  
@@ -1293,26 +1320,173 @@ def method4(request):
 <span style="color:#00a64e">urls.py</span>
 ```python
 urlpatterns = [  
-    path("m1/", method1),  
+    path("m2/", method1),  
     path("m3/", method3),  
     path("m4/", method4),  
 ]
 ```
 
+<span style="color:#00a64e">user_base.html</span>
+模板语法(模板继承)
+```html
+{% load static %}  
+<!doctype html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    {% block title %}{% endblock %}  
+    <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>{# 必须先引 #}  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>{# 依赖 jQuery #}</head>  
+<body>  
+<nav class="navbar navbar-default">  
+    <div class="container-fluid">  
+        <!-- Brand and toggle get grouped for better mobile display -->  
+        <div class="navbar-header">  
+            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse"  
+                    data-target="#bs-example-navbar-collapse-1" aria-expanded="false">  
+                <span class="sr-only">Toggle navigation</span>  
+                <span class="icon-bar"></span>  
+                <span class="icon-bar"></span>  
+                <span class="icon-bar"></span>  
+            </button>  
+            <a class="navbar-brand" href="#">后台管理系统</a>  
+        </div>  
+  
+        <!-- Collect the nav links, forms, and other content for toggling -->  
+        <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">  
+            <ul class="nav navbar-nav">  
+                <li class="active"><a href="#">用户管理 <span class="sr-only">(current)</span></a></li>  
+                <li><a href="#">角色管理</a></li>  
+                <li><a href="#">部门管理</a></li>  
+                <li><a href="#">考勤管理</a></li>  
+  
+            </ul>  
+  
+            <ul class="nav navbar-nav navbar-right">  
+                <li><a href="#">Link</a></li>  
+                <li class="dropdown">  
+                    <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true"  
+                       aria-expanded="false">Super <span class="caret"></span></a>  
+                    <ul class="dropdown-menu">  
+                        <li><a href="#">个人资料</a></li>  
+                        <li><a href="#">修改密码</a></li>  
+                        <li role="separator" class="divider"></li>  
+                        <li><a href="#">安全退出</a></li>  
+                    </ul>  
+                </li>  
+            </ul>  
+        </div><!-- /.navbar-collapse -->  
+    </div><!-- /.container-fluid -->  
+</nav>  
+  
+<div class="container">  
+    <div class="panel panel-default">  
+        {% block content %} {% endblock%}  
+    </div>  
+</div>  
+  
+  
+</body>  
+</html>
+```
+
 <span style="color:#00a64e">user_index.html</span>
 ```html
-
+{% extends  'user/user_base.html' %}  
+{% block title %}<title>用户管理</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">用户列表</div>  
+    <div class="panel-body">  
+        <button type="button" class="btn btn-info">新增</button>  
+        <table class="table table-hover table-striped">  
+            <tr>  
+                <th>ID</th>  
+                <th>username</th>  
+                <th>password</th>  
+                <th>操作</th>  
+            </tr>  
+            <tr>  
+                <td>1</td>  
+                <td>super</td>  
+                <td>123456</td>  
+                <td>  
+                    <button type="button" class="btn btn-info">新增</button>  
+                    <button type="button" class="btn btn-danger">删除</button>  
+                </td>  
+            </tr>  
+            <tr>  
+                <td>2</td>  
+                <td>admin</td>  
+                <td>543210</td>  
+                <td>  
+                    <button type="button" class="btn btn-info">新增</button>  
+                    <button type="button" class="btn btn-danger">删除</button>  
+                </td>  
+            </tr>  
+            <tr>  
+                <td>3</td>  
+                <td>user</td>  
+                <td>000000</td>  
+                <td>  
+                    <button type="button" class="btn btn-info">新增</button>  
+                    <button type="button" class="btn btn-danger">删除</button>  
+                </td>  
+            </tr>  
+        </table>  
+    </div>  
+{% endblock %}
 ```
 
 <span style="color:#00a64e">user_add.html</span>
 ```html
-
+{% extends  'user/user_base.html' %}  
+{% block title %}<title>新增用户</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">新增用户</div>  
+    <div class="panel-body">  
+            <button type="button" class="btn btn-info">新增</button>  
+            <form>  
+                <div class="form-group">  
+                    <label for="exampleInputEmail1">用户名</label>  
+                    <input type="email" class="form-control" id="exampleInputEmail1" placeholder="Email">  
+                </div>  
+                <div class="form-group">  
+                    <label for="exampleInputPassword1">密码</label>  
+                    <input type="password" class="form-control" id="exampleInputPassword1" placeholder="Password">  
+                </div>  
+                <button type="submit" class="btn btn-default">提交</button>  
+            </form>  
+        </div>  
+{% endblock %}
 ```
 
 <span style="color:#00a64e">user_edit.html</span>
 ```html
-
+{% extends  'user/user_base.html' %}  
+{% block title %}<title>编辑用户</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">编辑用户</div>  
+    <div class="panel-body">  
+            <button type="button" class="btn btn-info">新增</button>  
+            <form>  
+                <div class="form-group">  
+                    <label for="exampleInputEmail1">用户名</label>  
+                    <input type="email" class="form-control" id="exampleInputEmail1" placeholder="Email">  
+                </div>  
+                <div class="form-group">  
+                    <label for="exampleInputPassword1">密码</label>  
+                    <input type="password" class="form-control" id="exampleInputPassword1" placeholder="Password">  
+                </div>  
+                <button type="submit" class="btn btn-default">提交</button>  
+            </form>  
+        </div>  
+{% endblock %}
 ```
+![image35](assets/image35.png)
+
+
+
 
 
 # Request对象(前端请求)
