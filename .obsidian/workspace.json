@@ -59,7 +59,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -138,7 +138,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/20261130 django补充笔记.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -263,10 +263,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "fd8f584c9df830a5",
+  "active": "53afd50aecf79f91",
   "lastOpenFiles": [
-    "最近笔记/20261130 django补充笔记.md",
+    "最近笔记/Vue2课件.md",
     "最近笔记/django框架.md",
+    "最近笔记/20261130 django补充笔记.md",
     "最近笔记/20261201 django补充笔记.md~RF39f839a.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f6f37.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f4d09.TMP",
@@ -292,7 +293,6 @@
     "笔记大全(备份)/其他技术/git简单使用.md",
     "笔记大全(备份)/其他技术/assets/git4区模型.png",
     "笔记大全(备份)/其他技术/assets",
-    "最近笔记/Vue2课件.md",
     "笔记大全(备份)/Linux/虚拟机环境清单.md",
     "笔记大全(备份)/Linux/Tomcat部署网页-虚拟机.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF234e76a.TMP",
