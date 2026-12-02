@@ -1437,6 +1437,8 @@ urlpatterns = [
     </div>  
 {% endblock %}
 ```
+![image37](assets/image37.png)
+
 
 <span style="color:#00a64e">user_add.html</span>
 ```html
@@ -1460,6 +1462,8 @@ urlpatterns = [
         </div>  
 {% endblock %}
 ```
+![image38](assets/image38.png)
+
 
 <span style="color:#00a64e">user_edit.html</span>
 ```html
@@ -1483,7 +1487,7 @@ urlpatterns = [
         </div>  
 {% endblock %}
 ```
-![image35](assets/image35.png)
+![image36](assets/image36.png)
 
 
 
@@ -1492,6 +1496,8 @@ urlpatterns = [
 # Request对象(前端请求)
 ![image35](assets/image35.png)
 
+
+## 获取前端请求的参数
 前端向你请求method1的时候会带一个参数过来,那我们怎么通过request得到这个参数呢
 <span style="color:#00a64e">请求方式是GET时</span>
 ```python
