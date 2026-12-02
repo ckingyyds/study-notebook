@@ -463,25 +463,28 @@ urlpatterns = [
 #urls.py
 urlpatterns = [  
     path("m1/", method1),  
-    path("m2/", method2,name='mth2'),  
+    path("m2/", method2,name='mth2'),  #用name属性给路由起的别名
     path("m3/", method3,name='mth3'),  
     path("m4/", method4,name='mth4'),  
     path("m5/", method5,name='mth5'),  
 ]
 ```
 
-
-
-
-
-## 路由namespace?
-
 **辅助name实现路由**
 
 ```python
-redirect(reverse('namespace:name'))
+from django.shortcuts import render,redirect,reverse
+def method5(request):  
+    print("请求被重定向")   
+    path = reverse("mth2")  
+    print(path)  
+    return redirect(path)# ← 只认名字(别名)，路径改了也不用动
 
-# 使用了namespace之后 需要设置app_name 属性
+```
+
+```html
+在html中用{% url 别名 %}  实现解析
+<a href="{% url 'mth2' %}">用户管理 <span class="sr-only">(current)</span></a>
 ```
 
 # Django管理后台?
