@@ -2046,7 +2046,7 @@ def hello9(request):
 Django 对各种数据库提供了很好的支持，包括：PostgreSQL、MySQL、SQLite、Oracle。Django 为这些数据库提供了统一的调用API。 我们可以根据自己业务需求选择不同的数据库。MySQL 是 Web 应用中最常用的数据库。如果你没安装 mysql 驱动，可以执行以下命令安装：
 
 ```bash
-sudo pip3 install pymysql
+pip install pymysql
 ```
 
 ## Django ORM
