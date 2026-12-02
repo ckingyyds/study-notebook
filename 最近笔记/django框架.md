@@ -2185,10 +2185,12 @@ python manage.py migrate web_app04
 
 ![image19](assets/image19.png)
 
+还会生成一个记录表
+![image39](assets/image39.png)
 
-<span style="color:#00a64e">配置连接池</span>
+<span style="color:#00a64e">配置连接池?</span>
 
-<span style="color:#00a64e">安装连接池</span>
+<span style="color:#00a64e">安装连接池?</span>
 
 ```python
 pip install django-db-connection-pool
@@ -2199,7 +2201,7 @@ pip install django-db-connection-pool
 }
 ```
 
-### 安装mysqlclient
+### 安装mysqlclient?
 
 django内部默认使用mysqlclient连接数据库
 
@@ -2210,7 +2212,7 @@ pip install mysqlclient
 
 
 
-### 单表ORM
+### <span style="color:red">单表ORM</span>
 
 #### 新增
 

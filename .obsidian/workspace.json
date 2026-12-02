@@ -25,7 +25,7 @@
             }
           },
           {
-            "id": "fd8f584c9df830a5",
+            "id": "323f6b48b2926877",
             "type": "leaf",
             "pinned": true,
             "state": {
@@ -263,10 +263,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "fd8f584c9df830a5",
+  "active": "323f6b48b2926877",
   "lastOpenFiles": [
     "最近笔记/20261201 django补充笔记.md",
     "最近笔记/django框架.md",
+    "最近笔记/assets/image39.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/前端/Vue3课件.md",
     "最近笔记/录屏笔记/20261130 django补充笔记.md",
@@ -297,7 +298,6 @@
     "Pasted image 20261130141501.png",
     "Pasted image 20261127150802.png",
     "Pasted image 20261127145407.png",
-    "最近笔记/assets/image32.png",
     "笔记大全(备份)/Linux/Docker.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md",
     "笔记大全(备份)/Linux/白马Linux课程笔记.md",
