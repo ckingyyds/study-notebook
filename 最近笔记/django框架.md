@@ -360,6 +360,8 @@ http://127.0.0.1:8000/app01/second_page/
 
 ## 路由常见写法
 
+Django 中，路由的作用就是：**根据用户访问的 URL，找到对应的视图函数并执行。**
+
 ```python
 # 主路由
 urlpatterns = [
@@ -375,12 +377,86 @@ def news(request, nid):
     return HttpResponse('Hello World News nid = ' + str(nid))
 ```
 
+
+### **1. 普通路由**
+
+```python
+urlpatterns = [    path('home/', views.home, name='home'),]
+```
+
+用户访问 `/home/` 时，执行 `views.home` 视图函数。
+
+### **2. 动态路由（路径参数）**
+
+通过 `<类型:参数名>` 获取 URL 中的参数，并传递给视图函数。
+
+```python
+urlpatterns = [    path('news/<int:nid>', views.news, name='news'),]
+```
+
+视图函数：
+
+```python
+def news(request, nid):    return HttpResponse('Hello World News nid = ' + str(nid))
+```
+
+访问 `/news/123`，Django 会自动将 `123` 传递给 `nid`。
+
+### **3. 常见路径转换器**
+
+|类型|作用|示例|
+|---|---|---|
+|`int`|匹配整数|`123`|
+|`str`|匹配非空字符串，不含 `/`|`hello`|
+|`slug`|匹配字母、数字、`-`、`_`|`hello-world_123`|
+|`path`|匹配包含 `/` 的字符串|`f1/f2/f3`|
+
+### **4. 注意事项**
+
+- `<int:nid>`：`int` 是类型，`nid` 是参数名。
+- 路由中的参数会自动传递给视图函数。
+- 视图函数必须接收对应的参数。
+- `name='news'`：给路由命名，方便后续通过名称反向解析 URL。
+    
+**记忆重点：**
+
+```python
+# urls.py
+	path('news/<int:nid>', views.news, name='news')
+	
+# views.py
+	def news(request, nid):    
+		pass
+```
+
+路由负责匹配 URL、提取参数；视图函数负责接收参数、处理请求。
+
+
 ## 路由重定向和路由name
 
-路由中配置的name属性表示路由的别名，可以在一定程度上实现解耦合
-模板的bootstrap案例就用到了
+路由中配置的name属性表示路由的别名，可以在一定程度上实现解耦合,
+**模板部分的bootstrap案例就用到了**
 
 我们页面如果写一直a标签超链接href互相跳转会很耦合,如果一处路由名字修改了,别的地方也要修改,耦合性极强
+
+**redirect重定向**
+
+```python
+#views.py
+def method5(request):  
+    print("请求被重定向")  
+    # 请求m5,被重定向到m2  
+    return redirect('/app03/m2') #第三种方式,
+    
+#urls.py
+urlpatterns = [  
+    path("m1/", method1),  
+    path("m2/", method2),  
+    path("m3/", method3),  
+    path("m4/", method4),  
+    path("m5/", method5),  
+]
+```
 
 ```python
 
@@ -1265,11 +1341,12 @@ def method2(request):
 <script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引,没有让ai帮你下 #}
 <script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}
 ```
-
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 想要自定义的文字,对应位置修改就行
 
-**我们这里用bootstarp做一个小案例,同时使用模板继承语法简化代码**
+
+
+**我们这里用bootstarp做一个小案例,同时使用模板继承语法简化代码,还用了redirect重定向路由解耦合**
 
 <span style="color:#00a64e">views.py</span>
 ```python
