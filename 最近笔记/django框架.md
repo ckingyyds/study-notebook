@@ -2219,9 +2219,29 @@ pip install mysqlclient
 通过 ORM 提供的 objects 提供的方法 create 来实现（推荐）
 
 ```python
-models.User.objects.create(username='user2', password='123456', age=20, address='安徽合肥',
-                           birthday='2024-12-08')
+#view.py
+from django.http import HttpResponse  
+from django.shortcuts import render,redirect  
+from .models import User  
+#增  
+def user_add(request):  
+    #新增数据,如果前端传来的是POST请求  
+    if request.method == "POST":  
+        username = request.POST.get("username")  
+        password = request.POST.get("password")  
+        age = request.POST.get("age")  
+  
+        #保存数据方式一  
+        User.objects.create(username=username, password=password, age=age)  
+    return HttpResponse("增加数据成功")
+    
+    #urls.py
+    urlpatterns = [  
+    path("add/", user_add),  
+]
 ```
+去apifox模拟数据请求发数据
+![image40](assets/image40.png)
 
 #### 查询
 
