@@ -1443,7 +1443,7 @@ urlpatterns = [
         <!-- Collect the nav links, forms, and other content for toggling -->  
         <div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">  
             <ul class="nav navbar-nav">  
-                <li class="active"><a href="#">用户管理 <span class="sr-only">(current)</span></a></li>  
+                <li class="active"><a href="{% url 'mth2' %}">用户管理 <span class="sr-only">(current)</span></a></li>  
                 <li><a href="#">角色管理</a></li>  
                 <li><a href="#">部门管理</a></li>  
                 <li><a href="#">考勤管理</a></li>  
@@ -1485,7 +1485,7 @@ urlpatterns = [
 {% block content %}  
     <div class="panel-heading">用户列表</div>  
     <div class="panel-body">  
-        <button type="button" class="btn btn-info">新增</button>  
+        <a type="button" href="{% url 'mth3' %}" class="btn btn-info">新增</a>  
         <table class="table table-hover table-striped">  
             <tr>  
                 <th>ID</th>  
@@ -1498,7 +1498,7 @@ urlpatterns = [
                 <td>super</td>  
                 <td>123456</td>  
                 <td>  
-                    <button type="button" class="btn btn-info">新增</button>  
+                    <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
                     <button type="button" class="btn btn-danger">删除</button>  
                 </td>  
             </tr>  
@@ -1507,7 +1507,7 @@ urlpatterns = [
                 <td>admin</td>  
                 <td>543210</td>  
                 <td>  
-                    <button type="button" class="btn btn-info">新增</button>  
+                    <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
                     <button type="button" class="btn btn-danger">删除</button>  
                 </td>  
             </tr>  
@@ -1516,7 +1516,7 @@ urlpatterns = [
                 <td>user</td>  
                 <td>000000</td>  
                 <td>  
-                    <button type="button" class="btn btn-info">新增</button>  
+                    <a type="button" href="{% url 'mth4' %}" class="btn btn-info">编辑</a>  
                     <button type="button" class="btn btn-danger">删除</button>  
                 </td>  
             </tr>  
@@ -1530,9 +1530,9 @@ urlpatterns = [
 <span style="color:#00a64e">user_add.html</span>
 ```html
 {% extends  'user/user_base.html' %}  
-{% block title %}<title>新增用户</title>{% endblock %}  
+{% block title %}<title>编辑用户</title>{% endblock %}  
 {% block content %}  
-    <div class="panel-heading">新增用户</div>  
+    <div class="panel-heading">编辑用户</div>  
     <div class="panel-body">  
             <button type="button" class="btn btn-info">新增</button>  
             <form>  
@@ -1559,7 +1559,7 @@ urlpatterns = [
 {% block content %}  
     <div class="panel-heading">编辑用户</div>  
     <div class="panel-body">  
-            <button type="button" class="btn btn-info">新增</button>  
+            <button type="button" class="btn btn-info">退出</button>  
             <form>  
                 <div class="form-group">  
                     <label for="exampleInputEmail1">用户名</label>  
