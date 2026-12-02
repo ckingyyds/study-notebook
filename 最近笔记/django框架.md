@@ -1250,7 +1250,7 @@ def method2(request):
 在网页中复制需要的组件的代码,放在对应位置,打开网页就行
 想要自定义的文字,对应位置修改就行
 
-但是要是每个文件都引入会很复杂,我们这里使用**模板继承**的方法
+但是要是每个文件都引入会很复杂,我们这里介绍使用**模板继承**的方法,有点类似于Vue的插槽
 
 **我们这里用bootstarp做一个小案例**
 
@@ -1287,8 +1287,8 @@ urlpatterns = [
     <meta http-equiv="X-UA-Compatible" content="ie=edge">  
     <title>index</title>  
     <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
-    <script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引 #}  
-    <script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>  {# 必须先引 #}  
+<script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
 <body>  
 <nav class="navbar navbar-default">  
   <div class="container-fluid">  
@@ -1382,8 +1382,8 @@ urlpatterns = [
     <meta charset="UTF-8">  
     <title>新增</title>  
     <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
-    <script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引 #}  
-    <script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>  {# 必须先引 #}  
+<script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
 <body>  
 <nav class="navbar navbar-default">  
   <div class="container-fluid">  
@@ -1455,8 +1455,8 @@ urlpatterns = [
     <meta charset="UTF-8">  
     <title>编辑</title>  
     <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
-    <script src="{% static 'bootstrap/js/jquery.min.js' %}"></script>     {# 必须先引 #}  
-    <script src="{% static 'bootstrap/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>  {# 必须先引 #}  
+<script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>  {# 依赖 jQuery #}</head>  
 <body>  
 <nav class="navbar navbar-default">  
   <div class="container-fluid">  
