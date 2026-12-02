@@ -2080,27 +2080,6 @@ pip install pymysql
 
 # 数据动态渲染
 
-**数据库中的表**
-
-![image18](assets/image18.png)
-
-### 创建表
-
-编辑app01_login项目中的models.py文件，创建类
-
-```python
-# 默认会自动添加一个自增的主键字段id  类必须继承models.Model
-class User_Info(models.Model):
-    username = models.CharField(max_length=50, verbose_name='用户名')  # varchar
-    password = models.CharField(max_length=20, verbose_name='密码')  # varchar
-    age = models.IntegerField(verbose_name='年龄')  # int
-    birth = models.DateField(verbose_name='生日')
-```
-
-<span style="color:#da3330">表名组成结构为：应用名_类名（如：TestModel_user_info）</span>
-
-<span style="color:#da3330">**注意：**尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
-
 ### 数据库配置
 
 创建 MySQL 数据库( ORM 无法操作到数据库级别，只能操作到数据表)语法：
@@ -2116,9 +2095,9 @@ create database 数据库名称 default charset=utf8; # 防止编码问题，指
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.mysql", # 数据库类型声明
-        "NAME": "django",   #数据库名
+        "NAME": "localhost",   #数据库名
         "USER": 'root',    # 用户名
-        "PASSWORD": 'root', # 密码
+        "PASSWORD": '032005', # 密码
         "HOST": '127.0.0.1',  # 数据库服务器地址
         "PORT": '3306'  # 数据库服务器端口
     }
@@ -2175,6 +2154,29 @@ python manage.py migrate
 ```
 
 ![image19](assets/image19.png)
+
+
+**数据库中的表**
+
+![image18](assets/image18.png)
+
+### 创建表
+
+编辑app01_login项目中的models.py文件，创建类
+
+```python
+# 默认会自动添加一个自增的主键字段id  类必须继承models.Model
+class User_Info(models.Model):
+    username = models.CharField(max_length=50, verbose_name='用户名')  # varchar
+    password = models.CharField(max_length=20, verbose_name='密码')  # varchar
+    age = models.IntegerField(verbose_name='年龄')  # int
+    birth = models.DateField(verbose_name='生日')
+```
+
+<span style="color:#da3330">表名组成结构为：应用名_类名（如：TestModel_user_info）</span>
+
+<span style="color:#da3330">**注意：**尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
+
 
 ### 单表ORM
 
