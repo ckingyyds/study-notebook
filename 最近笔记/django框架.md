@@ -2155,23 +2155,32 @@ class User(models.Model):
     create_time = models.DateTimeField(auto_now_add=True)  
     # auto_now = True/填充策略:不管是新增还是更新都填充修改  
     update_time = models.DateTimeField(auto_now=True)
+    
+    class Meta:
+    #设置数据库表名,否则默认为 web_app04_user(模块名_类名))
+	    db_table='user'
 ```
 
 <span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
 
 ### 创建和管理数据库迁移
 
-sheng'i
+声明类后要进行迁移文件操作
 **创建迁移文件**：对于每个Django模型，你需要创建一个迁移文件。这可以通过运行以下命令完成：
 
 ```bash
-python manage.py makemigrations
+#在这个目录下的migrations内生成迁移文件
+python manage.py makemigrations web_app04  #模块文件名
 ```
+在模块下的migrations文件夹里可以看到
+
 
 **应用迁移**：迁移文件创建后，你需要将它们应用到数据库中
+这样就生成了数据库的表
 
 ```bash
-python manage.py migrate
+#把这个路径下的migrations的迁移文件应用一下
+python manage.py migrate web_app04 
 ```
 
 ![image19](assets/image19.png)
