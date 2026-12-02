@@ -57,7 +57,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -136,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/20261201 django补充笔记.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -261,12 +261,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "4a35942e9f04e212",
+  "active": "fd8f584c9df830a5",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/20261130 django补充笔记.md",
-    "最近笔记/录屏笔记",
     "最近笔记/20261201 django补充笔记.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/20261130 django补充笔记.md",
+    "最近笔记/录屏笔记",
     "最近笔记/assets/image38.png",
     "最近笔记/assets/image37.png",
     "最近笔记/assets/image36.png",

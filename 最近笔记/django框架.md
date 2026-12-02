@@ -358,7 +358,7 @@ http://127.0.0.1:8000/app01/second_page/
 
 ![image9](assets/image9.png)
 
-## 路由常见写法?
+## 路由常见写法
 
 ```python
 # 主路由
@@ -375,22 +375,15 @@ def news(request, nid):
     return HttpResponse('Hello World News nid = ' + str(nid))
 ```
 
-## 路由name?
+## 路由重定向和路由name
 
 路由中配置的name属性表示路由的别名，可以在一定程度上实现解耦合
+模板的bootstrap案例就用到了
+
+我们页面如果写一直a标签超链接href互相跳转会很耦合,如果一处路由名字修改了,别的地方也要修改,耦合性极强
 
 ```python
-from django.urls import  reverse
-def login(request):
-    print('----login---')
-    # return redirect('/home')
-    return redirect(reverse('home'))
 
-# 反向解析含有参数的路由
-redirect(reverse('home',kwargs={nid:1}}))
-
-#页面中的反向解析
-<a href='{% url 'home' nid=1 %}'>跳转</a>
 ```
 
 ## 路由namespace?
