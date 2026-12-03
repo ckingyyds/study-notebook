@@ -2161,7 +2161,7 @@ class User(models.Model):
 	    db_table='user'
 ```
 
-<span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键</span>。
+<span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键,且为自增</span>。
 
 ### 创建和管理数据库迁移
 
