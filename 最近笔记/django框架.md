@@ -2665,6 +2665,9 @@ def user_between(request):
     for user in users:  
         print(user.id,user.username,user.password,user.age)  
     return HttpResponse("查询数据成功")
+#这两种写法实际查询效果是一样的
+    
+    
     
 #存在条件判定
 def user_in(request):  
