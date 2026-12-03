@@ -2260,6 +2260,8 @@ user_list=User(username=username,password=password,age=age)
 #### <span style="color:#00a64e">查询</span>
 
 **常见使用情况(课例)**
+
+查全部数据
 ```python
 def user_read1(request):  
     # 如果只是查询数据库，不需要前端传参数  
@@ -2272,6 +2274,8 @@ def user_read1(request):
     return HttpResponse("查询数据一成功")
 ```
 
+
+查指定字段
 ```python
 def user_read2(request):  
     #values() 方法用于指定字段查询数据。 select id,username,password    #声明要查询的字段"id","username","password",不指定就查所有  
@@ -2284,6 +2288,7 @@ def user_read2(request):
     return HttpResponse("查询数据二成功")
 ```
 
+查指定字段
 ```python
 def user_read3(request):  
     # values_list() 方法用于指定字段查询数据。 返回的是元组  
@@ -2294,6 +2299,7 @@ def user_read3(request):
     return HttpResponse("查询数据三成功")
 ```
 
+查单条数据
 ```python
 def user_read4(request):  
     #查单条数据,get()要求查询结果必须恰好有且只有一条，否则报错。  
@@ -2308,6 +2314,7 @@ def user_read4(request):
     return HttpResponse("查询数据四成功")
 ```
 
+单条件查询
 ```python
 def user_read5(request):  
     #过滤条件,相当于where,pk和id都是一样的(主键)  
@@ -2597,7 +2604,46 @@ def user_delete(request):
 #### <span style="color:#00a64e">多条件查询</span>
 其他增删改也是类似的
 
+多条件
+```python
+def user_select(request):  
+    # 多条件查询  
+    if request.method == "GET":  
+        password=request.GET.get("password")  
+        username=request.GET.get("username")  
+        # 这样写是and,两个条件  
+        users=User.objects.filter(password=password,username=username)  
+        for user in users:  
+            print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据成功")
+```
 
+排序
+```python
+#排序  
+def user_order(request):  
+    # 数据的排序,这里用年龄id排序,负号是降序,可以写两个排序条件,按年龄降序,id升序  
+    user = User.objects.all().order_by("-age","id")  
+    for user in user:  
+        print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据成功")
+```
+
+数据是否存在
+```python
+#判定是否能查到改数据  
+#exists()用来判定结果是否为空  
+def user_exists(request):  
+    result=User.objects.filter(username="cking",password="111111").exists()  
+    print(result)#false,表示不存在  
+    return HttpResponse("查询数据成功")
+```
+
+数据条数
+可以加条件
+```python
+
+```
 
 
 
