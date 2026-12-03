@@ -2649,7 +2649,8 @@ def user_count(request):
 ```
 
 
-不等关系(区间条件判定)
+不等关系(区间条件判定)以及存在条件判定
+其实存在条件判定__in,也是or的关系
 ```python
 #区间条件判定  
 # 年龄大于等于10,小于等于20  
@@ -2657,6 +2658,19 @@ def user_between(request):
     users = User.objects.filter(age__gte=10,age__lte=20)  
     for user in users:  
         print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据成功")
+# 年龄大于等于24,小于等于31 
+def user_between(request):  
+    users = User.objects.filter(age__range=[24,31])  
+    for user in users:  
+        print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据成功")
+    
+#存在条件判定
+def user_in(request):  
+    users = User.objects.filter(id__in=[1,2,3,4,5,6]).values("id","username","password")  
+    for user in users:  
+        print(user.get("id"),user.get("username"),user.get("password"))  
     return HttpResponse("查询数据成功")
 ```
 

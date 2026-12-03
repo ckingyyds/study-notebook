@@ -166,8 +166,7 @@
               "title": "Claudian"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -185,7 +184,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "7f91f59c992c07ef",
+  "active": "40fb8ea26f911339",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
