@@ -2291,6 +2291,7 @@ users = models.User.objects.exclude(pk=pk)
 ```
 
 **get()** 方法用于查询符合条件的返回模型类的对象符合条件的对象只能为一个，<span style="color:#f33232">如果符合筛选条件的对象超过了一个或者一个没有都会抛出错误</span>
+查一个呗
 
 ```python
 user = models.User.objects.get(id=1)
