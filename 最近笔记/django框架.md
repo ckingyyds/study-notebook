@@ -2533,24 +2533,6 @@ users = models.User.objects.all().filter(birthday__month='12')
 users = models.User.objects.all().filter(birthday__day='10')
 ```
 
-#### <span style="color:#00a64e">删除</span>
-
-使用 QuerySet `类型数据.delete()`(推荐)
-
-**返回值：**元组，第一个元素为受影响的行数。
-
-这里用re's
-```python
-def user_delete(request,id):  
-    if request.method == "DELETE":  
-        User.objects.filter(id=id).delete()  
-    return HttpResponse("删除数据成功")
-```
-
-**注意：**
-
-- Django 删除数据时，会模仿 SQL约束 ON DELETE CASCADE 的行为，也就是删除一个对象时也会删除与它相关联的外键对象。
-- delete() 方法是 QuerySet 数据类型的方法，但并不适用于 Manager 本身。也就是想要删除所有数据，不能不写 all
 
 #### <span style="color:#00a64e">修改</span>
 
@@ -2573,6 +2555,44 @@ def user_update(request):
 ![image42](assets/image42.png)
 
 ![image43](assets/image43.png)
+
+
+#### <span style="color:#00a64e">删除</span>
+
+使用 QuerySet `类型数据.delete()`(推荐)
+
+**返回值：元组，第一个元素为受影响的行数。
+
+这里用resful风格
+```python
+#view.py
+def user_delete(request,id):  
+    if request.method == "DELETE":  
+        User.objects.filter(id=id).delete()  
+    return HttpResponse("删除数据成功")
+    
+#urls.py
+path("delete/<int:id>", user_delete),
+```
+
+![image44](assets/image44.png)
+
+![image45](assets/image45.png)
+
+或者这么写,apifox穿params参数,这里不放图了
+```python
+def user_delete(request):  
+    if request.method == "DELETE":  
+        id = request.GET.get("id")  
+        User.objects.filter(id=id).delete()  
+    return HttpResponse("删除数据成功")
+```
+
+**注意：**
+
+- Django 删除数据时，会模仿 SQL约束 ON DELETE CASCADE 的行为，也就是删除一个对象时也会删除与它相关联的外键对象。
+- delete() 方法是 QuerySet 数据类型的方法，但并不适用于 Manager 本身。也就是想要删除所有数据，不能不写 all
+
 
 
 
