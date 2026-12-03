@@ -2160,7 +2160,7 @@ class User(models.Model):
     #设置数据库表名,否则默认为 web_app04_user(模块名_类名))
 	    db_table='user'
 	#可以声明表默认根据什么排序,这样查询的时候默认就会按照这个顺序出现查询结果
-		orderring=['-id'] #默认根据id降序
+		orderring=['-id'] #默认根据id降序,新结果会在上面
 ```
 
 <span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键,且为自增</span>。

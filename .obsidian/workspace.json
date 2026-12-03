@@ -40,6 +40,23 @@
               "icon": "lucide-file",
               "title": "django框架"
             }
+          },
+          {
+            "id": "10b57054132f2486",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/录屏笔记/20261202 django补充笔记.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "20261202 django补充笔记"
+            }
           }
         ],
         "currentTab": 1
@@ -184,12 +201,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "40fb8ea26f911339",
+  "active": "323f6b48b2926877",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
-    "2026-12-03.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
+    "2026-12-03.md",
     "最近笔记/录屏笔记/20261201 django补充笔记.md",
     "最近笔记/assets/image45.png",
     "最近笔记/assets/image44.png",
@@ -231,7 +248,6 @@
     "笔记大全(备份)/Linux/Tomcat部署网页-虚拟机.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF234e76a.TMP",
     "最近笔记/assets/FastAPI-01",
-    "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF6087da.TMP",
     "未命名.canvas"
   ]
 }
