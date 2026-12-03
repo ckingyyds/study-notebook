@@ -2314,13 +2314,13 @@ def user_read4(request):
     return HttpResponse("查询数据四成功")
 ```
 
-单条件查询
+条件查询
 ```python
 def user_read5(request):  
     #过滤条件,相当于where,pk和id都是一样的(主键)  
     user = User.objects.filter(pk=1).first()  
-    print(user,type(user))  # 返回结果还是QuerySet,但是里面的内容是model对象,无法遍历取值  
-    # 想取值拿返回结果的第一个,这样返回就是object了  
+    print(user,type(user))  # 返回结果还是QuerySet,但是里面的内容是model对象,也可以用for user in users
+    # 想取值拿返回结果的第一个.first(),这样返回就是object了  
     print(user.id, user.username, user.password, user.age) 
     # print(user[0].id, user[0].username, user[0].password, user[0].age) 不用first可以用下标 
     return HttpResponse("查询数据五成功")
@@ -2640,14 +2640,27 @@ def user_exists(request):
 ```
 
 数据条数
-可以加条件
+也可以加条件
 ```python
-
+def user_count(request):  
+    user_num= User.objects.all().count()  
+    print(user_num)  
+    return HttpResponse("查询数据成功")
 ```
 
 
+不等关系(区间条件判定)
+```python
+#区间条件判定  
+# 年龄大于等于10,小于等于20  
+def user_between(request):  
+    users = User.objects.filter(age__gte=10,age__lte=20)  
+    for user in users:  
+        print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据成功")
+```
 
-### <span style="color:red">代码参考</span>
+### <span style="color:red">总代码参考</span>
 ```python
 #  添加学生信息
 def mysql_add(request):
