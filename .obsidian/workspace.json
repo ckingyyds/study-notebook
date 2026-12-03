@@ -189,7 +189,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "笔记大全(备份)/Linux/Docker入门与项目部署.md",
+                "file": "最近笔记/django框架.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -208,7 +208,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "笔记大全(备份)/Linux/Docker入门与项目部署.md",
+                "file": "最近笔记/django框架.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -245,12 +245,11 @@
               "title": "添加笔记属性"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 224.5
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -264,7 +263,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "7f91f59c992c07ef",
+  "active": "40fb8ea26f911339",
   "lastOpenFiles": [
     "最近笔记/assets/image41.png",
     "最近笔记/assets/image40.png",
