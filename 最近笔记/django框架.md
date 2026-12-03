@@ -2551,7 +2551,7 @@ models.User.objects.filter(pk=pk).delete()
 
 QuerySet 类型数据.update(字段名=更改的数据)（推荐）
 
-**返回值：**整数，受影响的行数
+**返回值：整数，受影响的行数
 
 ```python
 models.User.objects.filter(pk=pk).update(username=username,password=password, age=age, address=address, birthday=birthday)
