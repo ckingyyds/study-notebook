@@ -2318,6 +2318,7 @@ def user_read5(request):
     # print(user[0].id, user[0].username, user[0].password, user[0].age) 不用first可以用下标 
     return HttpResponse("查询数据五成功")
 ```
+用apifox模拟数据请求,控制台会打印,这里不演示了
 
 **所有情况(笔记)**
 使用 **all()** 方法来查询所有内容。
@@ -2538,8 +2539,12 @@ users = models.User.objects.all().filter(birthday__day='10')
 
 **返回值：**元组，第一个元素为受影响的行数。
 
+这里用re's
 ```python
-models.User.objects.filter(pk=pk).delete()
+def user_delete(request,id):  
+    if request.method == "DELETE":  
+        User.objects.filter(id=id).delete()  
+    return HttpResponse("删除数据成功")
 ```
 
 **注意：**
@@ -2554,8 +2559,22 @@ QuerySet 类型数据.update(字段名=更改的数据)（推荐）
 **返回值：整数，受影响的行数
 
 ```python
-models.User.objects.filter(pk=pk).update(username=username,password=password, age=age, address=address, birthday=birthday)
+def user_update(request):  
+    #根据ID来更新数据  
+    if request.method == "POST":  
+        id = request.GET.get("id")  
+        username = request.GET.get("username")  
+        password = request.GET.get("password")  
+        age = request.GET.get("age")  
+        User.objects.filter(id=id).update(username=username,password=password,age=age)  
+    return HttpResponse("更新数据成功")
 ```
+
+![image42](assets/image42.png)
+
+![image43](assets/image43.png)
+
+
 
 ### 代码参考
 
