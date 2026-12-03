@@ -2214,9 +2214,10 @@ pip install mysqlclient
 
 ### <span style="color:red">单表ORM</span>
 
-#### 新增
+#### <span style="color:#00a64e">新增</span>
 
 通过 ORM 提供的 objects 提供的方法 create 来实现（推荐）
+也可以实例化类实现
 
 ```python
 #view.py
@@ -2256,8 +2257,13 @@ user_list=User(username=username,password=password,age=age)
 ![image41](assets/image41.png)
 
 
-#### 查询
+#### <span style="color:#00a64e">查询</span>
 
+**常见使用情况(课例)**
+
+
+
+**所有情况(笔记)**
 使用 **all()** 方法来查询所有内容。
 
 返回的是 QuerySet 类型数据，类似于 list，里面放的是一个个模型类的对象，可用索引下标取出模型类的对象
@@ -2469,7 +2475,7 @@ users = models.User.objects.all().filter(birthday__month='12')
 users = models.User.objects.all().filter(birthday__day='10')
 ```
 
-#### 删除
+#### <span style="color:#00a64e">删除</span>
 
 使用 QuerySet `类型数据.delete()`(推荐)
 
@@ -2484,7 +2490,7 @@ models.User.objects.filter(pk=pk).delete()
 - Django 删除数据时，会模仿 SQL约束 ON DELETE CASCADE 的行为，也就是删除一个对象时也会删除与它相关联的外键对象。
 - delete() 方法是 QuerySet 数据类型的方法，但并不适用于 Manager 本身。也就是想要删除所有数据，不能不写 all
 
-#### 修改
+#### <span style="color:#00a64e">修改</span>
 
 QuerySet 类型数据.update(字段名=更改的数据)（推荐）
 
