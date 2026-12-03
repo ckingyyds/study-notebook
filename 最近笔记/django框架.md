@@ -2159,6 +2159,8 @@ class User(models.Model):
     class Meta:
     #设置数据库表名,否则默认为 web_app04_user(模块名_类名))
 	    db_table='user'
+	#可以声明表默认根据什么排序,这样查询的时候默认就会按照这个顺序出现查询结果
+		orderring=['-id'] #默认根据id降序
 ```
 
 <span style="color:#da3330">注意：尽管我们没有在 models 给表设置主键，但是 Django 会自动添加一个 id 作为主键,且为自增</span>。
@@ -2639,7 +2641,7 @@ def user_exists(request):
     return HttpResponse("查询数据成功")
 ```
 
-数据条数
+统计查询数据条数
 也可以加条件
 ```python
 def user_count(request):  
@@ -2674,6 +2676,35 @@ def user_in(request):
     users = User.objects.filter(id__in=[1,2,3,4,5,6]).values("id","username","password")  
     for user in users:  
         print(user.get("id"),user.get("username"),user.get("password"))  
+    return HttpResponse("查询数据成功")
+```
+
+字符串简单模糊查询 
+```python
+# 字符串简单模糊查询  
+def user_str(request):  
+    #以什么开头的:startswith 以什么结尾的:endswith  
+    # 包含什么的(分大小写):contains  包含什么的(不分大小写):icontains 
+    #startswith和endswith加上i也是不区分 
+    user1 = User.objects.filter(username__startswith="c").values() 
+    print("以c开头的是")  
+    for user in user1:  print(user.get("id"),user.get("username"),user.get("password"),user.get("age"))  
+  
+    user2 = User.objects.filter(username__endswith="l").values()  
+    print("以l结尾的是")  
+    for user in user2:  
+        print(user.get("id"), user.get("username"), user.get("password"), user.get("age"))  
+  
+    user3 = User.objects.filter(username__contains="y").values()  
+    print("包含y的是(区分大小写)")  
+    for user in user3:  
+        print(user.get("id"), user.get("username"), user.get("password"), user.get("age"))  
+  
+    user4 = User.objects.filter(username__icontains="y").values()  
+    print("包含y的是(不区分大小写)")  
+    for user in user4:  
+        print(user.get("id"), user.get("username"), user.get("password"), user.get("age"))  
+  
     return HttpResponse("查询数据成功")
 ```
 
