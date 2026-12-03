@@ -40,26 +40,9 @@
               "icon": "lucide-file",
               "title": "django框架"
             }
-          },
-          {
-            "id": "4a35942e9f04e212",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/20261201 django补充笔记.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "20261201 django补充笔记"
-            }
           }
         ],
-        "currentTab": 2
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -138,7 +121,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/20261201 django补充笔记.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -201,8 +184,9 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "4a35942e9f04e212",
+  "active": "323f6b48b2926877",
   "lastOpenFiles": [
+    "最近笔记/录屏笔记/20261201 django补充笔记.md",
     "最近笔记/django框架.md",
     "最近笔记/assets/image45.png",
     "最近笔记/assets/image44.png",
@@ -210,7 +194,6 @@
     "最近笔记/assets/image42.png",
     "最近笔记/assets/image41.png",
     "最近笔记/assets/image40.png",
-    "最近笔记/20261201 django补充笔记.md",
     "最近笔记/assets/image39.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/前端/Vue3课件.md",
