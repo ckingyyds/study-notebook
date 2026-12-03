@@ -2260,8 +2260,64 @@ user_list=User(username=username,password=password,age=age)
 #### <span style="color:#00a64e">查询</span>
 
 **常见使用情况(课例)**
+```python
+def user_read1(request):  
+    # 如果只是查询数据库，不需要前端传参数  
+    #objects.all()是查询所有数据,select *  
+    users = User.objects.all()  
+    print(users,type(users))  #拿到的是一个QuerySet集合,那我们就可以遍历,拿数据了  
+    # <QuerySet [<User: User object (1)>, <User: User object (3)>, <User: User object (4)>, <User: User object (7)>]>  
+    # <class 'django.db.models.query.QuerySet'>    for user in users:  
+        print(user.id,user.username,user.password,user.age)  
+    return HttpResponse("查询数据一成功")
+```
 
+```python
+def user_read2(request):  
+    #values() 方法用于指定字段查询数据。 select id,username,password    #声明要查询的字段"id","username","password",不指定就查所有  
+    users = User.objects.all().values("id","username","password")  
+    print(users, type(users)) #拿到的还是QuerySet,只不过里面套的是字典Dict  
+    for user in users:  
+        # 如果不存在 username，用键取会报错：KeyError。而用get会返回 None，不会报错。用get更稳妥  
+        # print(user["username"],user["password"],user["age"])  
+        print(user.get("id"),user.get("username"),user.get("password"),user.get("age"))  
+    return HttpResponse("查询数据二成功")
+```
 
+```python
+def user_read3(request):  
+    # values_list() 方法用于指定字段查询数据。 返回的是元组  
+    users = User.objects.all().values_list("id","username","password")  
+    print(users, type(users)) #拿到的还是QuerySet,只不过里面套的是元组  
+    for username,id,password in users: #元组可以通过这种方式解构  
+        print(username,id,password)  
+    return HttpResponse("查询数据三成功")
+```
+
+```python
+def user_read4(request):  
+    #查单条数据,get()要求查询结果必须恰好有且只有一条，否则报错。  
+    try:  
+        user=User.objects.get(password="123456")  
+        print(user,type(user))  
+        print(user.id,user.username,user.password,user.age)  
+    except User.DoesNotExist:  
+        return HttpResponse("该用户不存在")  
+    except User.MultipleObjectsReturned:  
+        return HttpResponse("该用户存在多条")  
+    return HttpResponse("查询数据四成功")
+```
+
+```python
+def user_read5(request):  
+    #过滤条件,相当于where,pk和id都是一样的(主键)  
+    user = User.objects.filter(pk=1).first()  
+    print(user,type(user))  # 返回结果还是QuerySet,但是里面的内容是model对象,无法遍历取值  
+    # 想取值拿返回结果的第一个,这样返回就是object了  
+    print(user.id, user.username, user.password, user.age) 
+    # print(user[0].id, user[0].username, user[0].password, user[0].age) 不用first可以用下标 
+    return HttpResponse("查询数据五成功")
+```
 
 **所有情况(笔记)**
 使用 **all()** 方法来查询所有内容。
