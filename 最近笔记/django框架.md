@@ -2594,11 +2594,14 @@ def user_delete(request):
 - delete() 方法是 QuerySet 数据类型的方法，但并不适用于 Manager 本身。也就是想要删除所有数据，不能不写 all
 
 
-### 多条件查询
+#### <span style="color:#00a64e">多条件查询</span>
+其他增删改也是类似的
+
+
+
+
 
 ### <span style="color:red">代码参考</span>
-
-
 ```python
 #  添加学生信息
 def mysql_add(request):
