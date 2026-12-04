@@ -3027,7 +3027,26 @@ def student_add(request):
 ##### **查询数据**
 
 ```python
- 
+ def student_select(request):  
+    students=Student.objects.all()  
+    for student in students:  
+        # 一对多查询同样是可以正向连接的  
+        #建模时student表设置的外键属性是room,直接点取值即可  
+        print(student.stu_id,student.student_name,student.score_sum,student.room.class_name,student.room.stu_num)  
+    return HttpResponse("学生查询成功")  
+  
+  
+def room_select(request):  
+    rooms=ClassRoom.objects.all()  
+    for room in rooms:  
+        print(room.id,room.class_name,room.stu_num)  
+        #同理的也可以反向连接,获取教室中的学生信息  
+        #但是方法不是一对一那么简单了,因为一个教室多个学生,  
+        # Python提供了一个_set的方法  
+        students=room.student_set.all()  
+        for student in students:  
+            print(student.stu_id,student.student_name)  
+    return HttpResponse("教室查询成功")
 ```
 
 ##### **删除数据**
