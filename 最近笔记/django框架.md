@@ -2225,7 +2225,7 @@ pip install mysqlclient
 #view.py
 from django.http import HttpResponse  
 from django.shortcuts import render,redirect  
-from .models import User  
+from .models import User  #要导入表
 #增  
 def user_add(request):  
     #新增数据,如果前端传来的是POST请求  
@@ -2901,12 +2901,13 @@ class Girl(models.Model):
         ordering = ("-id",)
 ```
 
-girl表
+girl表,而且一对一外键字段设置了唯一约束(unique)
 ![image46](assets/image46.png)
 boy表
 ![image47](assets/image47.png)
 
-
+**添加数据**
+要先添加主表数据再添加从表数据,应为外键关联的竹柏哦的数据一定要存在
 
 
 
