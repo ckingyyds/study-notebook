@@ -2995,7 +2995,7 @@ class Student(models.Model):
     # 大学上久了,都忘记了高中是一个教室坐到死,我还想教室学生不应该多对多吗  
     #同样一对多也要设置外键,设置多的那边建立外键,但是一对多不能建立唯一约束,否则又变成一对一了  
     #这次我们的级联删除策略选择保护:删除教室信息时,如果有学生关联该数据,则阻止此次删除教室  
-    room=models.ForeignKey(ClassRoom,on_delete=models.PROTECT)  
+    roomr_fk=models.ForeignKey(ClassRoom,on_delete=models.PROTECT)  
     class Meta:  
         db_table = "student"  
         ordering = ("-id",)
@@ -3032,7 +3032,7 @@ def student_add(request):
     for student in students:  
         # 一对多查询同样是可以正向连接的  
         #建模时student表设置的外键属性是room,直接点取值即可  
-        print(student.stu_id,student.student_name,student.score_sum,student.room.class_name,student.room.stu_num)  
+        print(student.stu_id,student.student_name,student.score_sum,student.roomr_fk.class_name,student.roomr_fk.stu_num)  
     return HttpResponse("学生查询成功")  
   
   
@@ -3183,7 +3183,26 @@ def book_add(request):
 ##### **查询数据**
 
 ```python
- 
+ #查询和一对多其实是一样的  
+def book_select(request):  
+    books = Book.objects.all()  
+    for book in books:  
+        print(book)  # 魔法方法直接打印了  
+        #正向连接  
+        authors = book.author_fk.all()  
+        for author in authors:  
+            print(f"作者:{author.name}, 年龄:{author.age}")  
+    return HttpResponse("书本查询成功")  
+  
+def author_select(request):  
+    author = Author.objects.all()  
+    for author in author:  
+        print(author)  
+        #反向连接:_set方法  
+        books = author.book_set.all()  
+        for book in books:  
+            print(book)  
+    return HttpResponse("作者查询成功")
 ```
 
 ##### **删除数据**
