@@ -3116,6 +3116,8 @@ class Book(models.Model):
 
 ```
 
+![image50](assets/image50.png)
+
 ##### **查询数据**
 
 ```python
