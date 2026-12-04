@@ -3075,19 +3075,14 @@ def student_delete(request):
 
 
 #### <span style="color:green">多对多</span>
+多对多,其实你就可以理解成多个一对多,但是需要建三张表,多建一张关系表  
+而关系表是在ManyToManyField的条件下,执行迁移自动生成的  
+多对多的情况下,外键给谁都是可以的  
+  
+这里使用的案例是著作(书)与作者的关系,  
+一本书可以有多个作者,一个作者也可以写多本书
 ##### **创建模型**
-
-
-#多对多,其实你就可以理解成多个一对多,但是需要建三张表,多建一张关系表  
-#而关系表是在ManyToManyField的条件下,执行迁移自动生成的  
-#多对多的情况下,外键给谁都是可以的  
-  
-#这里使用的案例是著作(书)与作者的关系,  
-
-# 一本书可以有多个作者,一个作者也可以写多本书  
-  
 ```python
-
 #主表一  
 class Author(models.Model):  
     name = models.CharField(max_length=100)  
@@ -3113,7 +3108,7 @@ class Book(models.Model):
     def __str__(self):  
         return f'name={self.name}, price={self.price}'
 ```
-我们检查两张表,发现都只仅有主键,没有别的约束,但是多出来一张book_author_fk表,表结构如下
+执行迁移后我们检查两张表,发现都只仅有主键,没有别的约束,但是多出来一张book_author_fk表,表结构如下
 ![image49](assets/image49.png)
 ##### **添加数据**
 
