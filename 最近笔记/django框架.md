@@ -2873,130 +2873,38 @@ def mysql_query_filter(request):
 
 ![image20](assets/image20.png)
 
+
+#### <span style="color:green">一对一</span>
 **创建模型**
-
 ```python
-# 书籍
-class Book(models.Model):
-    title = models.CharField(verbose_name='书籍名称', max_length=32)
-    price = models.DecimalField(verbose_name='价格', max_digits=5, decimal_places=2)
-    pub_date = models.DateField(verbose_name='出版日期')
-    # 外键
-    publish = models.ForeignKey("Publish", on_delete=models.CASCADE)
-    authors = models.ManyToManyField("Author")
-
-# 出版社
-class Publish(models.Model):
-    name = models.CharField(max_length=32, verbose_name='出版社名字')
-    city = models.CharField(max_length=64, verbose_name='出版社城市')
-    email = models.EmailField(verbose_name='出版社邮箱')
-
-# 作者
-class Author(models.Model):
-    name = models.CharField(max_length=32, verbose_name='作者')
-    age = models.SmallIntegerField(verbose_name='年龄')
-    au_detail = models.OneToOneField("AuthorDetail", on_delete=models.CASCADE)
-
-# 作者详情
-class AuthorDetail(models.Model):
-    gender_choices = (
-        (0, "女"),
-        (1, "男"),
-        (2, "保密"),
-    )
-    gender = models.SmallIntegerField(choices=gender_choices)
-    tel = models.CharField(max_length=32)
-    addr = models.CharField(max_length=64)
-    birthday = models.DateField()
+# 如果没有设置外键,那这就是两张单独的表,  
+# 我们给从表设置外键关联主表的主键,在这个案例中,哪个表当主表都无所谓  
+#我们把boy表当主表,那就给girl表设置外键  
+class Boy(models.Model):  
+    #verbose_name这里可以当一个别名理解,后续可以用来逆向生成表单  
+    name = models.CharField(max_length=255,verbose_name="男生名字")  
+    age = models.IntegerField(default=18,verbose_name="男生年龄")  
+    class Meta:  
+        db_table = ("boy")  
+        ordering = ("-id",)  
+  
+  
+class Girl(models.Model):  
+    name = models.CharField(max_length=255,verbose_name="女生名字")  
+    age = models.IntegerField(default=18,verbose_name="女生年龄")  
+    # 外键 boy_fk是当前模型中的字段名称,后面迁移时自动在后面加上_id  
+    #这里表示girl和boy建立一对一的关联  
+    boy_fk = models.OneToOneField(Boy,on_delete=models.CASCADE)  
+    # on_delete表示是否级联删除,models.CASCADE是级联删除(删主表数据如果子表有关联则自动删除)  
+    class Meta:  
+        db_table = ("girl")  
+        ordering = ("-id",)
 ```
 
-**说明：**
-
-- 1、EmailField 数据类型是邮箱格式，底层继承 CharField，进行了封装，相当于 MySQL 中的 varchar。
-- 2、Django1.1 版本不需要联级删除：on_delete=models.CASCADE，Django2.2 需要。
-- 3、一般不需要设置联级更新.
-- 4、外键在一对多的多中设置：`models.ForeignKey("关联类名", on_delete=models.CASCADE)`。
-- 5、OneToOneField = ForeignKey(...，unique=True)设置一对一。
-- 6、<span style="color:#f33232">若有模型类存在外键，创建数据时，要先创建外键关联的模型类的数据，不然创建包含外键的模型类的数据时，外键的关联模型类的数据会找不到。</span>
-
-**表结构**
-
-**书籍表 Book**：title 、 price 、 pub_date 、 publish（外键，多对一） 、 authors（多对多）
-
-**出版社表 Publish**：name 、 city 、 email
-
-**作者表 Author**：name 、 age 、 au_detail（一对一）
-
-**作者详情表 AuthorDetail**：gender 、 tel 、 addr 、 birthday
-
-以下是表格关联说明：
-
-![image21](assets/image21.png)
-
-**插入数据**
-
-在 MySQL 中执行以下 SQL 插入操作
-
-```sql
-insert into app01_publish(name,city,email) values ("华山出版社", "华山", "hs@163.com"), ("明教出版社", "黑木崖", "mj@163.com")
-
-# 先插入 authordetail 表中多数据
-insert into app01_authordetail(gender,tel,addr,birthday) values (1,13432335433,"华山","1994-5-23"), (1,13943454554,"黑木崖","1961-8-13"), (0,13878934322,"黑木崖","1996-5-20")
-
-# 再将数据插入 author，这样 author 才能找到 authordetail
-insert into app01_author(name,age,au_detail_id) values ("令狐冲",25,1), ("任我行",58,2), ("任盈盈",23,3)
-```
-
-#### <span style="color:#00a64e">新增</span>
-
-**一对多(外键 ForeignKey)**
-
-**方式一:** 传对象的形式，返回值的数据类型是对象，书籍对象
-
-**步骤：**
-
-- a. 获取出版社对象
-- b. 给书籍的出版社属性 pulish 传出版社对象
-
-```python
-def add_book(request):
-    #  获取出版社对象
-    pub_obj = models.Publish.objects.filter(pk=1).first()
-    #  给书籍的出版社属性publish传出版社对象
-    book = models.Book.objects.create(title="Python从入门到精通", price=200, pub_date="2010-10-10", publish=pub_obj)
-    print(book, type(book))
-    return HttpResponse(book)
-```
-
-**方式二:** 传对象 id 的形式(由于传过来的数据一般是 id,所以传对象 id 是常用的)。
-
-一对多中，设置外键属性的类(多的表)中，MySQL 中显示的字段名是:**外键属性名_id**。
-
-返回值的数据类型是对象，书籍对象。
-
-**步骤：**
-
-- 获取出版社对象的 id
-- 给书籍的关联出版社字段 pulish_id 传出版社对象的 id
-
-```python
-def add_book(request):
-    #  获取出版社对象
-    pub_obj = models.Publish.objects.filter(pk=1).first()
-    #  获取出版社对象的id
-    pk = pub_obj.pk
-    #  给书籍的关联出版社字段 publish_id 传出版社对象的id
-    book = models.Book.objects.create(title="冲灵剑法", price=100, pub_date="2004-04-04", publish_id=pk)
-    print(book, type(book))
-    return HttpResponse(book)
-```
-
-
-
-
-
-
-
+girl表
+![image46](assets/image46.png)
+boy表
+![image47](assets/image47.png)
 
 
 
