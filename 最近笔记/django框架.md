@@ -3052,7 +3052,24 @@ def room_select(request):
 ##### **删除数据**
 
 ```python
-
+#没有关联学生的教室是可以删除的  
+#但是关联了学生的教室,在级联删除策略为protect时,想要删除会被阻止  
+def room_delete(request):  
+    if request.method == "DELETE":  
+        id = request.GET.get("id")  
+        try:  
+            ClassRoom.objects.filter(id=id).delete()  
+        except ProtectedError as e:  
+            return HttpResponse("该信息有学生关联,无法删除该教室")  
+    return HttpResponse("教室删除成功")  
+  
+  
+#删除学生不受影响,如果把某个教室的学生都删了,这个教室也可以正常删除了  
+def student_delete(request):  
+    if request.method == "DELETE":  
+        id = request.GET.get("id")  
+        Student.objects.filter(id=id).delete()  
+    return HttpResponse("学生删除成功")
 ```
 
 
