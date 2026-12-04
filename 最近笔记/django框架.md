@@ -2908,9 +2908,31 @@ boy表
 
 **添加数据**
 要先添加主表数据再添加从表数据,应为外键关联的竹柏哦的数据一定要存在
-
-
-
+```python
+# 主表  
+def boy_add(request):  
+    if request.method == "POST":  
+        name = request.POST.get("name")  
+        age = request.POST.get("age")  
+    humun = Boy(name=name,age=age)  
+    humun.save()  
+    print("Boy表添加数据成功")  
+    return HttpResponse("Boy表添加数据成功")  
+  
+# 从表  
+def girl_add(request):  
+    if request.method == "POST":  
+        name = request.POST.get("name")  
+        age = request.POST.get("age")  
+        boy_fk_id = request.POST.get("boy_fk_id")  
+    # apifox模拟数据时,外键字段只能仅应一条,且不能对应不存在的  
+    humun = Girl(name=name, age=age, boy_fk_id=boy_fk_id)  
+    humun.save()  
+    print("Girl表添加数据成功")  
+    return HttpResponse("Girl添加数据成功")
+```
+girl表的外键字段唯一,且不能用boy表中没有的
+![image47](assets/image48.png)
 
 
 
