@@ -2963,6 +2963,7 @@ def boy_select(request):
 主要是级联删除的问题
 ```python
 def delete_test(request):  
+#都用post请求,请求数据方式不一样
     Boy.objects.filter(id=request.POST.get("id")).delete()  
     Girl.objects.filter(id=request.GET.get("id")).delete()  
     return HttpResponse("数据删除成功")
@@ -2970,7 +2971,7 @@ def delete_test(request):
 发现删除主表被关联的数据(Boy数据),从表数据自动被删(Girl数据)(级联删除)
 但是删除从表的数据(Girl数据),主表被关联的数据不会被删除(Boy数据)
 
-
+更新一般不会去讲,
 
 # Cookie&Session
 
