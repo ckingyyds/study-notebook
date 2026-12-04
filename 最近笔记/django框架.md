@@ -2978,14 +2978,50 @@ def delete_test(request):
 #### <span style="color:green">一对多</span>
 ##### **创建模型**
 ```python
-
+#一对多关系  
+#学生与教室  
+#教室模型(主表)  
+class ClassRoom(models.Model):  
+    class_name= models.CharField(max_length=200,unique=True)  
+    stu_num = models.IntegerField()  
+    class Meta:  
+        db_table = "classroom"  
+        ordering = ("-id",)  
+#学生模型(从表)  
+class Student(models.Model):  
+    student_name= models.CharField(max_length=200)  
+    stu_id = models.IntegerField(unique=True) #学号唯一  
+    score_sum = models.IntegerField(default=180)  
+    # 大学上久了,都忘记了高中是一个教室坐到死,我还想教室学生不应该多对多吗  
+    #同样一对多也要设置外键,设置多的那边建立外键,但是一对多不能建立唯一约束,否则又变成一对一了  
+    #这次我们的级联删除策略选择保护:删除教室信息时,如果有学生关联该数据,则阻止此次删除教室  
+    room=models.ForeignKey(ClassRoom,on_delete=models.PROTECT)  
+    class Meta:  
+        db_table = "student"  
+        ordering = ("-id",)
 ```
 
 
 ##### **添加数据**
 
 ```python
-
+#同样要先添加教室再添加学生  
+def room_add(request):  
+    class_name = request.GET.get("class_name")  
+    stu_num = request.GET.get("stu_num")  
+    classroom = ClassRoom(class_name=class_name,stu_num=stu_num)  
+    classroom.save()  
+    return HttpResponse("教室添加成功")  
+  
+  
+def student_add(request):  
+    student_name = request.GET.get("student_name")  
+    stu_id = request.GET.get("stu_id")  
+    score_sum = request.GET.get("score_sum")  
+    room_id = request.GET.get("room_id")  
+    student = Student(student_name=student_name,stu_id=stu_id,score_sum=score_sum,room_id=room_id)  
+    student.save()  
+    return HttpResponse("学生添加成功")
 ```
 
 ##### **查询数据**
