@@ -3076,11 +3076,45 @@ def student_delete(request):
 
 #### <span style="color:green">多对多</span>
 ##### **创建模型**
+
+
+#多对多,其实你就可以理解成多个一对多,但是需要建三张表,多建一张关系表  
+#而关系表是在ManyToManyField的条件下,执行迁移自动生成的  
+#多对多的情况下,外键给谁都是可以的  
+  
+#这里使用的案例是著作(书)与作者的关系,  
+
+# 一本书可以有多个作者,一个作者也可以写多本书  
+  
 ```python
 
+#主表一  
+class Author(models.Model):  
+    name = models.CharField(max_length=100)  
+    age = models.IntegerField(default=20)  
+    class Meta:  
+        db_table = 'author'  
+        ordering = ['id']  
+    #这里用了类的魔术方法,后面打印这个类自动调用该方法返回对象  
+    def __str__(self):  
+        return f'name={self.name}, age={self.age}'  
+  
+#主表二  
+class Book(models.Model):  
+    name = models.CharField(max_length=50)  
+    price = models.IntegerField(default=20)  
+    #我们把外键字段给book表,多对多关联字段  
+    #外键字段为author_fk_id,关联作者表的id列(自动)  
+    #多对多在声明外键时不用设置级联删除,都在关系表中实现  
+    author_fk=models.ManyToManyField(Author)  
+    class Meta:  
+        db_table = 'book'  
+        ordering = ['id']  
+    def __str__(self):  
+        return f'name={self.name}, price={self.price}'
 ```
-
-
+我们检查两张表,发现都只仅有主键,没有别的约束,但是多出来一张book_author_fk表,表结构如下
+![image49](assets/image49.png)
 ##### **添加数据**
 
 ```python
