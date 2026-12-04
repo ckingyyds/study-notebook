@@ -2895,7 +2895,7 @@ class Girl(models.Model):
     # 外键 boy_fk是当前模型中的字段名称,后面迁移时自动在后面加上_id  
     #这里表示girl和boy建立一对一的关联  
     boy_fk = models.OneToOneField(Boy,on_delete=models.CASCADE)  
-    # on_delete表示是否级联删除,models.CASCADE是级联删除(删主表数据如果子表有关联则自动删除)  
+    # on_delete表示是否对boy_fk级联删除,models.CASCADE是级联删除(删主表数据如果子表有关联则自动删除)  
     class Meta:  
         db_table = ("girl")  
         ordering = ("-id",)
@@ -2945,8 +2945,24 @@ def girl_select(request):
         #django已经封装好了,可以做一个正向关联查询  
         #正向关联查询:在设计表时Girl表有个boy_fk属性,直接调用就行  
         #发现是一个对象,继续用点取值  
-        print(g.name,g.age,g.boy_fk,g.boy_fk.id,g.boy_fk.name)  
+        print(g.name,g.age,g.boy_fk,g.boy_fk.name)  
     return HttpResponse("Girl数据查询成功")
+    
+def boy_select(request):  
+    bs=(Boy.objects.all())  
+    for b in bs:  
+        #从主表展示从表的信息,boy表想看girl表的信息  
+        #也可以用类似正向关联的方法,  
+        # 在一对一的关联下,主表查从表的信息,这叫反向关联  
+        # #发现是一个对象,继续点取值  
+        print(b.id,b.name,b.age,b.girl,b.girl.name)  
+    return HttpResponse("Boy数据查询成功")    
+```
+
+##### **删除数据**
+主要是级联删除的问题
+```python
+
 ```
 
 # Cookie&Session
