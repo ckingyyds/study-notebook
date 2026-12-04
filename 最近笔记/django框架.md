@@ -2185,6 +2185,8 @@ python manage.py makemigrations web_app04  #模块文件名
 python manage.py migrate web_app04 
 ```
 
+后面两个目录名一定要写啊,泪目了
+
 ![image19](assets/image19.png)
 
 还会生成一个记录表
