@@ -2875,7 +2875,7 @@ def mysql_query_filter(request):
 
 
 #### <span style="color:green">一对一</span>
-**创建模型**
+##### **创建模型**
 ```python
 # 如果没有设置外键,那这就是两张单独的表,  
 # 我们给从表设置外键关联主表的主键,在这个案例中,哪个表当主表都无所谓  
@@ -2906,7 +2906,7 @@ girl表,而且一对一外键字段设置了唯一约束(unique)
 boy表
 ![image47](assets/image47.png)
 
-**添加数据**
+##### **添加数据**
 要先添加主表数据再添加从表数据,应为外键关联的竹柏哦的数据一定要存在
 ```python
 # 主表  
@@ -2934,10 +2934,20 @@ def girl_add(request):
 girl表的外键字段唯一,且不能用boy表中没有的
 ![image47](assets/image48.png)
 
-
-**查询数据**
+##### **查询数据**
 和基本查询差不多,只是多了一些关联性的操作
-
+```python
+def girl_select(request):  
+    gs=Girl.objects.all()  
+    for g in gs:  
+        #如果我们想看看关联的数据的其他信息(名字)  
+        #在数据库中可能要使用表连接的方法  
+        #django已经封装好了,可以做一个正向关联查询  
+        #正向关联查询:在设计表时Girl表有个boy_fk属性,直接调用就行  
+        #发现是一个对象,继续用点取值  
+        print(g.name,g.age,g.boy_fk,g.boy_fk.id,g.boy_fk.name)  
+    return HttpResponse("Girl数据查询成功")
+```
 
 # Cookie&Session
 
