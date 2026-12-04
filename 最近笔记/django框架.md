@@ -3110,10 +3110,72 @@ class Book(models.Model):
 ```
 执行迁移后我们检查两张表,发现都只仅有主键,没有别的约束,但是多出来一张book_author_fk表,表结构如下
 ![image49](assets/image49.png)
+
 ##### **添加数据**
-
+基本添加  
+允许添加没有关联的数据,书没有作者,作者没有书  
 ```python
+def author_more(request):  
+    name = request.GET.get("name")  
+    age = request.GET.get("age")  
+    Author.objects.create(name=name, age=age)  
+    return HttpResponse("作者添加成功")  
+  
+def book_more(request):  
+    name = request.GET.get("name")  
+    price = request.GET.get("price")  
+    Book.objects.create(name=name, price=price)  
+    return HttpResponse("书籍添加成功")
+```
 
+关联添加  
+因为想关联添加的字段实际表中其实并没有  
+所以需要再获取书本id从而得到书本对象  
+再将书本对象与创建出来的作者信息关联  
+注意不能使用 author.book_fk.add(book)  
+不管给谁添加,都只能是这个顺序,括号里也一定要是author  
+因为你的多对多字段定义在 Book 模型中：  
+```python
+    author_fk = models.ManyToManyField(Author)  
+```
+所以应该通过 Book 对象访问 author_fk：  
+```python
+    book1.author_fk.add(author)  
+    book2.author_fk.add(author)
+```
+添加书本时关联作者也是这样的
+**实际代码**
+```
+def author_add(request):  
+    name = request.GET.get("name")  
+    age = request.GET.get("age")  
+    # 1. 创建书本ID,可以写一个或多个  
+    book_id1=request.GET.get("book_id1")  
+    book_id2=request.GET.get("book_id2")  
+    # 2. 获取书籍对象  
+    book1=Book.objects.get(id=book_id1)  
+    book2=Book.objects.get(id=book_id2)  
+    # 3. 创建作者信息  
+    author=Author.objects.create(name=name,age=age)  
+    # 4. 建立多对多关系,set和add都可以  
+    book1.author_fk.add(author)  
+    book2.author_fk.add(author)  
+    return HttpResponse("作者添加成功")  
+  
+def book_add(request):  
+    name = request.GET.get("name")  
+    price = request.GET.get("price")  
+    # 1. 创建作者ID,假设这里这本书有两个作者,也可以是一个  
+    author_id1 = request.GET.get("author_id1")  
+    author_id2 = request.GET.get("author_id2")  
+    # 2. 获取作者对象  
+    author1 = Author.objects.get(id=author_id1)  
+    author2 = Author.objects.get(id=author_id2)  
+    #3.创建书籍信息  
+    book = Book.objects.create(name=name,price=price)  
+    # 4.建立多对多关系,set和add都可以  
+    book.author_fk.add(author1,author2)  
+    return HttpResponse("书籍添加成功")
 ```
 
 ![image50](assets/image50.png)
