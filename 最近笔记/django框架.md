@@ -2935,7 +2935,8 @@ girl表的外键字段唯一,且不能用boy表中没有的
 ![image47](assets/image48.png)
 
 
-
+**查询数据**
+和基本查询差不多,只是多了一些关联性的操作
 
 
 # Cookie&Session
