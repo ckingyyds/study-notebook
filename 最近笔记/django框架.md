@@ -3206,11 +3206,21 @@ def author_select(request):
 ```
 
 ##### **删除数据**
-
+如果关系表中有一方被删掉了,那么这条记录就没有意义了,那关系表这条记录同时被删,但另一方不受影响,在他的表里存在
 ```python
-
+# 这里就不模拟数据请求了,直接写了  
+def author_delete(request):  
+    Author.objects.filter(id=2).delete()  
+    return HttpResponse("作者删除成功")  
+  
+  
+def book_delete(request):  
+    Book.objects.filter(id=6).delete()  
+    return HttpResponse("书记删除成功")
 ```
 
+## 单体应用项目
+学了上面这么多,我们结合上面的学习做一个小项目
 
 
 
