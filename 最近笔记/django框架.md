@@ -3221,8 +3221,12 @@ def book_delete(request):
 
 # 单体应用项目
 学了上面这么多,我们结合上面的学习做一个小项目
+## 前期准备
 
-
+只建立一个子app就行
+```bash
+python manage.py startapp web_app
+```
 
 # Cookie&Session
 
