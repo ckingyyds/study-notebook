@@ -3219,7 +3219,7 @@ def book_delete(request):
     return HttpResponse("书记删除成功")
 ```
 
-## 单体应用项目
+# 单体应用项目
 学了上面这么多,我们结合上面的学习做一个小项目
 
 
