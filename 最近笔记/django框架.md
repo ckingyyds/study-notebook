@@ -3228,7 +3228,25 @@ def book_delete(request):
 python manage.py startapp web_app
 ```
 
-2. web_a
+2. web_app下创建templates目录
+3. setting配置
+```
+INSTALLED_APPS = [  
+    ...... 
+    "web_app"  
+]
+
+TEMPLATES = [  
+    {  
+        ... 
+        "DIRS": ["templates"],  
+        ...  
+            ],  
+        }
+```
+4. 拷贝之前项目的静态资源目录static和模板html文件
+![image51](assets/image51.png)
+5. 
 # Cookie&Session
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
