@@ -3246,7 +3246,33 @@ TEMPLATES = [
 ```
 4. 拷贝之前项目的静态资源目录static和模板html文件
 ![image51](assets/image51.png)
-5. 
+5. 配置urls
+根目录下的urls
+```python
+from django.contrib import admin  
+from django.urls import path,include  
+  
+urlpatterns = [  
+    path("app/", include("web_app.urls")),  
+]
+```
+web_app下的urls
+```python
+from django.contrib import admin  
+from django.urls import path  
+from .views import method01  
+  
+urlpatterns = [  
+    path("m1/", method01),  #method1随便写一个测试一下就行
+]
+```
+
+
+
+
+
+
+
 # Cookie&Session
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
