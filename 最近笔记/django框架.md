@@ -3536,9 +3536,11 @@ def dept_delete(request,id):
 
 
 ## 4.角色管理设计
-### 逆向生成
+### 逆向生成ModelForm
 前面一个一个写标签,一个一个取数据还是很麻烦
 django提供了逆向生成的方式,我们在设计角色管理时开始使用
+
+
 
 
 **templates里创建role目录**
