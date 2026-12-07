@@ -3541,7 +3541,6 @@ def dept_delete(request,id):
 django提供了逆向生成的方式,我们在设计角色管理时开始使用
 
 
-
 **templates里创建role目录**
 
 **根据需求字段设计模型**
@@ -3564,11 +3563,20 @@ python manage.py  migrate  web_app
 **初始化一些数据
 
 
+**角色首页设计**
+views.py
+```
+
+```
+
+Role_list.html
+```
+
+```
 
 
-
-
-
+**角色新增设计**
+这里就要使用逆向生成了
 
 
 
