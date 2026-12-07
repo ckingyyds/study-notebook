@@ -3269,10 +3269,23 @@ urlpatterns = [
 
 6. 设置持久层环境
 全局\__init_文件
-```
+```python
 import pymysql  
   
 pymysql.install_as_MySQLdb()
+```
+全局setting文件
+```python
+DATABASES = {  
+    "default": {  
+        "ENGINE": "django.db.backends.mysql",  
+        "NAME": "python2617",  #记得去创
+        "USER": "root",  
+        "PASSWORD": "032005",  
+        "HOST": "127.0.0.1",  
+        "PORT": 3306,  
+    }  
+}
 ```
 
 7. 
