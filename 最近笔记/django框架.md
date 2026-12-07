@@ -3599,6 +3599,68 @@ class RoleForm(ModelForm):
 
 
 
+![image55](assets/image56.png)
+
+
+
+
+不用再获取,role_form已经帮你取好了
+![image57](assets/image57.png)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # Cookie&Session
