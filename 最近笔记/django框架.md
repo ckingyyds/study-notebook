@@ -3680,7 +3680,7 @@ def role_add(request):
       <label for="{{f.id_for_label}}">{{f.label}}</label>  
 <!--那这样我们怎么再设置表单的样式呢,再回到models.py-->  
             {{f}}  
-            <!--错误提示,错误信息也return回来了,再在setting.py全局配置改一下中文zh-hans-->  
+            <!--错误提示,错误信息也被role_form给return回来了,再在setting.py全局配置改一下中文zh-hans-->  
             {% for e in f.errors %}  
 <span style="color: red; font-size: 12px;">{{ e }}</span>  
             {% endfor %}  
@@ -3699,21 +3699,71 @@ f.id_for_label
 
 
 **角色编辑设计**
+views.py
+```python
+def role_edit(request,id):  
+    #####通过instance设置需要回显的数据  
+    # 想要点击编辑时信息都在框内,RoleForm也有方法,我们之前都是先查询一次  
+    # 这里也查一下,RoleForm有个属性instance,把查出来的role赋值给instance  
+    role = Role.objects.filter(id=id).first()  
+    # 这样role_form传回去的时候就把原数据也带回去了  
+    #并且这样设置instance也让save实现了更新操作  
+  
+    if request.method == "POST":  
+        role_form = RoleForm(request.POST, instance=role)  
+        if role_form.is_valid():  
+            #正常save是新增保存操作,但是我们在这可以进行配置让save实现更新操作  
+            #如何配置,上面的instance,instance 存在 → UPDATE            role_form.save()  
+            return redirect(reverse("role_list"))  
+        else:  
+            return render(request,"role/role_edit.html",{"role_form":role_form})  
+    else:  
+        #回显  
+        role_form = RoleForm(instance=role)  
+        return render(request,"role/role_edit.html",{"role_form":role_form})
+```
+
+role_edit.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>编辑角色</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">编辑角色</div>  
+<div class="panel-body">  
+<!--    这个insance取id不懂，记吧-->  
+    <form action="{% url 'role_edit' role_form.instance.id%}" method="POST">  
+        {% for f in role_form %}  
+        <div class="form-group">  
+<label for="{{f.id_for_label}}">{{f.label}}</label>  
+            {{f}}  
+            <!--错误提示-->  
+            {% for e in f.errors %}  
+<span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+<button type="submit" class="btn btn-default">保存</button>  
+        <a href="{% url 'role_list' %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
+```
+**角色删除设计**
+
+views.py
+```python
+def role_delete(request,id):  
+    # 根据ID来删除数据  
+    Role.objects.filter(id=id).delete()  
+    return redirect(reverse("role_list"))
+```
 
 
 
 
-jue'se
+5.**用户管理设计**
 
-
-
-
-
-
-
-
-
-
+user文件夹一开始就迁移到templates里了
 
 
 
