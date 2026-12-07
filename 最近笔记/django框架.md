@@ -3542,11 +3542,26 @@ django提供了逆向生成的方式,我们在设计角色管理时开始使用
 
 
 
+**templates里创建role目录**
 
+**根据需求字段设计模型**
+models.py
+```python
+class Role(models.Model):  
+	    role_name=models.CharField(max_length=255,unique=True,verbose_name="角色名")  role_sign=models.CharField(max_length=255,unique=True,verbose_name="角色标识")  role_note=models.CharField(max_length=255,unique=True,verbose_name="备注")  
+  
+    class Meta:  
+        db_table = 'role'  
+        ordering = ['-id']
+```
 
+**执行数据迁移**
+```
+python manage.py makemigrations web_app
+python manage.py  migrate  web_app
+```
 
-
-
+**初始化一些数据
 
 
 
