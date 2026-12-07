@@ -3268,7 +3268,12 @@ urlpatterns = [
 ```
 
 6. 设置持久层环境
-
+全局\__init_文件
+```
+import pymysql  
+  
+pymysql.install_as_MySQLdb()
+```
 
 7. 
 
