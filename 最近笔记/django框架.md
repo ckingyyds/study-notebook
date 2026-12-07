@@ -3361,14 +3361,68 @@ python manage.py  migrate  web_app
 初始化一些数据
 ![image52](assets/image52.png)
 
+view.py和usrls.py
+```python
+def dept_list(request):  
+    #查询部门列表数据  
+    departments = Department.objects.all().values()  
+    #转发数据到 部门列表主页面渲染  
+    return render(request,"dept/dept_index.html",{"departments":departments})
+    
+    
+path("dept/list/", dept_list, name='dept_list'),
+```
 
+dept_index.html
+这里的序号不是ID,只是排序的序号,所以这里用到了一个 forloop计数器,counter从1开始计数,还有倒序计数
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>部门管理</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">部门列表</div>  
+    <div class="panel-body">  
+        <a type="button" href="#" class="btn btn-info">新增</a>  
+        <table class="table table-hover table-striped">  
+            <tr>  
+                <th>部门序号</th>  
+                <th>部门名称</th>  
+                <th>部门地址</th>  
+                <th>部门负责人</th>  
+                <th>创建时间</th>  
+                <th>操作</th>  
+            </tr>  
+            {% for dept in departments %}  
+            <tr>  
+                <td>{{forloop.counter}}</td>  
+                <td>{{dept.name}}</td>  
+                <td>{{dept.address}}</td>  
+                <td>{{dept.leader}}</td>  
+                <td>{{dept.create_time}}</td>  
+                <td>  
+                    <a type="button" href="#" class="btn btn-info">编辑</a>  
+                    <button type="button" class="btn btn-danger">删除</button>  
+                </td>  
+            </tr>  
+            {% endfor  %}  
+        </table>  
+    </div>  
+{% endblock %}
+```
 
+![image53](assets/image53.png)
 
+发现时间格式不好看,想要用中国人更合适的格式 ,我们需要对其操作,有两种操作方法,要么前端处理好要么后端
+我们在这选择在前端处理好
+在html这也是支持管道语法的
+```
 
+```
 
 # Cookie&Session
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
+
+
 
 **如何区别用户身份？**
 
