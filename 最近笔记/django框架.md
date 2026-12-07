@@ -3414,9 +3414,11 @@ dept_index.html
 发现时间格式不好看,想要用中国人更合适的格式 ,我们需要对其操作,有两种操作方法,要么前端处理好要么后端
 我们在这选择在前端处理好
 在html这也是支持管道语法的
+```html
+<td>{{dept.create_time | date:'Y-m-d'}}</td>
 ```
 
-```
+新增编辑操作
 
 # Cookie&Session
 
