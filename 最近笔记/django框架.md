@@ -2279,7 +2279,7 @@ def user_read1(request):
 ```
 
 
-查指定字段
+查指定字段.values()成字典
 ```python
 def user_read2(request):  
     #values() 方法用于指定字段查询数据。 select id,username,password    #声明要查询的字段"id","username","password",不指定就查所有  
