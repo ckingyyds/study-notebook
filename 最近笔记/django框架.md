@@ -3541,8 +3541,6 @@ def dept_delete(request,id):
 django提供了逆向生成的方式,我们在设计角色管理时开始使用
 
 
-
-
 **templates里创建role目录**
 
 **根据需求字段设计模型**
@@ -3579,6 +3577,18 @@ Role_list.html
 
 **角色新增设计**
 这里就要使用逆向生成了
+
+models.py不仅可以进行数据库操作,还可以进行反向生成表单
+models.py
+```python
+# 导入表单模型  
+from django.forms import ModelForm
+
+# 反向生成表单  
+class RoleForm(ModelForm):  
+    class Meta:  
+        model = Role
+```
 
 
 
