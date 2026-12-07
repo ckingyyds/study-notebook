@@ -3300,7 +3300,7 @@ DATABASES = {
 <li><a href="#">考勤管理</a></li>
 ```
 
-先简单写一个主页
+创建home目录,先简单写一个总主页
 ```python
 {% extends  'base.html' %}  
   
@@ -3312,14 +3312,51 @@ DATABASES = {
 ```
 
 ## 3.用户管理设计
-
+创建dept目录,
+先写dept_index.html
 ```html
-
+{% extends  'base.html' %}  
+{% block title %}<title>部门管理</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">部门列表</div>  
+    <div class="panel-body">  
+        <a type="button" href="#" class="btn btn-info">新增</a>  
+        <table class="table table-hover table-striped">  
+            <tr>  
+                <th>部门序号</th>  
+                <th>部门名称</th>  
+                <th>部门地址</th>  
+                <th>部门负责人</th>  
+                <th>操作</th>  
+            </tr>  
+            {% for user in users %}   
+            {% endfor  %}  
+        </table>  
+    </div>  
+{% endblock %}
 ```
 
+根据上面的字段设计模型
+models.py
+```python
+# 部门模型  
+class Department(models.Model):  
+    name = models.CharField(max_length=100,unique=True,verbose_name="部门名称")  
+    address = models.CharField(max_length=100,verbose_name="部门地址")  
+    leader = models.CharField(max_length=100,verbose_name="部门负责人")  
+    create_time = models.DateTimeField(auto_now_add=True,verbose_name="记录创建时间")  
+    update_time = models.DateTimeField(auto_now=True,verbose_name="记录更新时间")  
+  
+    class Meta:  
+        db_table = 'department'  
+        ordering = ['id']
+```
 
-
-
+执行数据迁移
+```
+python manage.py makemigrations web_app
+python manage.py  migrate  web_app
+```
 
 
 
