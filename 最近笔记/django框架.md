@@ -3604,7 +3604,7 @@ class RoleForm(ModelForm):
 
 
 
-不用再获取,role_form已经帮你取好了
+不用再获取值了,role_form已经帮你取好了
 ![image57](assets/image57.png)
 
 
