@@ -3579,7 +3579,7 @@ Role_list.html
 这里就要使用逆向生成了
 
 models.py不仅可以进行数据库操作,还可以进行反向生成表单
-models.py
+**第一步models.py**
 ```python
 # 导入表单模型  
 from django.forms import ModelForm
@@ -3589,6 +3589,13 @@ class RoleForm(ModelForm):
     class Meta:  
         model = Role
 ```
+
+**第二步views.py**
+
+
+
+
+**第三步role_add.html**
 
 
 
