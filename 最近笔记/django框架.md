@@ -3312,6 +3312,8 @@ DATABASES = {
 ```
 
 ## 3.部门管理设计
+
+
 **templates里创建dept目录**
 
 **根据需求字段设计模型**
@@ -3430,10 +3432,39 @@ def dept_add(request):
         return render(request,"dept/dept_add.html")
 ```
 
-dept.index.html
+dept_add.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>新增部门</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">新增部门</div>  
+    <div class="panel-body">  
+            <!--这里需要选择请求方法method,action是表单提交到的地址-->  
+            <form action="{% url "dept_add" %}" method="POST">  
+                <div class="form-group">  
+                <!--id是什么就和for绑在一起-->  
+                    <label for="dept_name">部门名</label>  
+<!--                    设置name属性,作为表单的key-->  
+                    <input type="text" name="dept_name" value="{{dept.name}}" class="form-control" id="dept_name" placeholder="请输入部门名">  
+                </div>  
+                <div class="form-group">  
+                    <label for="adress">部门地址</label>  
+                    <input type="text" name="dept_address" value="{{dept.address}}" class="form-control" id="adress" placeholder="请输入部门地址">  
+                </div>  
+                <div class="form-group">  
+                    <label for="leader">部门负责人</label>  
+                    <input type="text" name="dept_leader" value="{{dept.leader}}" class="form-control" id="leader" placeholder="请输入部门负责人">  
+                </div>  
+                <button type="submit" class="btn btn-default">保存</button>  
+                <a href="{% url "dept_list" %}" type="button" class="btn btn-info">退出</a>  
+            </form>  
+        <!--出现异常才会出现这个值,才会出现这个便签-->  
+        <span style="color: red">{{error}}{{no}}</span>  
+        </div>  
+{% endblock %}
 ```
+![image54](assets/image54.png)
 
-```
 
 编辑操作设计
 views.py
@@ -3461,14 +3492,70 @@ def dept_edit(request):
         return render(request, "dept/dept_edit.html",{"dept":dept})
 ```
 
+dept_edit.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>编辑部门</title>{% endblock %}  
+{% block content %}  
+    <div class="panel-heading">编辑部门</div>  
+    <div class="panel-body">  
+<!--        这里拼接 id={{dept_id}}，是为了告诉后端：当前要修改的是哪一个部门。-->  
+            <form action="{% url "dept_edit" %}?id={{dept.id}}" method="POST">  
+                <div class="form-group">  
+                    <label for="dept_name">部门名</label>  
+                <!--  value默认值 将 Django 模板中的部门名称显示在输入框中-->  
+                    <input type="text" name="dept_name" value="{{dept.name}}" class="form-control" id="dept_name" placeholder="请输入部门名">  
+                </div>  
+                <div class="form-group">  
+                    <label for="adress">部门地址</label>  
+                    <input type="text" name="dept_address" value="{{dept.address}}" class="form-control" id="adress" placeholder="请输入部门地址">  
+                </div>  
+                <div class="form-group">  
+                    <label for="leader">部门负责人</label>  
+                    <input type="text" name="dept_leader" value="{{dept.leader}}" class="form-control" id="leader" placeholder="请输入部门负责人">  
+                </div>  
+                <button type="submit" class="btn btn-default">保存</button>  
+                <a href="{% url "dept_list" %}" type="button" class="btn btn-info">退出</a>  
+        </form>  
+        <span style="color: red">{{error}}{{no}}</span>  
+        </div>  
+{% endblock %}
+```
+![image55](assets/image55.png)
+
 删除操作设计
 views.py
-```
+```python
 def dept_delete(request,id):  
     # 根据ID来删除数据  
     Department.objects.filter(id=id).delete()  
     return redirect(reverse("dept_list"))
 ```
+无页面
+
+
+
+## 4.逆向生成
+前面一个一个写标签,一个一个取数据还是很麻烦
+django提供了逆向生成的方式
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # Cookie&Session
