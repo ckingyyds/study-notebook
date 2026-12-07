@@ -3358,7 +3358,8 @@ python manage.py makemigrations web_app
 python manage.py  migrate  web_app
 ```
 
-
+初始化一些数据
+![image52](assets/image52.png)
 
 
 
