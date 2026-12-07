@@ -3311,32 +3311,9 @@ DATABASES = {
 {% endblock %}
 ```
 
-## 3.用户管理设计
-创建dept目录,
-先写dept_index.html
-```html
-{% extends  'base.html' %}  
-{% block title %}<title>部门管理</title>{% endblock %}  
-{% block content %}  
-    <div class="panel-heading">部门列表</div>  
-    <div class="panel-body">  
-        <a type="button" href="#" class="btn btn-info">新增</a>  
-        <table class="table table-hover table-striped">  
-            <tr>  
-                <th>部门序号</th>  
-                <th>部门名称</th>  
-                <th>部门地址</th>  
-                <th>部门负责人</th>  
-                <th>操作</th>  
-            </tr>  
-            {% for user in users %}   
-            {% endfor  %}  
-        </table>  
-    </div>  
-{% endblock %}
-```
-
-根据上面的字段设计模型
+## 3.部门管理设计
+templates里创建dept目录,
+根据需求字段设计模型
 models.py
 ```python
 # 部门模型  
@@ -3361,27 +3338,24 @@ python manage.py  migrate  web_app
 初始化一些数据
 ![image52](assets/image52.png)
 
-view.py和usrls.py
-```python
+部门首页设计
+view.py
+```
 def dept_list(request):  
     #查询部门列表数据  
     departments = Department.objects.all().values()  
     #转发数据到 部门列表主页面渲染  
     return render(request,"dept/dept_index.html",{"departments":departments})
-    
-    
-path("dept/list/", dept_list, name='dept_list'),
 ```
 
-dept_index.html
-这里的序号不是ID,只是排序的序号,所以这里用到了一个 forloop计数器,counter从1开始计数,还有倒序计数
+dept.index.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>部门管理</title>{% endblock %}  
 {% block content %}  
     <div class="panel-heading">部门列表</div>  
     <div class="panel-body">  
-        <a type="button" href="#" class="btn btn-info">新增</a>  
+        <a type="button" href="{% url "dept_add" %}" class="btn btn-info">新增</a>  
         <table class="table table-hover table-striped">  
             <tr>  
                 <th>部门序号</th>  
@@ -3391,22 +3365,47 @@ dept_index.html
                 <th>创建时间</th>  
                 <th>操作</th>  
             </tr>  
-            {% for dept in departments %}  
+            <!--判定查询结果是否为空,有数据才遍历,没数据就显示添加数据-->  
+            {% if departments %}  
+                {% for dept in departments %}  
             <tr>  
+<!--这里的序号不是ID,只是排序的序号,所以这里用到了一个知识-->  
+<!--forloop计数器,counter从1开始计数,还有倒序计数-->  
                 <td>{{forloop.counter}}</td>  
                 <td>{{dept.name}}</td>  
                 <td>{{dept.address}}</td>  
                 <td>{{dept.leader}}</td>  
-                <td>{{dept.create_time}}</td>  
+                <td>{{dept.create_time | date:'Y-m-d'}}</td>  
                 <td>  
-                    <a type="button" href="#" class="btn btn-info">编辑</a>  
-                    <button type="button" class="btn btn-danger">删除</button>  
+<!--遍历对象里是有id的(表的主键),这里用id取这个值,好去编辑删除他,-->  
+<!--方法一:Querything拼接取值,网址是?-->  
+                    <a type="button" href="{% url "dept_edit" %}?id={{dept.id}}" class="btn btn-info">编辑</a>  
+                {#方法二:差值语法方法,直接在{%%}里面写id,网址是/,urls要加<int:id>#}  
+                    <a type="button" href="{% url "dept_delete" dept.id %}" class="btn btn-danger" >删除</a>  
                 </td>  
             </tr>  
             {% endfor  %}  
+  
+            {% else %}  
+            <tr style="color: red ;text-align: center ; font-size:25px">  
+                <!--合并6个单元格-->  
+                <td colspan="6">没有数据请添加</td>  
+            </tr>  
+            {% endif %}  
         </table>  
     </div>  
 {% endblock %}
+```
+
+view.py和usrls.py
+```python
+
+```
+
+dept_index.html
+这里的序号不是ID,只是排序的序号,所以这里用到了一个 forloop计数器,counter从1开始计数,还有倒序计数
+```html
+
 ```
 
 ![image53](assets/image53.png)
