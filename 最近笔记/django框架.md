@@ -3289,6 +3289,39 @@ DATABASES = {
 ```
 
 ## 2.添加主页面
+模板base.html中加入主页面
+```html
+<li><a href="#">主页</a></li>  
+<li class="{% if request.path == '/app/m1/' %}active{% endif %}">  
+    <a href="{% url 'mth1' %}">用户管理</a>  
+</li>  
+<li><a href="#">角色管理</a></li>  
+<li><a href="#">部门管理</a></li>  
+<li><a href="#">考勤管理</a></li>
+```
+
+先简单写一个主页
+```python
+{% extends  'base.html' %}  
+  
+{% block title %}<title>主页</title>{% endblock %}  
+  
+{% block content %}  
+    <h1>欢迎超级管理员使用后台管理系统</h1>  
+{% endblock %}
+```
+
+## 3.用户管理设计
+
+```html
+
+```
+
+
+
+
+
+
 
 
 
