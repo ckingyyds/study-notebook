@@ -3403,7 +3403,7 @@ dept.index.html
 ![image53](assets/image53.png)
 
 
-新增操作设计
+**新增操作设计**
 views.py
 ```python
 def dept_add(request):  
@@ -3466,7 +3466,7 @@ dept_add.html
 ![image54](assets/image54.png)
 
 
-编辑操作设计
+**编辑操作设计**
 views.py
 ```python
 def dept_edit(request):  
@@ -3523,7 +3523,7 @@ dept_edit.html
 ```
 ![image55](assets/image55.png)
 
-删除操作设计
+**删除操作设计**
 views.py
 ```python
 def dept_delete(request,id):  
@@ -3565,13 +3565,50 @@ python manage.py  migrate  web_app
 
 **角色首页设计**
 views.py
+```python
+def role_list(request):  
+    roles=Role.objects.all()  
+    return render(request,"role/role_index.html",{"roles":roles})
 ```
 
-```
-
-Role_list.html
-```
-
+role_index.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>角色管理</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">角色列表</div>  
+<div class="panel-body">  
+    <a type="button" href="{%url 'role_add'%}" class="btn btn-info">新增</a>  
+    <table class="table table-hover table-striped">  
+        <tr>  
+            <th>角色序号</th>  
+            <th>角色名称</th>  
+            <th>角色标识</th>  
+            <th>备注</th>  
+            <th>操作</th>  
+        </tr>  
+        {% if roles %}  
+        {% for role in roles %}  
+        <tr>  
+            <td>{{forloop.counter}}</td>  
+            <td>{{role.role_name}}</td>  
+            <td>{{role.role_sign}}</td>  
+            <td>{{role.role_note}}</td>  
+            <td>  
+                <a type="button" href="{%url 'role_edit' role.id%}" class="btn btn-info">编辑</a>  
+                <a type="button" href="{%url 'role_delete' role.id%}" class="btn btn-danger" >删除</a>  
+            </td>  
+        </tr>  
+        {% endfor %}  
+  
+        {% else %}  
+        <tr style="color: red ;text-align: center ; font-size:25px">  
+            <td colspan="6">没有数据请添加</td>  
+        </tr>  
+        {% endif %}  
+    </table>  
+</div>  
+{% endblock %}
 ```
 
 
@@ -3582,30 +3619,91 @@ models.py不仅可以进行数据库操作,还可以进行反向生成表单
 **第一步models.py**
 ```python
 # 导入表单模型  
-from django.forms import ModelForm
+from django.forms import ModelForm,TextInput
 
 # 反向生成表单  
 class RoleForm(ModelForm):  
+    #关联一个模型,这里关联一个Role模型  
     class Meta:  
-        model = Role
+        model = Role  
+# 并不是模型里的所有模型都要生成表单,通过fields声明哪些属性需要生成 
+        fields = ['role_name','role_sign','role_note']  
+        # 下一步去views.py的add函数操作  
+        # 表单控件设置  
+        widgets = {  
+            #给三个表单都设置class属性为form-control,还能设置别的,比如placeholder  
+        'role_name':TextInput(attrs={'class':'form-control','placeholder':"请输入角色名称"}),  
+        'role_sign':TextInput(attrs={'class':'form-control','placeholder':"请输入角色标识"}),  
+        'role_note':TextInput(attrs={'class':'form-control','placeholder':"请输入角色备注"}),  
+        }
 ```
 
 **第二步views.py**
+```python
+def role_add(request):  
+    if request.method == "POST":  
+        # 而且这里不用再获取值了,role_form已经把值取好了,直接用RoleForm接收就行  
+        role_form = RoleForm(request.POST)#底层自动获取到并封装到RoleForm这个表单里面  
+        #校验数据是否合理  
+        # 模型里设置的长度啊,唯一性啊等等是否通过,通过返回True  
+        if role_form.is_valid():  
+            #合理通过则保存数据  
+            role_form.save()  
+            return redirect(reverse("role_list"))  
+        #妙啊,方便多了  
+    else:  
+        # 创建一个角色表单模型对象  
+        role_form = RoleForm()  
+        #同样要带过去,下一步去role_add.html  
+    return render(request,"role/role_add.html",{"role_form":role_form})
+```
+不用再获取值了,role_form已经帮你取好了
+![image57](assets/image57.png)
 
 
 
 
 **第三步role_add.html**
-
-
-
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>新增角色</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">新增角色</div>  
+<div class="panel-body">  
+<!--表单提交位置,请求方式-->  
+    <form action="{%url 'role_add' %}" method="POST">  
+<!--遍历传过来的那个表单,f.label就是models.py拿到的每个属性,而且显示的就是verbose_name,f就是表单-->  
+        {% for f in role_form %}  
+        <div class="form-group">  
+<!--{{f.id_for_label}} 是 Django 表单字段对象 f 的一个属性，用来获取对应 HTML 表单控件的 id 值。-->  
+<!--这样就和下面的{{f}}的id绑定在一起了-->  
+      <label for="{{f.id_for_label}}">{{f.label}}</label>  
+<!--那这样我们怎么再设置表单的样式呢,再回到models.py-->  
+            {{f}}  
+            <!--错误提示,错误信息也return回来了,再在setting.py全局配置改一下中文zh-hans-->  
+            {% for e in f.errors %}  
+<span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+<button type="submit" class="btn btn-default">保存</button>  
+<a href="{% url "role_list" %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
+```
+f.id_for_label
 ![image55](assets/image56.png)
 
 
 
 
-不用再获取值了,role_form已经帮你取好了
-![image57](assets/image57.png)
+**角色编辑设计**
+
+
+
+
+jue'se
 
 
 
