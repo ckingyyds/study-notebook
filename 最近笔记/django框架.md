@@ -3312,8 +3312,9 @@ DATABASES = {
 ```
 
 ## 3.部门管理设计
-templates里创建dept目录,
-根据需求字段设计模型
+**templates里创建dept目录**
+
+**根据需求字段设计模型**
 models.py
 ```python
 # 部门模型  
@@ -3329,17 +3330,17 @@ class Department(models.Model):
         ordering = ['id']
 ```
 
-执行数据迁移
+**执行数据迁移**
 ```
 python manage.py makemigrations web_app
 python manage.py  migrate  web_app
 ```
 
-初始化一些数据
+**初始化一些数据**
 ![image52](assets/image52.png)
 
-部门首页设计
-view.py
+**部门首页设计**
+views.py
 ```
 def dept_list(request):  
     #查询部门列表数据  
@@ -3375,12 +3376,13 @@ dept.index.html
                 <td>{{dept.name}}</td>  
                 <td>{{dept.address}}</td>  
                 <td>{{dept.leader}}</td>  
+<!--发现时间格式不好看,想要用中国人更合适的格式 ,我们需要对其操作,有两种操作方法,要么前端处理要么后端,我们在这选择在前端处理好在html这也是支持管道语法的-->  
                 <td>{{dept.create_time | date:'Y-m-d'}}</td>  
                 <td>  
 <!--遍历对象里是有id的(表的主键),这里用id取这个值,好去编辑删除他,-->  
-<!--方法一:Querything拼接取值,网址是?-->  
+{#方法一:Querything拼接取值,网址是?#} 
                     <a type="button" href="{% url "dept_edit" %}?id={{dept.id}}" class="btn btn-info">编辑</a>  
-                {#方法二:差值语法方法,直接在{%%}里面写id,网址是/,urls要加<int:id>#}  
+{#方法二:差值语法方法,直接在{%%}里面写id,网址是/,urls要加<int:id>#} 
                     <a type="button" href="{% url "dept_delete" dept.id %}" class="btn btn-danger" >删除</a>  
                 </td>  
             </tr>  
@@ -3396,28 +3398,78 @@ dept.index.html
     </div>  
 {% endblock %}
 ```
-
-view.py和usrls.py
-```python
-
-```
-
-dept_index.html
-这里的序号不是ID,只是排序的序号,所以这里用到了一个 forloop计数器,counter从1开始计数,还有倒序计数
-```html
-
-```
-
 ![image53](assets/image53.png)
 
-发现时间格式不好看,想要用中国人更合适的格式 ,我们需要对其操作,有两种操作方法,要么前端处理好要么后端
-我们在这选择在前端处理好
-在html这也是支持管道语法的
-```html
-<td>{{dept.create_time | date:'Y-m-d'}}</td>
+
+新增操作设计
+views.py
+```python
+def dept_add(request):  
+    # 判定请求方式  
+    if request.method == "POST":  
+        name = request.POST.get("dept_name")  
+        address = request.POST.get("dept_address")  
+        leader = request.POST.get("dept_leader")  
+        if name and address and leader:#持久化,保存数据,有值才保存  
+        #不能重复,捕获异常  
+            try:  
+                department = Department(name=name,address=address,leader=leader)  
+                department.save()  
+            except IntegrityError as e:  
+                print(e)  
+                # 提示信息传到前端,department对象也带过去,前端加上value属性,这样出现错误不清空表单,可以继续编辑,下面的也是一样的  
+                return render(request, "dept/dept_add.html",context={"error":"部门名称已经存在,不能重复","dept":department})  
+        else:#响应结果给前端  
+            department = Department(name=name, address=address, leader=leader)  
+            return render(request, "dept/dept_add.html",context={"no":"添加失败,不能有空","dept":department})  
+  
+        #这里用render渲染的话是不带数据的,这样页面就没有数据条数  
+        # 所以我们响应之前要在查询一次数据,但是不如用重定向,反向解析解耦合  
+        return redirect(reverse("dept_list"))  
+    else:  
+        return render(request,"dept/dept_add.html")
 ```
 
-新增编辑操作
+dept.index.html
+```
+
+```
+
+编辑操作设计
+views.py
+```python
+def dept_edit(request):  
+    # 取这个编辑的ID,而且放在前面,因为两条路径都要,GET得到Querything  
+    dept_id = request.GET.get("id")  
+    if request.method == "POST":  
+        name = request.POST.get("dept_name")  
+        address = request.POST.get("dept_address")  
+        leader = request.POST.get("dept_leader")  
+        dept = Department.objects.filter(id=dept_id).first()  
+        try:  
+            Department.objects.filter(id=dept_id).update(  
+                name=name, address=address, leader=leader  
+            )  
+        except IntegrityError as e:  
+            print(e)  
+            #也可以给name行设置readonly只读属性  
+            return render(request, "dept/dept_edit.html",context={"error": "部门名称已经存在,不能重复","dept": dept})  
+        return redirect(reverse("dept_list"))  
+    else:  
+        #通过ID取这整个DEPT  
+        dept=Department.objects.filter(id=dept_id).first()  
+        return render(request, "dept/dept_edit.html",{"dept":dept})
+```
+
+删除操作设计
+views.py
+```
+def dept_delete(request,id):  
+    # 根据ID来删除数据  
+    Department.objects.filter(id=id).delete()  
+    return redirect(reverse("dept_list"))
+```
+
 
 # Cookie&Session
 
