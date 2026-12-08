@@ -3971,6 +3971,7 @@ user.set_password('123456')
 
 
 **用户编辑设计**
+直接赋值role的edit改一下就性
 views.py
 ```python
 
