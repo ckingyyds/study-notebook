@@ -3873,8 +3873,16 @@ class Department(models.Model):
 	def __str__(self):
 		return self.name
 		
-class
+class Role(models.Model):
+	...
+	...
+	def __str__(self):
+		return self.name
 ```
+
+这是回去刷新看就好了
+![image59](assets/image59.png)
+
 
 
 **用户编辑设计**
