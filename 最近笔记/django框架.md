@@ -3713,6 +3713,9 @@ f.id_for_label
 
 
 **角色编辑设计**
+
+`instance` 是 ModelForm 用来**读写数据的那条记录**——一个 `User` / `Role` 的**具体对象**，而不是类。
+
 views.py
 ```python
 def role_edit(request,id):  
