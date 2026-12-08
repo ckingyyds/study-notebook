@@ -3727,6 +3727,7 @@ def role_edit(request,id):
     #并且这样设置instance也让save实现了更新操作  
   
     if request.method == "POST":  
+    #表示是我们点击的这条数据
         role_form = RoleForm(request.POST, instance=role)  
         if role_form.is_valid():  
             #正常save是新增保存操作,但是我们在这可以进行配置让save实现更新操作  
@@ -3890,9 +3891,13 @@ class Role(models.Model):
 而且添加的时候也没有这个字段
 我们设置一个默认密码
 views.py
+```python
+# 设置默认密码  
+user_form.instance.password = '123456'
 ```
+这时再去添加发现navicat中的刚添加的数据有密码了
 
-```
+MD5密码加密,密码不可能明文保存,需要进行加密
 
 **用户编辑设计**
 views.py
