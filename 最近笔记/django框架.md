@@ -3883,6 +3883,8 @@ class Role(models.Model):
 这是回去刷新看就好了
 ![image59](assets/image59.png)
 
+不过我们设计模型时是有密码字段的,只是页面上没有展示出来
+我们
 
 
 **用户编辑设计**
