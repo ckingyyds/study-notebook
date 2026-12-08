@@ -4223,9 +4223,16 @@ role_index.html
 
 ## **登陆认证设计**
 
+### **登录页设计**
+
+登录也算是用户模块的,用户来登录
+
+1. login.html
+在templates/user下创建login.html
 
 
 
+2. 
 
 
 
