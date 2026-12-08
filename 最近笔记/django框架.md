@@ -3856,7 +3856,7 @@ user_edit.html
 **用户删除设计**
 
 views.py
-```
+```python
 
 ```
 
