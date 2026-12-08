@@ -3290,17 +3290,16 @@ DATABASES = {
 
 ## 2.添加主页面
 模板base.html中加入主页面
+### base.html
 ```html
-<li><a href="#">主页</a></li>  
-<li class="{% if request.path == '/app/m1/' %}active{% endif %}">  
-    <a href="{% url 'mth1' %}">用户管理</a>  
-</li>  
+<li><a href="{% url 'index' %}">主页面</a></li>  
+<li><a href="#">用户管理</a></li>  
 <li><a href="#">角色管理</a></li>  
 <li><a href="#">部门管理</a></li>  
-<li><a href="#">考勤管理</a></li>
 ```
 
 创建home目录,先简单写一个总主页
+### **index.html**
 ```python
 {% extends  'base.html' %}  
   
@@ -3311,7 +3310,8 @@ DATABASES = {
 {% endblock %}
 ```
 
-**urls.py**
+
+### **urls.py**
 ```python
 path("index/", index, name='index'),
 ```
@@ -3943,7 +3943,7 @@ user_form.instance.password = '123456'
 
 ### 密码加密
 **密码不可能明文保存,需要进行加密**
-
+#### MD5加密
 常见:
 - MD5密码哈希算法
 - 加盐算法:防止两个用户密码是一样的时,万一被破解了一个,那另外一个或多个也被破解了,加盐算法就是给每个用户的密码随即加点东西
@@ -3986,7 +3986,7 @@ https://www.cmd5.com/
 
 
 
-#### 重要说明
+#### MD5说明
 
 MD5 **不是加密算法**，而是哈希/摘要算法，过程不可逆，通常不能从 MD5 值直接还原原文。但它已经不适合用于存储密码，因为：
 - MD5 太快，容易被暴力破解；
@@ -4035,14 +4035,17 @@ views.py
 
 
 
-注意这里
+### 数据删除全局的影响
+
+删除用户无影响
 
 级联删除:我们删除一个部门,部门里的用户数据也被删了
 
 受保护:我们删除一个角色,如果这个角色有人,那么角色是删不掉的,阻止本次删除,页面会报错,所以我们回到views.py的role_delete函数捕获异常
+
+
 views.py
 ```python
-from django.db.models import ProtectedError
 def role_delete(request,id):  
     try:  
     # 根据ID来删除数据  
@@ -4050,10 +4053,15 @@ def role_delete(request,id):
         return redirect(reverse("role_list"))  
     except ProtectedError :  
         print("出现了错误:ProtectedError")  
-        return render(request,"role/role_list.html",{'error':"无法删除,该角色有用户"})
+        #要再带一次,不然错误提示后页面上没有数据了.如果用重定向无法轻易携带信息  
+        roles=Role.objects.all()  
+        return render(request,"role/role_index.html",{'error':"无法删除,该角色有用户占用",'roles':roles})
 ```
 
-
+role_index.html
+```html
+<span style="color: red">{{error}}</span>
+```
 
 
 # Cookie&Session
