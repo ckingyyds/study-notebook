@@ -3326,11 +3326,11 @@ path("index/", index, name='index'),
 ## 3.部门管理设计--基础写法
 
 
-### **templates里创建dept目录**
+ **templates里创建dept目录**
 
 ### **设计部门模型**
 
-根据需求字段设计模型
+1. 根据需求字段设计模型
 models.py
 ```python
 # 部门模型  
@@ -3346,17 +3346,17 @@ class Department(models.Model):
         ordering = ['id']
 ```
 
-**执行数据迁移**
+2. 执行数据迁移
 ```
 python manage.py makemigrations web_app
 python manage.py  migrate  web_app
 ```
 
-**初始化一些数据**
+3. 初始化一些数据
 ![image52](assets/image52.png)
 
-**部门首页设计**
-views.py
+### **部门首页设计**
+1. views.py
 ```
 def dept_list(request):  
     #查询部门列表数据  
@@ -3365,7 +3365,7 @@ def dept_list(request):
     return render(request,"dept/dept_index.html",{"departments":departments})
 ```
 
-dept.index.html
+2. dept.index.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>部门管理</title>{% endblock %}  
@@ -3417,8 +3417,8 @@ dept.index.html
 ![image53](assets/image53.png)
 
 
-**新增操作设计**
-views.py
+### **新增操作设计**
+1. views.py
 ```python
 def dept_add(request):  
     # 判定请求方式  
@@ -3446,7 +3446,7 @@ def dept_add(request):
         return render(request,"dept/dept_add.html")
 ```
 
-dept_add.html
+2. dept_add.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>新增部门</title>{% endblock %}  
@@ -3480,8 +3480,8 @@ dept_add.html
 ![image54](assets/image54.png)
 
 
-**编辑操作设计**
-views.py
+### **编辑操作设计**
+1. views.py
 ```python
 def dept_edit(request):  
     # 取这个编辑的ID,而且放在前面,因为两条路径都要,GET得到Querything  
@@ -3506,7 +3506,7 @@ def dept_edit(request):
         return render(request, "dept/dept_edit.html",{"dept":dept})
 ```
 
-dept_edit.html
+2. dept_edit.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>编辑部门</title>{% endblock %}  
@@ -3537,8 +3537,8 @@ dept_edit.html
 ```
 ![image55](assets/image55.png)
 
-**删除操作设计**
-views.py
+### **删除操作设计**
+1. views.py
 ```python
 def dept_delete(request,id):  
     # 根据ID来删除数据  
@@ -3547,7 +3547,7 @@ def dept_delete(request,id):
 ```
 无页面
 
-**urls.py**
+2. urls.py
 ```python
 path("dept/list/", dept_list, name='dept_list'),  
 path("dept/add/", dept_add, name='dept_add'),  
@@ -3566,7 +3566,9 @@ django提供了逆向生成的方式,我们在设计角色管理时开始使用
 
 **templates里创建role目录**
 
-**根据需求字段设计模型**
+### **设计角色模型**
+
+1. 根据需求字段设计模型
 models.py
 ```python
 class Role(models.Model):  
@@ -3577,24 +3579,24 @@ class Role(models.Model):
         ordering = ['-id']
 ```
 
-**执行数据迁移**
+2. 执行数据迁移
 ```
 python manage.py makemigrations web_app
 python manage.py  migrate  web_app
 ```
 
-**初始化一些数据
+3. 初始化一些数据
 
 
-**角色首页设计**
-views.py
+### **角色首页设计**
+1. views.py
 ```python
 def role_list(request):  
     roles=Role.objects.all()  
     return render(request,"role/role_index.html",{"roles":roles})
 ```
 
-role_index.html
+2. role_index.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>角色管理</title>{% endblock %}  
@@ -3635,10 +3637,12 @@ role_index.html
 ```
 
 
-**角色新增设计**
-这里就要使用逆向生成了
+### **新增操作设计**
 
+#### **逆向生成**
+这里就要使用逆向生成了
 models.py不仅可以进行数据库操作,还可以进行反向生成表单
+
 **第一步models.py**
 ```python
 # 导入表单模型  
@@ -3721,11 +3725,11 @@ f.id_for_label
 
 
 
-**角色编辑设计**
+### **编辑操作设计**
 
-`instance` 是 ModelForm 用来**读写数据的那条记录**——一个 `User` / `Role` 的**具体对象**，而不是类。
 
-views.py
+
+1. views.py
 ```python
 def role_edit(request,id):  
     #####通过instance设置需要回显的数据  
@@ -3750,7 +3754,7 @@ def role_edit(request,id):
         return render(request,"role/role_edit.html",{"role_form":role_form})
 ```
 
-role_edit.html
+2.  role_edit.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>编辑角色</title>{% endblock %}  
@@ -3775,27 +3779,11 @@ role_edit.html
 </div>  
 {% endblock %}
 ```
-**角色删除设计**
 
-views.py
-```python
-def role_delete(request,id):  
-    # 根据ID来删除数据  
-    Role.objects.filter(id=id).delete()  
-    return redirect(reverse("role_list"))
-```
-
-
-**urls.py**
-```python
-path("role/list/", role_list, name='role_list'),  
-path("role/add/", role_add, name='role_add'),  
-path("role/edit/<int:id>/", role_edit, name='role_edit'),  
-path("role/delete/<int:id>/", role_delete, name='role_delete'),
-```
-
-### **instance补充**
+#### **instance补充**
 在 Django 的 `ModelForm`（表单模型）中，**`instance` 的本质就是：数据库里某一行具体的数据记录（即一个 Model 模型类的实例对象）**。
+
+`instance` 是 ModelForm 用来**读写数据的那条记录**——一个 `User` / `Role` 的**具体对象**，而不是类。
 
 它的核心作用只有一句话：**决定这个表单到底是“新增一条数据”，还是“修改哪一条旧数据”。**
 
@@ -3834,13 +3822,35 @@ def user_edit(request, nid):
 
 
 
+### **删除操作设计**
 
-## 5.**用户管理设计--全局数据控制**
+views.py
+```python
+def role_delete(request,id):  
+    # 根据ID来删除数据  
+    Role.objects.filter(id=id).delete()  
+    return redirect(reverse("role_list"))
+```
+
+
+**urls.py**
+```python
+path("role/list/", role_list, name='role_list'),  
+path("role/add/", role_add, name='role_add'),  
+path("role/edit/<int:id>/", role_edit, name='role_edit'),  
+path("role/delete/<int:id>/", role_delete, name='role_delete'),
+```
+
+
+
+
+
+## 5.**用户管理设计--全局数据关联**
 
 user文件夹一开始就迁移到templates里了
 
 
-**设计用户模型**
+### **设计用户模型**
 models.py
 这里有外键了,用时把表单模型也设计了
 ```python
@@ -3859,7 +3869,7 @@ python manage.py  migrate  web_app
 
 
 
-**用户首页设计**
+### **用户首页设计**
 后端查一次数据前端就能查所有了,外键相互关联
 views.py
 ```python
@@ -3874,7 +3884,7 @@ user_index.html
 
 
 
-**用户新增设计**
+### **新增操作设计**
 views.py
 ```python
 def user_add(request):  
@@ -4341,7 +4351,9 @@ class MD1(MiddlewareMixin):
 
 # ModelForm组件
 
-## ModelForm
+去看单体应用项目的角色管理设计
+
+**ModelForm**
 
 ```python
 class UserForm(ModelForm):
