@@ -4243,8 +4243,15 @@ role_index.html
 
 
 3. index.html
-```
-
+稍微配合一下美观一些
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>主页</title>{% endblock %} 
+ 
+{% block content %}  
+<h1 style="text-align: center;color: #5bc0de ;margin-top: 20px">欢迎{{user.username}}使用后台管理系统</h1>  
+<h2 style="text-align: center;color: #0480a6 ;margin-top: 20px">您的身份是{{user.role.role_name}}</h2>  
+{% endblock %}
 ```
 
 
