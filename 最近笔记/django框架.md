@@ -4229,15 +4229,78 @@ role_index.html
 
 1. login.html
 在templates/user下创建login.html
-```
-
+```html
+{% load static %}  
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <title>登录</title>  
+    <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>  
+    <style>  
+        .box {  
+            width: 350px;  
+            height: 300px;  
+            border-radius: 15px;  
+            box-shadow: 0 10px 15px #78dcf1;  
+            padding: 15px;  
+            margin: 200px auto;  
+        }  
+        h2 {  
+            text-align: center;  
+            color: #5bc0de;  
+        }  
+    </style>  
+</head>  
+<body>  
+<div class="container">  
+    <div class="box">  
+        <h2>用户后台登录</h2>  
+        <form action="#" method="POST">  
+            <div class="form-group">  
+                <!--id是什么就和for绑在一起-->  
+                <label for="username">用户名</label>  
+                <!--设置name属性,作为表单的key-->  
+                <input type="text" name="username" class="form-control" id="username"  
+                       placeholder="请输入用户名">  
+            </div>  
+            <div class="form-group">  
+                <label for="password">密码</label>  
+                <input type="password" name="password" class="form-control" id="password"  
+                       placeholder="请输入密码">  
+            </div>  
+            <div class="text-center">  
+                <button type="submit" class="btn btn-default">登录</button>  
+                <button type="submit" class="btn btn-default">注册</button>  
+            </div>  
+            <span style="color: red">{{error}}</span>  
+        </form>  
+    </div>  
+</div>  
+</body>  
+</html>
 ```
 
 2. views.py
-
-
-```
-
+```python
+#登录认证功能  
+def user_login(request):  
+    if request.method == "POST":  #接受登录数据时  
+        username = request.POST.get("username")  
+        password = request.POST.get("password")  
+        # 因为数据库里存的是加密的密码,所以我们这里也要对传入的明文密码加密后再和数据库比对  
+        md5_pwd = hashlib.md5(password.encode()).hexdigest()  
+        # is_exists是表示查到的数据,也可以用来判断是否有该用户  
+        is_exists=User.objects.filter(username=username,password=md5_pwd).first()  
+        if is_exists: #该用户存在,账号密码正确,跳转主页面  
+   user=User.objects.filter(username=username).first()  
+            return render(request, "home/index.html", {"user": user})  
+        else:#账密错误  
+            return render(request,"user/login.html",{"error":"用户名或者密码错误,请重新输入"})  
+    else:  #GET方法,就是默认渲染基本页面  
+        return render(request,"user/login.html")
 ```
 
 
@@ -4267,7 +4330,7 @@ role_index.html
 **session和Cookies**
 每个用户都有自己的session
 Cookies可以理解成一个KV键值对,浏览器缓存
-这里wo
+这里我们实现一下就行,知识可以看下一节
 
 
 
@@ -4445,6 +4508,16 @@ def index(request):
 ```
 
 <span style="color:#ff0009">问题：如果需要保护的视图函数比较多，则以上方式实现比较繁琐，可以通过引入Django中间件解决</span>
+
+
+
+
+
+
+
+
+
+
 
 # Django 中间件
 
