@@ -3785,6 +3785,45 @@ path("role/edit/<int:id>/", role_edit, name='role_edit'),
 path("role/delete/<int:id>/", role_delete, name='role_delete'),
 ```
 
+### **instance补充**
+在 Django 的 `ModelForm`（表单模型）中，**`instance` 的本质就是：数据库里某一行具体的数据记录（即一个 Model 模型类的实例对象）**。
+
+它的核心作用只有一句话：**决定这个表单到底是“新增一条数据”，还是“修改哪一条旧数据”。**
+
+ 1. 两种状态的直观对比
+
+假设你有一个用户表 `UserInfo`：
+
+|**场景**|**写法**|**instance 的含义**|**表单行为及 form.save() 结果**|
+|---|---|---|---|
+|**新增数据**|`form = UserForm()`<br><br>  <br><br>或 `UserForm(request.POST)`|**`None`（不传）**|表单里所有输入框默认是**空的**。<br><br>  <br><br>执行 `form.save()` 时，会在数据库里 **`INSERT`（新增）** 一行记录。|
+|**编辑/修改数据**|`row_obj = UserInfo.objects.get(id=1)`<br><br>  <br><br>`form = UserForm(instance=row_obj)`|**`id=1` 的那一行数据对象**|1. 渲染页面时，自动把 `id=1` 的旧数据**回填**到输入框里。<br><br>  <br><br>2. 执行 `form.save()` 时，直接 **`UPDATE`（覆盖更新）** `id=1` 这行记录，而不会新增一条。|
+
+ 2. 完整代码示例（以你之前的用户列表为例）
+
+在写“编辑用户”功能时，同一个视图函数在 `GET`（打开页面）和 `POST`（提交修改）时都要传入 `instance=row_obj`：
+
+```python
+def user_edit(request, nid):
+    # 1. 先从数据库查出要修改的那一行数据对象（这就是 instance！）
+    row_obj = UserInfo.objects.filter(id=nid).first()
+
+    # 2. 如果是 GET 请求（刚点进编辑页面）
+    if request.method == "GET":
+        # 传入 instance=row_obj，Django 会自动把原用户名、密码填进生成的 HTML 输入框里
+        form = UserModelForm(instance=row_obj)
+        return render(request, 'user_edit.html', {'form': form})
+
+    # 3. 如果是 POST 请求（用户改完内容点击了保存）
+    # 【关键】这里必须同时传 request.POST（新数据）和 instance=row_obj（要覆盖谁）
+    form = UserModelForm(data=request.POST, instance=row_obj)
+    if form.is_valid():
+        # 因为绑定了 instance，save() 会自动变成 UPDATE 语句更新 row_obj
+        form.save()
+        return redirect('/user/list/')
+```
+
+
 
 
 ## 5.**用户管理设计--全局数据控制**
@@ -3996,11 +4035,11 @@ views.py
 
 
 
+注意这里
 
+级联删除:我们删除一个部门,部门里的用户数据也被删了
 
-
-
-
+受保护:我们删除一个角色,如果这个角色有人,那么角色是删不掉的,阻止本次删除
 
 
 
