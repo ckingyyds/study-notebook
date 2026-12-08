@@ -245,7 +245,8 @@
               "title": "添加笔记属性"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -263,7 +264,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "323f6b48b2926877",
+  "active": "7f91f59c992c07ef",
   "lastOpenFiles": [
     "最近笔记/assets/image57.png",
     "最近笔记/assets/image56.png",
