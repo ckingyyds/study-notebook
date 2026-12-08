@@ -3323,7 +3323,7 @@ from .views import index
 path("index/", index, name='index'),
 ```
 
-## 3.部门管理设计--基础写法
+## 3.部门管理设计--原生写法
 urls.py
 ```python
 from .views import dept_list,dept_add,dept_edit,dept_delete
@@ -4107,8 +4107,7 @@ https://www.cmd5.com/
 ![image60](assets/image60.png)
 
 
-
-#### MD5说明
+#### **MD5说明**
 
 MD5 **不是加密算法**，而是哈希/摘要算法，过程不可逆，通常不能从 MD5 值直接还原原文。但它已经不适合用于存储密码，因为：
 - MD5 太快，容易被暴力破解；
@@ -4132,17 +4131,51 @@ user.set_password('123456')
 
 
 ### **编辑操作设计**
-直接赋值role的edit改一下就性
+直接复制role的edit改一下就性
 views.py
 ```python
-
+def user_edit(request,id):  
+    #查user  
+    user = User.objects.filter(id=id).first()  
+    if request.method == "POST":  
+# 在Django中创建一个绑定了提交数据、并且关联到已有对象user的ModelForm实例，通常用于编辑/更新已有用户。  
+        user_form = UserForm(request.POST, instance=user)  
+        if user_form.is_valid():  
+            user_form.save()  
+            return redirect(reverse("user_list"))  
+        else:  
+            return render(request, "user/user_edit.html", {"user_form": user_form})  
+    else:  
+        # 回显  
+        user_form = UserForm(instance=user)  
+        return render(request, "user/user_edit.html", {"user_form": user_form})
 ```
 
 
 user_edit.html
 ```html
-
-
+{% extends  'base.html' %}  
+{% block title %}<title>编辑用户</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">编辑用户</div>  
+<div class="panel-body">  
+<!--    这个insance取id不懂，记吧-->  
+    <form action="{% url 'user_edit' user_form.instance.id%}" method="POST">  
+        {% for f in user_form %}  
+        <div class="form-group">  
+            <label for="{{f.id_for_label}}">{{f.label}}</label>  
+            {{f}}  
+            <!--错误提示-->  
+            {% for e in f.errors %}  
+            <span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+        <button type="submit" class="btn btn-default">保存</button>  
+        <a href="{% url 'user_list' %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
 ```
 
 
@@ -4152,9 +4185,11 @@ user_edit.html
 
 views.py
 ```python
-
+def user_delete(request,id):  
+    # 根据ID来删除数据  
+    User.objects.filter(id=id).delete()  
+    return redirect(reverse("user_list"))
 ```
-
 
 
 ### **数据删除全局的影响**
@@ -4184,6 +4219,10 @@ role_index.html
 ```html
 <span style="color: red">{{error}}</span>
 ```
+
+
+
+
 
 
 # Cookie&Session
