@@ -3324,7 +3324,15 @@ path("index/", index, name='index'),
 ```
 
 ## 3.部门管理设计--基础写法
+urls.py
+```python
+from .views import dept_list,dept_add,dept_edit,dept_delete
 
+path("dept/list/", dept_list, name='dept_list'),  
+path("dept/add/", dept_add, name='dept_add'),  
+path("dept/edit/", dept_edit, name='dept_edit'),  
+path("dept/delete/<int:id>/", dept_delete,name='dept_delete'),
+```
 
  **templates里创建dept目录**
 
@@ -3547,16 +3555,18 @@ def dept_delete(request,id):
 ```
 无页面
 
-2. urls.py
-```python
-path("dept/list/", dept_list, name='dept_list'),  
-path("dept/add/", dept_add, name='dept_add'),  
-path("dept/edit/", dept_edit, name='dept_edit'),  
-path("dept/delete/<int:id>/", dept_delete, name='dept_delete'),
-```
-
 
 ## 4.角色管理设计--逆向生成
+urls.py
+```python
+from .views import  role_list,role_add,role_edit,role_delete
+
+path("role/list/", role_list, name='role_list'),  
+path("role/add/", role_add, name='role_add'),  
+path("role/edit/<int:id>/", role_edit, name='role_edit'),  
+path("role/delete/<int:id>/", role_delete, name='role_delete'),
+```
+
 
  **逆向生成ModelForm**
  
@@ -3833,59 +3843,146 @@ def role_delete(request,id):
 ```
 
 
-**urls.py**
-```python
-path("role/list/", role_list, name='role_list'),  
-path("role/add/", role_add, name='role_add'),  
-path("role/edit/<int:id>/", role_edit, name='role_edit'),  
-path("role/delete/<int:id>/", role_delete, name='role_delete'),
-```
 
 
 
-
-
-## 5.**用户管理设计--全局数据关联**
+## 5.**用户管理设计--全局数据关联和密码加密**
 
 user文件夹一开始就迁移到templates里了
+urls.py
+```python
+from .views import user_list,user_add,user_edit,user_delete
 
+path("user/list/", user_list, name='user_list'),  
+path("user/add/", user_add, name='user_add'),  
+path("user/edit/<int:id>/", user_edit, name='user_edit'),  
+path("user/delete/<int:id>/", user_delete, name='user_delete'),
+```
 
 ### **设计用户模型**
 models.py
-这里有外键了,用时把表单模型也设计了
+1. 根据需求字段设计模型
+这里要有外键了
 ```python
-
+# 注释的"""代码"""是拓展的检查约束的实现  
+# from django.db.models import Q  
+class User(models.Model):  
+    username = models.CharField(max_length = 255,unique=True,verbose_name="用户名")  
+    password = models.CharField(max_length = 255)  
+    age = models.IntegerField(default = 18,verbose_name="年龄")  
+    # gender = models.CharField(max_length=10)  
+    # 数据库中通常是1代表男,2表示女啥的,或者布尔,choices里是元组  
+    gender = models.IntegerField(choices=((1,'male'),(2,'female')),default = '1',verbose_name='性别')  
+    #关联部门,一对多,设置级联删除,部门都不存在了,员工也没了  
+    dept = models.ForeignKey(Department,on_delete=models.CASCADE,verbose_name="部门")  
+    # 关联角色,一对多,设置策略为受保护  
+    role = models.ForeignKey(Role,on_delete=models.PROTECT,verbose_name='角色')  
+    create_time = models.DateTimeField(auto_now_add=True)  
+    update_time = models.DateTimeField(auto_now=True)  
+    
+        class Meta:  
+        db_table = "user"  
+        ordering = ['-id']  
+        # constraints = [  
+        #     models.CheckConstraint(        #         condition=Q(gender__in=["男", "女"]),  
+        #         name="gender_choices"        #     )        # ]
 ```
 
+2. 表单渲染
+```python
+class UserForm(ModelForm):  
+    #关联一个模型,这里关联一个Role模型  
+    class Meta:  
+        model = User  
+        #下面两种写法都可以,fields是选择哪些属性,exclude是去除哪些属性  
+        fields = ['username','age','gender','dept','role']  
+        # exclude = ['password','create_time','update_time']  
+        widgets = {  
+        'username':TextInput(attrs={'class':'form-control','placeholder':"请输入用户名称"}),  
+            # 这里就可以设置控件类型了,选择框,数字框  
+        'age':NumberInput(attrs={'class':'form-control','placeholder':"请输入用户年龄"}),  
+        'gender':Select(attrs={'class':'form-control','placeholder':"请输入用户性别"}),  
+        'dept':Select(attrs={'class':'form-control','placeholder':"请输入用户部门"}),  
+        'role':Select(attrs={'class':'form-control','placeholder':"请输入用户角色"}),  
+        }
+```
 
-
-**执行数据迁移**
+3. 执行数据迁移
 ```
 python manage.py makemigrations web_app
 python manage.py  migrate  web_app
 ```
 
-**初始化一些数据
+4. 初始化一些数据
 
 
 
 ### **用户首页设计**
 后端查一次数据前端就能查所有了,外键相互关联
-views.py
+1. views.py
 ```python
-
+def user_list(request):  
+    users = User.objects.all()  
+    return render(request,"user/user_index.html",{"users":users})
 ```
 
 
-user_index.html
+2. user_index.html
 ```html
-
+{% extends  'base.html' %}  
+{% block title %}<title>用户管理</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">用户列表</div>  
+<div class="panel-body">  
+    <a type="button" href="{%url 'user_add' %}" class="btn btn-info">新增</a>  
+    <table class="table table-hover table-striped">  
+        <tr>  
+            <th>序号</th>  
+            <th>用户名</th>  
+            <th>年龄</th>  
+            <th>性别</th>  
+            <th>部门</th>  
+            <th>角色</th>  
+            <th>操作</th>  
+        </tr>  
+        {% if users %}  
+        {% for user in users %}  
+        <tr>  
+            <td>{{forloop.counter}}</td>  
+            <td>{{user.username}}</td>  
+            <td>{{user.age}}</td>  
+<!--            较为复杂的写法-->  
+<!--            <td>-->  
+<!--                {% if user.gender == 1 %}-->  
+<!--                男-->  
+<!--                {% else %}-->  
+<!--                女-->  
+<!--                {% endif %}-->  
+<!--            </td>-->  
+            <td>{{ user.get_gender_display }}</td>  
+            <!--一对多拿到的dept和role就是一个对象,关联数据可以直接点继续取值-->  
+            <td>{{user.dept.name}}</td>  
+            <td>{{user.role.role_name}}</td>  
+            <td>  
+                <a type="button" href="{%url 'user_edit' user.id%}" class="btn btn-info">编辑</a>  
+                <a type="button" href="{%url 'user_delete' user.id%}" class="btn btn-danger">删除</a>  
+            </td>  
+        </tr>  
+        {% endfor %}  
+        {% else %}  
+        <tr style="color: red ;text-align: center ; font-size:25px">  
+            <td colspan="7">没有数据请添加</td>  
+        </tr>  
+        {% endif %}  
+    </table>  
+</div>  
+{% endblock %}
 ```
 
 
 
 ### **新增操作设计**
-views.py
+1. views.py
 ```python
 def user_add(request):  
     if request.method == "POST":  
@@ -3899,7 +3996,7 @@ def user_add(request):
 ```
 
 
-user_add.html
+2. user_add.html
 ```html
 {% extends  'base.html' %}  
 {% block title %}<title>新增用户</title>{% endblock %}  
@@ -3944,25 +4041,34 @@ class Role(models.Model):
 
 这是回去刷新看就好了
 ![image59](assets/image59.png)
-
 我们如果添加了部门和角色,用户的下拉框里也会立马出现新添加的
 
+
+
+
+### **密码加密**
 
 我们设计模型时是有密码字段的,只是页面上没有展示出来
 而且添加的时候也没有这个字段
 我们可以设置一个默认密码
 views.py
 ```python
-# 设置默认密码  
-user_form.instance.password = '123456'
+def user_add(request):  
+    if request.method == "POST":  
+        user_form = UserForm(request.POST)  
+        # 设置默认密码  123456   做一个md5的摘要  
+        user_form.instance.password = hashlib.md5('123456'.encode()).hexdigest()  
+        if user_form.is_valid():  
+            user_form.save()  
+            return redirect(reverse("user_list"))  
+    else:  
+        user_form = UserForm()  
+    return render(request,"user/user_add.html",{"user_form":user_form})
 ```
 这时再去添加发现navicat中的刚添加的数据有密码了
 
-
-
-### 密码加密
 **密码不可能明文保存,需要进行加密**
-#### MD5加密
+#### **MD5加密**
 常见:
 - MD5密码哈希算法
 - 加盐算法:防止两个用户密码是一样的时,万一被破解了一个,那另外一个或多个也被破解了,加盐算法就是给每个用户的密码随即加点东西
@@ -3974,9 +4080,6 @@ import hashlib
 # 设置默认密码  123456   做一个md5的摘要  
 user_form.instance.password = hashlib.md5('123456'.encode()).hexdigest()
 ```
-
-
-
 1. `'123456'` 是 Python 字符串。
 2. `.encode()` 把字符串按默认编码通常是 UTF-8 转成字节：
 3. `hashlib.md5(...)` 对这些字节计算 MD5 摘要，得到 128 位摘要。
@@ -3997,7 +4100,7 @@ user_form.instance.password='e10adc3949ba59abbe56e057f20f883e'
 同样添加一个用户
 这时再去添加发现navicat中的刚添加的数据有密码了,而且是加密后的md5
 
-#### MD5破解
+#### **MD5破解**
 
 https://www.cmd5.com/
 直接把数据库中刚加密的密码输入进去
@@ -4028,7 +4131,7 @@ user.set_password('123456')
 
 
 
-**用户编辑设计**
+### **编辑操作设计**
 直接赋值role的edit改一下就性
 views.py
 ```python
@@ -4045,7 +4148,7 @@ user_edit.html
 
 
 
-**用户删除设计**
+### **删除操作设计**
 
 views.py
 ```python
@@ -4054,7 +4157,7 @@ views.py
 
 
 
-### 数据删除全局的影响
+### **数据删除全局的影响**
 
 删除用户无影响
 
