@@ -4256,15 +4256,16 @@ role_index.html
 
 
 
+### **会话保持机制**
 
 这时候虽然你做了登陆进入主页功能,但是某一个用户要是没有登录,要是直接访问网址,比如add,list也能直接进入
 
-我们可以进行一个非法访问设计
+我们可以使用会话保持机制
 记录一下用户状态,知道哪些用户是合法状态
 
-
-
-
+**session和Cookies**
+每个用户都有自己的session
+Cookies可以理解成一个KV键值对,浏览器缓存
 
 
 
@@ -4441,7 +4442,7 @@ def index(request):
         return render(request, 'index.html', {'car_list': car_list})
 ```
 
-<span style="color:#ff0009">**问题：如果需要保护的视图函数比较多，则以上方式实现比较繁琐，可以通过引入Django中间件解决**</span>
+<span style="color:#ff0009">问题：如果需要保护的视图函数比较多，则以上方式实现比较繁琐，可以通过引入Django中间件解决</span>
 
 # Django 中间件
 
