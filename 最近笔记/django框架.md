@@ -3311,6 +3311,11 @@ DATABASES = {
 {% endblock %}
 ```
 
+**urls.py**
+```python
+path("index/", index, name='index'),
+```
+
 ## 3.部门管理设计--基础写法
 
 
@@ -3533,6 +3538,13 @@ def dept_delete(request,id):
 ```
 无页面
 
+**urls.py**
+```python
+path("dept/list/", dept_list, name='dept_list'),  
+path("dept/add/", dept_add, name='dept_add'),  
+path("dept/edit/", dept_edit, name='dept_edit'),  
+path("dept/delete/<int:id>/", dept_delete, name='dept_delete'),
+```
 
 
 ## 4.角色管理设计--逆向生成
@@ -3761,6 +3773,14 @@ def role_delete(request,id):
 ```
 
 
+**urls.py**
+```python
+path("role/list/", role_list, name='role_list'),  
+path("role/add/", role_add, name='role_add'),  
+path("role/edit/<int:id>/", role_edit, name='role_edit'),  
+path("role/delete/<int:id>/", role_delete, name='role_delete'),
+```
+
 
 
 ## 5.**用户管理设计--全局数据控制**
@@ -3768,37 +3788,77 @@ def role_delete(request,id):
 user文件夹一开始就迁移到templates里了
 
 
+**设计用户模型**
+models.py
+这里有外键了,用时把表单模型也设计了
+```python
+
+```
+
+
+
+**执行数据迁移**
+```
+python manage.py makemigrations web_app
+python manage.py  migrate  web_app
+```
+
+**初始化一些数据
+
+
+
+**用户首页设计**
+后端查一次数据前端就能查所有了,外键相互关联
+views.py
+```python
+
+```
+
+
+user_index.html
+```html
+
+```
+
+
+
+**用户新增设计**
+views.py
+```python
+
+```
+
+
+user_add.html
+```html
+
+
+```
+
+
+
+**用户编辑设计**
+views.py
+```python
+
+```
+
+
+user_edit.html
+```html
+
+
+```
 
 
 
 
+**用户删除设计**
 
+views.py
+```
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+```
 
 
 
