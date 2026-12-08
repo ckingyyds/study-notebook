@@ -4229,10 +4229,16 @@ role_index.html
 
 1. login.html
 在templates/user下创建login.html
+```
+
+```
+
+2. views.py
 
 
+```
 
-2. 
+```
 
 
 
