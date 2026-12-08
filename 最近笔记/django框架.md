@@ -3865,7 +3865,16 @@ user_add.html
 但是dept和role这里的下拉框展示的是获取的对象
 ![image58](assets/image58.png)
 我们还需要修改
-
+首先我们回到models.py,对需要展示的对象模型加上魔术方法
+```python
+class Department(models.Model):
+	...
+	...
+	def __str__(self):
+		return self.name
+		
+class
+```
 
 
 **用户编辑设计**
