@@ -3825,15 +3825,46 @@ user_index.html
 **用户新增设计**
 views.py
 ```python
-
+def user_add(request):  
+    if request.method == "POST":  
+        user_form = UserForm(request.POST)  
+        if user_form.is_valid():  
+            user_form.save()  
+            return redirect(reverse("user_list"))  
+    else:  
+        user_form = UserForm()  
+    return render(request,"user/user_add.html",{"user_form":user_form})
 ```
 
 
 user_add.html
 ```html
-
+{% extends  'base.html' %}  
+{% block title %}<title>新增用户</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">新增用户</div>  
+<div class="panel-body">  
+    <form action="{%url 'user_add' %}" method="POST">  
+        {% for f in user_form %}  
+        <div class="form-group">  
+            <label for="{{f.id_for_label}}">{{f.label}}</label>  
+            {{f}}  
+            {% for e in f.errors %}  
+            <span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+        <button type="submit" class="btn btn-default">提交</button>  
+        <a href="{% url "user_list" %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
 
 ```
+
+但是dept和role这里的下拉框展示的是获取的对象
+![image58](assets/image58.png)
+我们还需要修改
 
 
 
