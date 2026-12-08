@@ -3310,18 +3310,27 @@ DATABASES = {
 {% endblock %}
 ```
 
+### **views.py**
+```python
+#全局主页  
+def index(request):  
+    return render(request,'home/index.html')
+```
 
 ### **urls.py**
 ```python
+from .views import index
 path("index/", index, name='index'),
 ```
 
 ## 3.部门管理设计--基础写法
 
 
-**templates里创建dept目录**
+### **templates里创建dept目录**
 
-**根据需求字段设计模型**
+### **设计部门模型**
+
+根据需求字段设计模型
 models.py
 ```python
 # 部门模型  
