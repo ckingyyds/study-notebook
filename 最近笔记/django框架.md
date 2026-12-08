@@ -3897,10 +3897,65 @@ user_form.instance.password = '123456'
 ```
 这时再去添加发现navicat中的刚添加的数据有密码了
 
-密码不可能明文保存,需要进行加密
 
-MD5密码加密算法
-加盐算法:防止两个用户密码是一样的时,万一被破解了一个,那另外一个或多个也被破解了,加盐算法就是给每个用户的密码随即加点东西
+
+### 密码加密
+**密码不可能明文保存,需要进行加密**
+
+常见:
+- MD5密码哈希算法
+- 加盐算法:防止两个用户密码是一样的时,万一被破解了一个,那另外一个或多个也被破解了,加盐算法就是给每个用户的密码随即加点东西
+
+views.py
+这里用md5加密
+```python
+import hashlib
+# 设置默认密码  123456   做一个md5的摘要  
+user_form.instance.password = hashlib.md5('123456'.encode()).hexdigest()
+```
+
+
+
+1. `'123456'` 是 Python 字符串。
+2. `.encode()` 把字符串按默认编码通常是 UTF-8 转成字节：
+3. `hashlib.md5(...)` 对这些字节计算 MD5 摘要，得到 128 位摘要。
+4. `.hexdigest()` 把摘要转成 32 位小写十六进制字符串。
+5. 把这个字符串赋给：
+```python
+    user_form.instance.password
+```
+`'123456'` 的 MD5 结果是：
+```text
+e10adc3949ba59abbe56e057f20f883e
+```
+所以等价于：
+```python
+user_form.instance.password='e10adc3949ba59abbe56e057f20f883e'
+```
+
+同样添加一个用户
+这时再去添加发现navicat中的刚添加的数据有密码了,而且是加密后的
+
+
+重要说明
+MD5 **不是加密算法**，而是哈希/摘要算法，过程不可逆，通常不能从 MD5 值直接还原原文。但它已经不适合用于存储密码，因为：
+- MD5 太快，容易被暴力破解；
+- 没有加盐，容易受彩虹表攻击；
+- `123456` 这种弱密码的 MD5 值非常容易被查到。
+
+Django 中不应这样存密码，应该使用：
+
+```python
+from django.contrib.auth.hashers import make_password
+user_form.instance.password = make_password('123456')
+```
+
+或者使用 `set_password()`：
+```python
+user.set_password('123456')
+```
+它会使用带盐的慢哈希算法，例如 PBKDF2、bcrypt、argon2 等，比直接 MD5 安全得多。
+
 
 **用户编辑设计**
 views.py
