@@ -4039,9 +4039,19 @@ views.py
 
 级联删除:我们删除一个部门,部门里的用户数据也被删了
 
-受保护:我们删除一个角色,如果这个角色有人,那么角色是删不掉的,阻止本次删除
-
-
+受保护:我们删除一个角色,如果这个角色有人,那么角色是删不掉的,阻止本次删除,页面会报错,所以我们回到views.py的role_delete函数捕获异常
+views.py
+```python
+from django.db.models import ProtectedError
+def role_delete(request,id):  
+    try:  
+    # 根据ID来删除数据  
+        Role.objects.filter(id=id).delete()  
+        return redirect(reverse("role_list"))  
+    except ProtectedError :  
+        print("出现了错误:ProtectedError")  
+        return render(request,"role/role_list.html",{'error':"无法删除,该角色有用户"})
+```
 
 
 
