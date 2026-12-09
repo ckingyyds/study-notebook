@@ -3365,7 +3365,7 @@ python manage.py  migrate  web_app
 
 ### **部门首页设计**
 1. views.py
-```
+```python
 def dept_list(request):  
     #查询部门列表数据  
     departments = Department.objects.all().values()  
@@ -3426,6 +3426,13 @@ def dept_list(request):
 
 
 ### **新增操作设计**
+
+我们后面经常会有
+if request.method == "POST":  
+else:
+这样的判定,这是因为很多页面分两种请求,一个是获取页面(GET),另一个是页面发送数据(POST)
+
+
 1. views.py
 ```python
 def dept_add(request):  
