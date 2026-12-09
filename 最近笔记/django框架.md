@@ -4584,9 +4584,22 @@ def update_pwd(request):
         return render(request, "user/update_pwd.html")
 ```
 
-
+给成功修改一个反馈,让用户重新登录
 login.html
-```
+```html
+<style>
+.top-alert {  
+    position: fixed;  
+    top: 80px;  
+    left: 50%;  
+    transform: translateX(-50%);  
+    width: 350px;  
+    text-align: center;  
+    z-index: 999;  
+}
+</style>
+
+<body>
 {% if success %}  
 <div class="alert alert-success alert-dismissible top-alert" role="alert">  
     <button type="button" class="close" data-dismiss="alert" aria-label="Close">  
@@ -4596,7 +4609,11 @@ login.html
 </div>  
 {% endif %}  
 <div class="container">
+...
+<div>
+</body>
 ```
+
 # Cookie&Session
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
