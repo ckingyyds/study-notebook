@@ -4389,9 +4389,21 @@ python manage.py migrate sessions
 
 5. 查看数据表
 ![image64](assets/image64.png)
-key是浏览器自动帮我们生成的键,
-data是我们存进去的值,
+
+session_key是浏览器自动帮我们生成的键,在浏览器检查里也叫sessionid
+data是我们浏览器缓存的数据,
 expire_date是sessions生效时间
+
+![image65](assets/image65.png)
+
+后续当前这个用户访问页面以及后台的一些接口时,浏览器会自动把这个sessionid的Cookies带着
+
+
+
+
+
+
+
 
 
 
