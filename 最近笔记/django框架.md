@@ -4584,7 +4584,7 @@ def update_pwd(request):
         return render(request, "user/update_pwd.html")
 ```
 
-给成功修改一个反馈,让用户重新登录
+给成功修改一个反馈,让用户重新登录(ai写的样式)
 login.html
 ```html
 <style>
