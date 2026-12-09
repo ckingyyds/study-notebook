@@ -4631,7 +4631,7 @@ https://help.aliyun.com/zh/sms/?spm=a2c4g.750002.0.i359
 python语言
 https://next.api.aliyun.com/api-tools/sdk/Dysmsapi?spm=a2c4g.11186623.0.0.7e7545e7nyi0Nf&version=2017-05-25&language=python-tea&tab=primer-doc
 
-
+里面代码直接复制封装调用就行
 
 
 
