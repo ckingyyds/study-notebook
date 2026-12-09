@@ -4890,6 +4890,8 @@ request.session["is_login"] = "true"
 ### **定义中间件:**
 创建login_middleware.py在项目下(web_app)
 
+用户发完请求后在真正到达目标函数前会先经过中间件
+
 login_middleware.py
 ```python
 # 登录认证的中间件   实现用户非法请求的拦截  
