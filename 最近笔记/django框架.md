@@ -4883,15 +4883,102 @@ request.session["is_login"] = "true"
 
 
 
-
-
-
-login_middleware
+login_middleware.py
+```python
+from django.utils.deprecation import MiddlewareMixin  
+  
+# 创建登陆认证中间件类(重写)  
+class LoginMiddleware(MiddlewareMixin):  
+    # 两个重要方法  
+    #请求到达视图函数之前执行  自动执行  
+    def process_request(self, request):  
+        print("-------------process_request我在这里我在这里--------------")  
+        #获取用户的请求资源地址(user_login可以直接放行)  
+        path=request.path  
+        print("path",path)  
+        #判定逻辑:用户是否登录  
+  
+  
+    #请求到达视图函数返回结果后执行  自动执行  
+    def process_response(self, request, response):  
+        print("-------------process_response--------------")  
+        pass
 ```
-
-```
+这时候去页面之间相互点击还是可以的,因为中间键还没有全局注册
 
 注册中间件
+settings.py
+```python
+#中间件  
+MIDDLEWARE = [  
+    "django.middleware.security.SecurityMiddleware",  
+    "django.contrib.sessions.middleware.SessionMiddleware",  
+    "django.middleware.common.CommonMiddleware",  
+    # "django.middleware.csrf.CsrfViewMiddleware",  
+    "django.contrib.auth.middleware.AuthenticationMiddleware",  
+    "django.contrib.messages.middleware.MessageMiddleware",  
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",  
+    #注册自定义中间件  
+    "web_app.login_middleware.LoginMiddleware",  
+]
+```
+这时候点击受限页面就开始报错了,命令行也出现了我们预设的提示
+说明中间件已经起到作用了
+
+继续写login_middleware.py
+```
+
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
