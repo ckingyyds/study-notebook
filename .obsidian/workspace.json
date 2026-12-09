@@ -25,9 +25,8 @@
             }
           },
           {
-            "id": "323f6b48b2926877",
+            "id": "948c97f7d425cb70",
             "type": "leaf",
-            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
@@ -36,7 +35,6 @@
                 "source": false,
                 "backlinks": false
               },
-              "pinned": true,
               "icon": "lucide-file",
               "title": "django框架"
             }
@@ -246,8 +244,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "323f6b48b2926877",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
+    "最近笔记/assets/image64.png",
+    "最近笔记/assets/image63.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "最近笔记/django框架.md",
     "最近笔记/assets/image62.png",
@@ -261,7 +261,6 @@
     "最近笔记/assets/image55.png",
     "最近笔记/assets/image54.png",
     "笔记大全(备份)/前端/JavaScript教程.md",
-    "最近笔记/assets/image53.png",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "2026-12-03.md",
     "最近笔记/录屏笔记/20261201 django补充笔记.md",

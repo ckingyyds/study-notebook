@@ -4333,7 +4333,7 @@ Cookies可以理解成一个KV键值对,浏览器缓存
 这里我们实现一下就行,知识可以看下一节
 
 
-views.py
+1. views.py
 对登录认证成功的保存信息到session
 ```python
 def user_login(request):  
@@ -4357,7 +4357,7 @@ def user_login(request):
     else:  # GET方法,就是默认渲染基本页面  
         return render(request, "user/login.html")
 ```
-刷新登录一下看变化
+2. 刷新登录一下看变化
 ![image61](assets/image61.png)
 
 出现报错的原因是django里面保存session信息是以表格来保存的,但是我们的数据库中还没有这个表,所以报错
@@ -4372,14 +4372,26 @@ INSTALLED_APPS = [
 ]
 ```
 
-执行迁移
+3. 执行迁移
 ```bash
 python manage.py makemigrations sessions
 python manage.py migrate sessions     
 ```
 
+看看这张表
+![image62](assets/image62.png)
 
-[image62](assets/image62.png)
+
+4. 再回网页重新登陆
+成功进入主页
+![image63](assets/image63.png)
+
+
+5. 查看数据表
+![image64](assets/image64.png)
+key是浏览器自动帮我们生成的键,
+data是我们存进去的值,
+expire_date是sessions生效时间
 
 
 
