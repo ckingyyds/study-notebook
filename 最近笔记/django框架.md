@@ -4634,51 +4634,63 @@ https://next.api.aliyun.com/api-tools/sdk/Dysmsapi?spm=a2c4g.11186623.0.0.7e7545
 里面代码直接复制封装调用就行
 
 
-## 7.周测:自己写员工模块
+## 7.周测:员工管理设计
 
-1. 模块设计
+### 1. 模块设计
+```python
+################# 员工模型  
+class Employee(models.Model):  
+    emp_no = models.CharField(max_length=100,unique=True, verbose_name="员工编号")  
+    emp_name = models.CharField(max_length=100, verbose_name="员工姓名")  
+    age = models.IntegerField(default=18, verbose_name="年龄")  
+    salary = models.DecimalField(max_digits=8, decimal_places=2,verbose_name="薪资")  
+    dept = models.ForeignKey(Department, on_delete=models.CASCADE, verbose_name="部门")  
+    create_time = models.DateTimeField(auto_now_add=True,verbose_name="创建时间")  
+    update_time = models.DateTimeField(auto_now=True,verbose_name="更新时间")  
+  
+    class Meta:  
+        db_table = "employee"  
+        ordering = ['id']  
+  
+class EmployeeForm(ModelForm):  
+    class Meta:  
+        model = Employee  
+  
+        exclude = ['password','create_time','update_time']  
+        widgets = {  
+            'emp_no': TextInput(attrs={'class': 'form-control', 'placeholder': "请输入员工编号"}),  
+            'emp_name': TextInput(attrs={'class': 'form-control', 'placeholder': "请输入员工姓名"}),  
+            'age': NumberInput(attrs={'class': 'form-control', 'placeholder': "请输入员工年龄"}),  
+            'salary': NumberInput(attrs={'class': 'form-control', 'placeholder': "请输入员工薪资"}),  
+            'dept': Select(attrs={'class': 'form-control', 'placeholder': "请输入用户部门"}),  
+        }
+```
+#### 补充
 
 `decimal` 是**精确小数类型**（定点数），专门用来存对精度要求极高的数据，最典型的就是**薪资、商品价格、账户余额**这类和钱有关的字段。
 
  1. 为什么不用 `float`（浮点数）？
-
 `float` 和 `double` 在计算机底层是用二进制近似存储小数的，容易出现精度误差。你可以直接在 Python 里试一下：
-
-Python
-
 ```python
 print(0.1 + 0.2)
 # 输出：0.30000000000000004
 ```
-
 如果用 `float` 算工资或账单，多算几次就会平白多出或少掉几分钱。而 `decimal` 是按十进制精确存储每一位数字的，`0.1 + 0.2` 永远严格等于 `0.30`。
 
 2. 两个参数代表什么？
-
 以你表里的薪资字段 `decimal(8, 2)` 为例，在 Django 里对应 `DecimalField(max_digits=8, decimal_places=2)`：
-
 - **`8`（长度 / `max_digits`）**：总共能存的**有效数字总位数**（整数部分 + 小数部分，不算小数点和负号）。
-    
 - **`2`（小数点 / `decimal_places`）**：小数点后面固定保留 **2 位**。
-    
 - **整数部分位数**：`8 - 2 = 6` 位。
-    
 
 所以 `decimal(8, 2)` 能存的范围是 **`-999999.99` 到 `999999.99`**（最高九十九万多）：
-
 - 存 `8500` → 数据库自动补成 `8500.00`（正常）
-    
 - 存 `12345.67` → 整数 5 位 + 小数 2 位 = 7 位（正常）
-    
 - 存 `1000000.00` → 整数 7 位 + 小数 2 位 = 9 位，超过总长度 8（**会直接报错**）
-    
 
  3. 在 Django / Python 中使用时的两个常见坑
-
 从数据库查出来的 `emp.salary` 不是普通的 `float`，而是 Python 的 `Decimal` 对象。写业务代码时注意两点：
-
 - **不能直接和 `float` 做加减乘除**：
-    
     ```python
     from decimal import Decimal
     
@@ -4689,13 +4701,10 @@ print(0.1 + 0.2)
     new_salary = emp.salary + 500
     new_salary = emp.salary + Decimal("500.5")
     ```
-    
 - **构造 `Decimal` 时要传字符串，不要传浮点数**：
-    
     `Decimal("0.1")` 是精确的 `0.1`，而 `Decimal(0.1)` 会把 `float` 原有的二进制误差一起带进去。
-    
-
 如果前端表单提交过来的是字符串（比如 `request.POST.get("salary")` 拿到的 `"8500.50"`），直接赋给模型保存就行，Django 会自动帮你转成精确的 `Decimal` 存进数据库。
+
 
 
 2. 总主页添加
