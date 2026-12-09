@@ -4398,7 +4398,8 @@ expire_date是sessions生效时间
 
 后续当前这个用户访问页面以及后台的一些接口时,浏览器会自动把这个sessionid的Cookies带着
 
-
+比如当我们从主页点击用户管理时,可以右键检查查看一下,发现携带了sessionid
+![image66](assets/image66.png)
 
 
 
