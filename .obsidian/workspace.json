@@ -40,23 +40,6 @@
               "icon": "lucide-file",
               "title": "django框架"
             }
-          },
-          {
-            "id": "10b57054132f2486",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/20261202 django补充笔记.md",
-                "mode": "preview",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "20261202 django补充笔记"
-            }
           }
         ],
         "currentTab": 1
@@ -267,7 +250,9 @@
   "lastOpenFiles": [
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "最近笔记/django框架.md",
+    "最近笔记/assets/image62.png",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
+    "最近笔记/assets/image61.png",
     "最近笔记/assets/image60.png",
     "最近笔记/assets/image59.png",
     "最近笔记/assets/image58.png",
@@ -277,8 +262,6 @@
     "最近笔记/assets/image54.png",
     "笔记大全(备份)/前端/JavaScript教程.md",
     "最近笔记/assets/image53.png",
-    "最近笔记/assets/image52.png",
-    "最近笔记/assets/image51.png",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "2026-12-03.md",
     "最近笔记/录屏笔记/20261201 django补充笔记.md",

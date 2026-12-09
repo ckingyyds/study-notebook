@@ -4333,20 +4333,53 @@ Cookies可以理解成一个KV键值对,浏览器缓存
 这里我们实现一下就行,知识可以看下一节
 
 
+views.py
+对登录认证成功的保存信息到session
+```python
+def user_login(request):  
+    if request.method == "POST":  # 接受登录数据时  
+        username = request.POST.get("username")  
+        password = request.POST.get("password")  
+        # 因为数据库里存的是加密的密码,所以我们这里也要对传入的明文密码加密后再和数据库比对  
+        md5_pwd = hashlib.md5(password.encode()).hexdigest()  
+        # is_exists是表示查到的数据,也可以用来判断是否有该用户  
+        is_exists = User.objects.filter(username=username, password=md5_pwd).first()  
+        if is_exists:  # 该用户存在,账号密码正确,跳转主页面  
+            # 这条路是该用户存在,保存用户信息到session里去  
+            # 保存用户名  
+            request.session["username"] = username  
+            # 保存认证状态,存一个标识为is_login,叫什么存什么都无所谓 
+            request.session["is_login"] = "true"  
+        user=User.objects.filter(username=username).first()  
+            return render(request, "home/index.html", {"user": user})  
+        else:  # 账密错误  
+            return render(request, "user/login.html", {"error": "用户名或者密码错误,请重新输入"})  
+    else:  # GET方法,就是默认渲染基本页面  
+        return render(request, "user/login.html")
+```
+刷新登录一下看变化
+![image61](assets/image61.png)
+
+出现报错的原因是django里面保存session信息是以表格来保存的,但是我们的数据库中还没有这个表,所以报错
+而这个模型,django早就帮你设计好了,只是之前执行迁移文件的时候没有选择他
+在setting中
+```python
+INSTALLED_APPS = [
+     ...
+    "django.contrib.sessions",
+    ...
+    "web_app"
+]
+```
+
+执行迁移
+```bash
+python manage.py makemigrations sessions
+python manage.py migrate sessions     
+```
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+[image62](assets/image62.png)
 
 
 
