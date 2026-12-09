@@ -4863,7 +4863,11 @@ def emp_delete(request,id):
     return redirect(reverse("emp_list"))
 ```
 
+
+
 ## 8.受限资源(页面)保护---中间件
+### **引子**
+
 接自[[#会话保持机制---session和Cookies]]
 
 我们虽然做了登录认证的页面,但是完全可以绕过登录,直接访问网址进入页面
@@ -4878,13 +4882,25 @@ request.session["is_login"] = "true"
 
 但是别的页面没有设限,那我们如何对所有受限资源做一个统一处理呢,要是每一个函数都写一遍,那又出现了代码冗余,这又要怎么处理
 
+![image73](assets/image73.png)
+![image74](assets/image74.png)
+![image75](assets/image75.png)
 
 
-
-
+### **定义中间件:**
+创建login_middleware.py在项目下(web_app)
 
 login_middleware.py
 ```python
+# 登录认证的中间件   实现用户非法请求的拦截  
+# 用户请求受限资源时,则必须是认证通过的用户,否则直接拦截到登录页  
+  
+# user/list  user/add  user/delete 受限资源  
+# user/login  get请求:返回登录页  post请求:实现登录认证   非受限资源  
+  
+# 非受限直接访问,受限进行判定  
+#中间件代码怎么写:仿照别的中间件写就行  
+# 在settings的中间件里  ctrl点击某个中间件就能打开那个中间件的代码,如果没识别到django项目可以复制那个中间件双击shift搜索类
 from django.utils.deprecation import MiddlewareMixin  
   
 # 创建登陆认证中间件类(重写)  
@@ -4906,7 +4922,7 @@ class LoginMiddleware(MiddlewareMixin):
 ```
 这时候去页面之间相互点击还是可以的,因为中间键还没有全局注册
 
-注册中间件
+### **注册中间件**
 settings.py
 ```python
 #中间件  
@@ -4924,6 +4940,8 @@ MIDDLEWARE = [
 ```
 这时候点击受限页面就开始报错了,命令行也出现了我们预设的提示
 说明中间件已经起到作用了
+
+### **编写中间件**
 
 继续写login_middleware.py
 ```
