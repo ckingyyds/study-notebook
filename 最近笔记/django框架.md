@@ -4449,10 +4449,21 @@ index.html
 ### 安全退出设计
 右上角用户安全退出我们应该回到登录页
 
+views.py
+```python
+def user_logout(request):  
+    return redirect(reverse("user_login"))
+```
 
+urls.py
+```python
+path("user/logout/", user_logout, name='user_logout'),
+```
 
-
-
+base.html
+```html
+<li><a href="{%url 'user_logout' %}">安全退出</a></li>
+```
 
 
 
