@@ -4492,13 +4492,111 @@ def user_logout(request):
 
 ### **修改密码设计**
 
+update.html
+```html
+{% load static %}  
+<!DOCTYPE html>  
+<html lang="en">  
+<head>  
+    <meta charset="UTF-8">  
+    <title>登录</title>  
+    <link type="text/css" rel="stylesheet" href="{% static 'bootstrap-3.4.1-dist/css/bootstrap.css' %}">  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/jquery-3.7.1.min.js' %}"></script>  
+    <script src="{% static 'bootstrap-3.4.1-dist/js/bootstrap.min.js' %}"></script>  
+    <style>  
+        .box {  
+            width: 350px;  
+            height: 360px;  
+            border-radius: 15px;  
+            box-shadow: 0 10px 15px #f46f9b;  
+            padding: 15px;  
+            margin: 200px auto;  
+        }  
+        h2 {  
+            text-align: center;  
+            color: #991212;  
+        }  
+    </style>  
+</head>  
+  
+<body>  
+<div class="container">  
+    <div class="box">  
+        <h2>密码修改</h2>  
+        <form action="{%url 'update_pwd'%}" method="POST">  
+            <div class="form-group">  
+                <label for="old_pwd">原密码</label>  
+                <input type="password" name="old_pwd" class="form-control" id="old_pwd"  
+                       placeholder="请输入原始密码">  
+            </div>  
+            <div class="form-group">  
+                <label for="new_pwd">新密码</label>  
+                <input type="password" name="new_pwd" class="form-control" id="new_pwd"  
+                       placeholder="请输入新密码">  
+            </div>  
+            <div class="form-group">  
+                <label for="confirm_new_pwd">确认新密码</label>  
+                <input type="password" name="confirm_new_pwd" class="form-control" id="confirm_new_pwd"  
+                       placeholder="请再次输入新密码">  
+            </div>  
+            <div class="text-center">  
+                <button type="submit" class="btn btn-default">确认修改</button>  
+                <a href="{%url 'index'%}" type="submit" class="btn btn-default">返回主页</a>  
+            </div>  
+            <span style="color: red">{{error}}</span>  
+        </form>  
+    </div>  
+</div>  
+</body>  
+</html>
+```
+![image71](assets/image71.png)
 
 
+views.py
+```python
+# 修改密码功能  
+def update_pwd(request):  
+    if request.method == "POST":  # 提交数据修改  
+        # 先获取前端传来的密码  
+        old_pwd = request.POST.get("old_pwd")  
+        new_pwd = request.POST.get("new_pwd")  
+        confirm_new_pwd = request.POST.get("confirm_new_pwd")  
+        # 获取用户标识:修改密码时用户认证已经完成 session,在后端这里要确认修改的是谁的密码  
+        # 不然玩意多个用户的密码一样的,就会都修改了  
+        username = request.session["username"]  
+        # 判定原密码是否正确  
+        user = User.objects.filter(username=username).first()#取到这个用户  
+        db_pwd=user.password#数据库中的密码(已加密)  
+        md5_pwd = hashlib.md5(old_pwd.encode()).hexdigest()#对输入的原密码进行加密比对  
+        if md5_pwd == db_pwd:#输入密码正确,可以修改  
+            #判定确认密码与新密码是否一致  
+            if new_pwd == confirm_new_pwd:  
+                #新密码加密  
+                md5_new_pwd = hashlib.md5(new_pwd.encode()).hexdigest()  
+                User.objects.filter(username=username).update(password=md5_new_pwd)  
+                return render(request, "user/login.html", {'success': "密码修改成功,请重新登录"})  
+            else:  
+                return render(request, "user/update_pwd.html", {'error': "请确认您输入的两次新密码是否一致"})  
+        else:#输入密码错误,返回修改页并提示  
+            return render(request,"user/update_pwd.html",{'error':"您输入的原始密码错误,请重新输入"})  
+    else:  # 获取基础页面  
+        return render(request, "user/update_pwd.html")
+```
 
 
-
-
-
+login.html
+```
+{% if success %}  
+<div class="alert alert-success alert-dismissible top-alert" role="alert">  
+    <button type="button" class="close" data-dismiss="alert" aria-label="Close">  
+        <span aria-hidden="true">&times;</span>  
+    </button>  
+    {{ success }}  
+</div>  
+{% endif %}  
+<div class="container">
+```
 # Cookie&Session
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
