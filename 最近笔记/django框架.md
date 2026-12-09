@@ -4389,7 +4389,7 @@ python manage.py migrate sessions
 
 5. 查看数据表
 ![image64](assets/image64.png)
-
+6. 浏览器状态
 session_key是浏览器自动帮我们生成的键,在浏览器检查里也叫sessionid
 data是我们浏览器缓存的数据,
 expire_date是sessions生效时间
@@ -4401,17 +4401,40 @@ expire_date是sessions生效时间
 比如当我们从主页点击用户管理时,可以右键检查查看一下,发现携带了sessionid
 ![image66](assets/image66.png)
 
+这就形成了一种会话保持
 
 
+7. 使用session展示数据
 
+我们的欢迎页在进入后再点击就不显示成员和身份了
+![image67](assets/image67.png)
 
+我们可以通过session来展示
 
+base.html
+```html
+<ul class="nav navbar-nav navbar-right">  
+    <li><a href="#">Link</a></li>  
+    <li class="dropdown">  
+        <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true"  
+           aria-expanded="false">{{request.session.username}}<span class="caret"></span></a>  
+        <ul class="dropdown-menu">  
+            <li><a href="#">个人资料</a></li>  
+            <li><a href="#">修改密码</a></li>  
+            <li role="separator" class="divider"></li>  
+            <li><a href="#">安全退出</a></li>  
+        </ul>  
+    </li>  
+</ul>
+```
 
-
-
-
-
-
+index.html
+```html
+<div style="margin-top: 150px">  
+    <h1 style="text-align: center;color: #5bc0de">欢迎{{request.session.username}}使用后台管理系统</h1>  
+    <h2 style="text-align: center;color: #0480a6">您的身份是{{request.session.role.role_name}}</h2>  
+</div>
+```
 
 # Cookie&Session
 
