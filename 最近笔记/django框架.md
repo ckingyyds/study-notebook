@@ -4228,7 +4228,7 @@ role_index.html
 ```
 
 
-## **登陆认证设计**
+## **6.登陆认证设计**
 
 ### **登录页设计**
 
@@ -4618,18 +4618,18 @@ login.html
 
 
 
+### **拓展:短信服务**
 
 
+后续开发像登录发送短信板块,阿里云腾信云等都有教程
+https://www.aliyun.com/activity/daily/cloudcommunication-daily
+
+https://help.aliyun.com/zh/sms/?spm=a2c4g.750002.0.i359
+代码什么的都有,买了服务之后就能用
 
 
-
-
-
-
-
-
-
-
+python语言
+https://next.api.aliyun.com/api-tools/sdk/Dysmsapi?spm=a2c4g.11186623.0.0.7e7545e7nyi0Nf&version=2017-05-25&language=python-tea&tab=primer-doc
 
 
 
