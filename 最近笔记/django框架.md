@@ -4636,7 +4636,17 @@ https://next.api.aliyun.com/api-tools/sdk/Dysmsapi?spm=a2c4g.11186623.0.0.7e7545
 
 ## 7.周测:员工管理设计
 
-### 1. 模块设计
+```python
+path("emp/list/", emp_list, name='emp_list'),  
+path("emp/add/", emp_add, name='emp_add'),  
+path("emp/edit/<int:id>/", emp_edit, name='emp_edit'),  
+path("emp/delete/<int:id>/", emp_delete, name='emp_delete'),
+
+```
+### **模块设计**
+
+![image72](assets/image72.png)
+#### models.py
 ```python
 ################# 员工模型  
 class Employee(models.Model):  
@@ -4664,6 +4674,12 @@ class EmployeeForm(ModelForm):
             'salary': NumberInput(attrs={'class': 'form-control', 'placeholder': "请输入员工薪资"}),  
             'dept': Select(attrs={'class': 'form-control', 'placeholder': "请输入用户部门"}),  
         }
+```
+
+**执行迁移**
+```
+python manage.py makemigrations web_app
+python manage.py migrate web_app
 ```
 #### 补充
 
@@ -4707,11 +4723,145 @@ print(0.1 + 0.2)
 
 
 
-2. 总主页添加
-3. 员工首页设计
-4. 员工新增设计
-5. 员工编辑设计
-6. 员工删除设计
+### **总主页添加**
+base.html
+```html
+<li><a href="{% url 'emp_list' %}">员工管理</a></li>
+```
+
+###  **员工首页设计**
+views.py
+```python
+def emp_list(request):  
+    emps = Employee.objects.all()  
+    return render(request, "employee/emp_index.html", {"emps": emps})
+```
+
+emp_index.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>员工管理</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">员工列表</div>  
+<div class="panel-body">  
+    <a type="button" href="{%url 'emp_add' %}" class="btn btn-info">新增</a>  
+    <table class="table table-hover table-striped">  
+        <tr>  
+            <th>员工编号</th>  
+            <th>员工姓名</th>  
+            <th>年龄</th>  
+            <th>薪资</th>  
+            <th>部门</th>  
+            <th>操作</th>  
+        </tr>  
+        {% if emps %}  
+        {% for emp in emps %}  
+        <tr>  
+            <td>{{emp.emp_no}}</td>  
+            <td>{{emp.emp_name}}</td>  
+            <td>{{emp.age}}</td>  
+            <td>{{emp.salary}}</td>  
+            <td>{{emp.dept.name}}</td>  
+            <td>  
+                <a type="button" href="{%url 'emp_edit' emp.id%}" class="btn btn-info">编辑</a>  
+                <a type="button" href="{%url 'emp_delete' emp.id%}" class="btn btn-danger">删除</a>  
+  
+            </td>  
+        </tr>  
+        {% endfor %}  
+        {% else %}  
+        <tr style="color: red ;text-align: center ; font-size:25px">  
+            <td colspan="7">没有员工数据请添加</td>  
+        </tr>  
+        {% endif %}  
+    </table>  
+</div>  
+{% endblock %}
+```
+
+### **员工新增设计**
+views.py
+```python
+def emp_add(request):  
+    if request.method == "POST":  
+        emp_form = EmployeeForm(request.POST)  
+        if emp_form.is_valid():  
+            emp_form.save()  
+            return redirect(reverse("emp_list"))  
+    else:  
+        emp_form = EmployeeForm()  
+    return render(request, "employee/emp_add.html", {"emp_form": emp_form})
+```
+
+emp_add.html
+```html
+{% extends  'base.html' %}  
+{% block title %}<title>新增用户</title>{% endblock %}  
+{% block content %}  
+<div class="panel-heading">新增用户</div>  
+<div class="panel-body">  
+    <form action="{%url 'user_add' %}" method="POST">  
+        {% for f in user_form %}  
+        <div class="form-group">  
+            <label for="{{f.id_for_label}}">{{f.label}}</label>  
+            {{f}}  
+            {% for e in f.errors %}  
+            <span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+        <button type="submit" class="btn btn-default">提交</button>  
+        <a href="{% url "user_list" %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
+```
+
+### **员工编辑设计**
+views.py
+```python
+def emp_edit(request,id):  
+    emp = Employee.objects.filter(id=id).first()  
+    if request.method == "POST":  
+        emp_form = EmployeeForm(request.POST, instance=emp)  
+        if emp_form.is_valid():  
+            emp_form.save()  
+            return redirect(reverse("emp_list"))  
+        else:  
+            return render(request, "employee/emp_edit.html", {"emp_form": emp_form})  
+    else:  
+        emp_form = EmployeeForm(instance=emp)  
+        return render(request, "employee/emp_edit.html", {"emp_form": emp_form})
+```
+
+emp_edit.html
+```html
+<div class="panel-body">  
+    <form action="{% url 'emp_edit' emp_form.instance.id%}" method="POST">  
+        {% for f in emp_form %}  
+        <div class="form-group">  
+            <label for="{{f.id_for_label}}">{{f.label}}</label>  
+            {{f}}  
+            {% for e in f.errors %}  
+            <span style="color: red; font-size: 12px;">{{ e }}</span>  
+            {% endfor %}  
+        </div>  
+        {%endfor%}  
+        <button type="submit" class="btn btn-default">保存</button>  
+        <a href="{% url 'emp_list' %}" type="button" class="btn btn-info">退出</a>  
+    </form>  
+</div>  
+{% endblock %}
+```
+
+### **员工删除设计**
+views.py
+```python
+def emp_delete(request,id):  
+    # 根据ID来删除数据  
+    Employee.objects.filter(id=id).delete()  
+    return redirect(reverse("emp_list"))
+```
 
 
 
