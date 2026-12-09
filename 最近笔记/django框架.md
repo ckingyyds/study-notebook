@@ -4394,7 +4394,7 @@ python manage.py migrate sessions
 6. 浏览器状态
 session_key是浏览器自动帮我们生成的键,在浏览器检查里也叫sessionid
 data是我们浏览器缓存的数据,
-expire_date是sessions生效时间
+expire_date是sessionid生效时间,为半个月
 
 ![image65](assets/image65.png)
 
@@ -4467,7 +4467,8 @@ base.html
 
 这样虽然实现了基本的退出,但是并不安全,因为实质上还是访问这个页面,还是会携带sessionid,别人是可以拿到这个Cookies的
 
-
+我们应该在退出的时候在数据库里删除这条用户记录(sessionid)
+这样就算别人在浏览器里拿到了这个Cookies,也在数据库中匹配不到,成为了非法用户
 
 
 
