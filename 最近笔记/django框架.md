@@ -4952,7 +4952,21 @@ MIDDLEWARE = [
 
 
 
+`is_auth` 是 **`is_authenticated`（是否已认证/已登录）** 的缩写，它不是 Django 内置的关键字，而是你们**自己约定好存放在 `session` 里的一个“登录通行证”键名**（名字叫 `is_login`、`user_id` 都可以，只要前后统一就行）。
 
+它在整个登录流程中配合三个地方一起工作：
+
+- **登录成功时（发通行证）**：在你的 `user_login` 视图里，校验账号密码通过后，往 session 里写入这个标识：
+    
+    Python
+    
+    ```python
+    request.session["is_auth"] = True
+    ```
+    
+- **访问其他页面时（查通行证）**：也就是你贴的这段中间件代码。`request.session.get("is_auth")` 去取这个值——没登录过（或已退出）会拿到 `None`，于是被 `if not is_auth:` 拦下来跳回登录页；登录过拿到 `True` 就直接放行。
+    
+- **退出登录时（收回通行证）**：在 `user_logout` 视图里清除 session（比如 `request.session.flush()`），下次再访问受限页面就拿不到 `is_auth` 了。
 
 
 
