@@ -4471,6 +4471,20 @@ base.html
 这样就算别人在浏览器里拿到了这个Cookies,也在数据库中匹配不到,成为了非法用户
 
 
+views.py
+```python
+def user_logout(request):  
+    #清除请求对应的会话中保存的数据:flush()方法  
+    request.session.flush()  
+    #跳转登录页  
+    return redirect(reverse("user_login"))
+```
+这次登陆后点击安全退出查看数据库,发现sessionid已经被删了
+![image70](assets/image70.png)
+
+
+### **修改密码设计**
+
 
 
 
