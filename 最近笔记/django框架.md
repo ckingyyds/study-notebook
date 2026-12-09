@@ -4946,8 +4946,31 @@ MIDDLEWARE = [
 ### **编写中间件**
 
 继续写login_middleware.py
-```
-
+```python
+class LoginMiddleware(MiddlewareMixin):  
+    # 两个重要方法  
+    #请求到达视图函数之前执行  自动执行  
+    def process_request(self, request):  
+        print("-------------process_request我在这里我在这里--------------")  
+        #获取用户的请求资源地址(user_login可以直接放行)  
+        now_path=request.path  #现在访问的路径  
+        login_path = reverse("user_login") #登录页路径  
+        if now_path==login_path:#判定为非受限资源 允许通行  
+            return None  
+        #拿is_auth这个标识,但是user_login里面一定要拿这个标识,否则会一直被拦截,或者你用之前拿的is_login  
+        is_auth = request.session.get("is_auth")  
+        print("当前路径:", now_path, "is_auth:", is_auth, "session全部内容:", dict(request.session))  
+        #用户未认证,跳转到登录页  
+        if not is_auth:  
+            return redirect(login_path)  
+        else: #放行  
+            return None  
+  
+    #请求到达视图函数返回结果后执行  自动执行  
+    def process_response(self, request, response):  
+        print("-------------我在这里我在这里process_response--------------")  
+        #不需要处理,直接将视图函数处理的结果返回前端  
+        return response
 ```
 
 
