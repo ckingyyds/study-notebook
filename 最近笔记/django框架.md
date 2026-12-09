@@ -4945,6 +4945,16 @@ MIDDLEWARE = [
 
 ### **编写中间件**
 
+注意去user_login取is_auth
+views.py
+```python
+def user_login(request):
+	......
+	#中间件,回来拿的  
+	request.session["is_auth"] = "true"
+	......
+```
+
 继续写login_middleware.py
 ```python
 class LoginMiddleware(MiddlewareMixin):  
@@ -4993,8 +5003,9 @@ class LoginMiddleware(MiddlewareMixin):
 
 
 
-
-
+**结果:**
+**现在去访问登录页,登陆成功后才可放行访问页面,安全退出后不能通过网址访问其他页面了,强制放回登录页**
+**不登陆就进不来,实现了权限管理**
 
 
 
