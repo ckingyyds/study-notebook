@@ -4349,7 +4349,9 @@ def user_login(request):
             # 保存用户名  
             request.session["username"] = username  
             # 保存认证状态,存一个标识为is_login,叫什么存什么都无所谓 
-            request.session["is_login"] = "true"  
+            request.session["is_login"] = "true"
+            #保存角色是为了能在欢迎页展示用户角色(我自己加的),配置后面的index.html
+            request.session["role"] = is_exists.role.role_name 
         user=User.objects.filter(username=username).first()  
             return render(request, "home/index.html", {"user": user})  
         else:  # 账密错误  
@@ -4432,9 +4434,37 @@ index.html
 ```html
 <div style="margin-top: 150px">  
     <h1 style="text-align: center;color: #5bc0de">欢迎{{request.session.username}}使用后台管理系统</h1>  
-    <h2 style="text-align: center;color: #0480a6">您的身份是{{request.session.role.role_name}}</h2>  
+    <h2 style="text-align: center;color: #0480a6">您的身份是{{ request.session.role }}
+</h2>  
 </div>
 ```
+
+换个用户登陆试试,发现全局都正常了
+![image68](assets/image68.png)
+
+但是目前还是无法实现用户非法请求的拦截,等我们后面学习了中间件再来做这个
+
+
+
+### 安全退出设计
+右上角用户安全退出我们应该回到登录页
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # Cookie&Session
 
