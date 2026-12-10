@@ -5049,6 +5049,32 @@ MIDDLEWARE = [
 -------------我在这里我在这里LoginMiddleware--------------
 ```
 
+调整注册顺序
+```python
+MIDDLEWARE = [  
+    "django.middleware.security.SecurityMiddleware",  
+    "django.contrib.sessions.middleware.SessionMiddleware",  
+    "django.middleware.common.CommonMiddleware",  
+    # "django.middleware.csrf.CsrfViewMiddleware",  
+    "django.contrib.auth.middleware.AuthenticationMiddleware",  
+    "django.contrib.messages.middleware.MessageMiddleware",  
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",  
+    #注册自定义中间件  
+    "web_app.login_middleware.Middleware2617",  
+    "web_app.login_middleware.LoginMiddleware",  
+]
+```
+结果打印
+```
+-------------Middleware2617我在这里我在这里--------------
+-------------LoginMiddleware我在这里我在这里--------------
+-------------我在这里我在这里LoginMiddleware--------------
+-------------我在这里我在这里Middleware2617--------------
+```
+
+**说明多个中间件执行顺序与注册顺序一致**
+
+
 
 
 ## 9.不同角色页面设计
@@ -5088,6 +5114,7 @@ base.html
 
 
 
+**小项目完结!!!**
 
 
 
@@ -5109,10 +5136,7 @@ base.html
 
 
 
-
-
-
-# Cookie&Session
+# Cookie&Session?
 
 以上实现了项目的登录认证和数据的动态操作，但项目中存在一个问题，用户可以绕开认证操作直接访问主页面，因此之前写的认证操作就形同虚设，能否在用户访问后台接口时，识别用户是否是合法用户呢，不是合法用户则直接跳转页面到登录页，从而解决认证不生效的问题。
 
@@ -5276,7 +5300,7 @@ def index(request):
 
 
 
-# Django 中间件
+# Django 中间件?
 
 Django 中间件是修改 Django request 或者 response 对象的钩子，可以理解为是介于 HttpRequest 与 HttpResponse 处理之间的一道处理过程。
 
@@ -5388,7 +5412,7 @@ class MD1(MiddlewareMixin):
         return response
 ```
 
-# ModelForm组件
+# ModelForm组件?
 
 去看单体应用项目的角色管理设计
 
@@ -5444,7 +5468,7 @@ class PrettyNumberForm(ModelForm):
             field.widget.attrs = {'class': 'form-control', 'placeholder': field.label}
 ```
 
-# 实战技巧
+# 实战技巧?
 
 ## 多app创建
 
@@ -5626,3 +5650,14 @@ hire_date = datetime.strftime(hire_date, '%Y-%m-%dT%H:%M')
 **效果:**
 
 ![image29](assets/image29.png)
+
+
+
+
+
+
+
+
+
+
+
