@@ -228,7 +228,8 @@
               "title": "添加笔记属性"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -246,7 +247,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "7f91f59c992c07ef",
   "lastOpenFiles": [
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
