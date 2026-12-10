@@ -4452,6 +4452,36 @@ index.html
 但是目前还是无法实现用户非法请求的拦截,等我们后面学习了中间件再来做这个[[#8.受限资源(页面)保护]]
 
 
+ Cookie (`sessionid`) 与数据库 (`django_session`) 的 4 组对比实验（`01:50` – `10:25`）
+
+老师结合 **浏览器 `Application -> Cookies -> sessionid`** 和 **MySQL 数据库 `django_session` 表**（含 `session_key`、`session_data`、`expire_date` 字段，默认有效期 2 周），演示了前后端会话校验的本质：
+
+> **核心机制**：前端 Cookie 里只保存一把“钥匙”即 `sessionid`；真正的登录状态数据（`username`、`is_login`）加密保存在后端数据库的 `django_session` 表中。每次请求经过中间件时，Django 会拿前端携带的 `sessionid` 去后端 `django_session` 表中查找匹配的会话数据。
+
+|实验场景|前端 Cookie (`sessionid`)|后端 `django_session` 表|访问受保护页面的结果|原理解析|
+|---|---|---|---|---|
+|**实验 1：登录后不点退出，直接关闭并重开浏览器**（`01:50`–`03:16`）|**仍在**（带有过期时间，非关闭即销毁）|**仍在**|**直接进入后台**（如 `/app/dept/list/`）|未执行退出，前后端凭证均有效，中间件校验通过|
+|**实验 2：点击“安全退出”后重开浏览器**（`03:17`–`03:50`）|**已清除**|**已删除**|**被拦截回登录页**|前后端会话均已销毁，需重新登录|
+|**实验 3：前端保留 Cookie，在 Navicat 手动删掉数据库 `django_session` 记录**（`03:51`–`06:40`）|**仍在**（请求照常携带）|**已手动删除**|**立刻被拦截回登录页**|前端虽有 `sessionid`，但后端查无此会话数据，`request.session.get('is_login')` 为 `None`，判定为非法/未登录请求|
+|**实验 4：注释掉退出视图的 `request.session.flush()` 后点退出**（`06:41`–`09:14`）|未被清除（或手动删后重新伪造填入）|**仍在**（直到两周过期前一直有效）|**仍能免密进入后台 / 可被伪造 Cookie 绕过登录**|后端会话未销毁，只要持有该 `sessionid`，任何人手动往浏览器填回该 Cookie 都能直接冒充登录！|
+
+ 安全退出的正确实现（`views.py`）
+
+# 退出登录  
+```python
+def user_logout(request):  
+    # 关键：清除请求者会话中保存的数据（删除数据库 django_session 记录 + 清除浏览器 sessionid Cookie）  
+    request.session.flush()  
+    # 跳转登录页  
+    return redirect(reverse('user_login'))
+```
+
+- **重点结论**：写退出登录业务时**必须调用 `request.session.flush()`**。恢复该行代码后（`09:15` – `10:25` 演示），即便有人事先复制并记住了旧的 `sessionid`，退出后手动在浏览器 Cookies 里伪造添加 `sessionid`，也会因为后端 `django_session` 表中对应记录已被删除而被中间件成功拦截。
+
+
+
+
+
 
 ### **安全退出设计**
 右上角用户安全退出我们应该回到登录页
