@@ -5684,8 +5684,6 @@ hire_date = datetime.strftime(hire_date, '%Y-%m-%dT%H:%M')
 
 
 
-
-
 ## Vue2Element使用介绍
 
 ElementUI是Vue2项目的样式组件库
