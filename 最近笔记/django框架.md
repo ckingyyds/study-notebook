@@ -5011,7 +5011,43 @@ class LoginMiddleware(MiddlewareMixin):
 
 
 ### **多个中间件执行顺序**
+login_middleware.py
+在之前的中间件后面再写一个
+```python
+class Middleware2617(MiddlewareMixin):  
+    def process_request(self, request):  
+        print("-------------Middleware2617我在这里我在这里--------------")  
+        return None  
+  
+    def process_response(self, request, response):  
+        print("-------------我在这里我在这里Middleware2617--------------")  
+        #不需要处理,直接将视图函数处理的结果返回前端  
+        return response
+```
 
+seetings.py注册一下
+```python
+MIDDLEWARE = [  
+    "django.middleware.security.SecurityMiddleware",  
+    "django.contrib.sessions.middleware.SessionMiddleware",  
+    "django.middleware.common.CommonMiddleware",  
+    # "django.middleware.csrf.CsrfViewMiddleware",  
+    "django.contrib.auth.middleware.AuthenticationMiddleware",  
+    "django.contrib.messages.middleware.MessageMiddleware",  
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",  
+    #注册自定义中间件  
+    "web_app.login_middleware.LoginMiddleware",  
+    "web_app.login_middleware.Middleware2617"  
+]
+```
+
+结果打印
+```text
+-------------LoginMiddleware我在这里我在这里--------------
+-------------Middleware2617我在这里我在这里--------------
+-------------我在这里我在这里Middleware2617--------------
+-------------我在这里我在这里LoginMiddleware--------------
+```
 
 
 
