@@ -5692,8 +5692,8 @@ ElementUI是Vue2项目的样式组件库
 ElementUI plus是Vue3项目的样式组件库
 和之前的Bootstrap是类似的,只不过Bootstrap是纯原生的样式
 
-
-
+官方文档
+https://element.eleme.cn/#/zh-CN/component/installation
 
 
 
