@@ -5728,6 +5728,8 @@ https://element.eleme.cn/#/zh-CN/component/installation
 1. 脚手架创建基本Vue2项目
 这里简单讲一下过程就行,之前写过专门的步骤
 [[VUE23项目创建]]
+先创建一个文件夹放项目,然后终端开始输入
+
 
 2. 2
 3. 3

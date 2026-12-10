@@ -228,8 +228,7 @@
               "title": "添加笔记属性"
             }
           }
-        ],
-        "currentTab": 4
+        ]
       }
     ],
     "direction": "horizontal",
@@ -247,7 +246,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "8c7dc7b7d79ff610",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
     "笔记大全(备份)/前端/VUE23项目创建.md",
     "最近笔记/django框架.md",
