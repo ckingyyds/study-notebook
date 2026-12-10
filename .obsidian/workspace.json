@@ -40,9 +40,41 @@
               "icon": "lucide-file",
               "title": "django框架"
             }
+          },
+          {
+            "id": "379d20c8d1da41c5",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/Vue2课件.md",
+                "mode": "source",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "Vue2课件"
+            }
+          },
+          {
+            "id": "f2f63d64621b397a",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/Vue2课件.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "icon": "lucide-file",
+              "title": "Vue2课件"
+            }
           }
         ],
-        "currentTab": 1
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -104,8 +136,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -121,7 +152,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/Vue2课件.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -172,7 +203,7 @@
             "state": {
               "type": "backlink",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/Vue2课件.md",
                 "collapseAll": false,
                 "extraContext": false,
                 "sortOrder": "alphabetical",
@@ -191,7 +222,7 @@
             "state": {
               "type": "outgoing-link",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/Vue2课件.md",
                 "linksCollapsed": false,
                 "unlinkedCollapsed": true
               },
@@ -246,11 +277,19 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "8b60fb8f581da0ec",
   "lastOpenFiles": [
-    "最近笔记/assets/image76.png",
+    "笔记大全(备份)/前端/Vue2课件.md",
+    "笔记大全(备份)/前端/Vue3课件.md",
+    "笔记大全(备份)/前端/JavaScript教程.md",
+    "笔记大全(备份)/其他技术/assets/git4区模型.png",
+    "笔记大全(备份)/前端/html+css.md",
     "笔记大全(备份)/前端/VUE23项目创建.md",
+    "最近笔记/录屏笔记/20261130 django补充笔记.md",
+    "2026-12-03.md",
+    "最近笔记/Vue2课件.md",
     "最近笔记/django框架.md",
+    "最近笔记/assets/image76.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
     "最近笔记/assets/image75.png",
@@ -261,18 +300,10 @@
     "最近笔记/assets/微信图片_20261209190610_447_328.png",
     "最近笔记/assets/image72.png",
     "最近笔记/assets/image69.png",
-    "最近笔记/assets/image71.png",
-    "最近笔记/assets/image70.png",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
-    "笔记大全(备份)/前端/JavaScript教程.md",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
-    "2026-12-03.md",
     "最近笔记/录屏笔记/20261201 django补充笔记.md",
-    "笔记大全(备份)/前端/Vue3课件.md",
-    "最近笔记/录屏笔记/20261130 django补充笔记.md",
     "最近笔记/录屏笔记",
-    "最近笔记/Vue2课件.md",
-    "笔记大全(备份)/前端/html+css.md",
     "2026-12-01.md",
     "笔记大全(备份)/Python/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/Python/Python基础笔记.md",
@@ -291,7 +322,6 @@
     "笔记大全(备份)/Linux/白马Linux课程笔记.md",
     "笔记大全(备份)/其他技术/assets",
     "笔记大全(备份)/Linux/虚拟机环境清单.md",
-    "笔记大全(备份)/Linux/Tomcat部署网页-虚拟机.md",
     "笔记大全(备份)/Linux/Docker入门与项目部署.md~RF234e76a.TMP",
     "最近笔记/assets/FastAPI-01",
     "未命名.canvas"

@@ -5740,7 +5740,18 @@ npm run serve
 ```
 
 或者选择手动创建
+```bash
+vue create vue_django_demo1 -m npm
+```
+后面这么选
+可以选择自带路由环境
+![image76](assets/image76.png)
 
+运行新项目,就可以出现Vue2首页了
+```bash
+cd vue_django_demo1
+npm run serve
+```
 
 2. 2
 3. 3
