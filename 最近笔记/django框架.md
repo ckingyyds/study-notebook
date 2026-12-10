@@ -5724,6 +5724,14 @@ ElementUI plus是Vue3项目的样式组件库
 https://element.eleme.cn/#/zh-CN/component/installation
 
 
+### **使用步骤**
+1. 脚手架创建基本Vue2项目
+这里简单讲一下过程就行,之前写过专门的步骤
+[[VUE23项目创建]]
+
+2. 2
+3. 3
+4. 4
 
 
 

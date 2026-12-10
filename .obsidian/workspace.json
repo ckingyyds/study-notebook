@@ -228,7 +228,8 @@
               "title": "添加笔记属性"
             }
           }
-        ]
+        ],
+        "currentTab": 4
       }
     ],
     "direction": "horizontal",
@@ -246,11 +247,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "40fb8ea26f911339",
+  "active": "8c7dc7b7d79ff610",
   "lastOpenFiles": [
+    "笔记大全(备份)/前端/VUE23项目创建.md",
+    "最近笔记/django框架.md",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
-    "最近笔记/django框架.md",
     "最近笔记/assets/image75.png",
     "最近笔记/assets/image74.png",
     "最近笔记/assets/image73.png",
@@ -277,7 +279,6 @@
     "笔记大全(备份)/Python/Python高级笔记.md",
     "笔记大全(备份)/Python/py数分_代码块_已清理零宽字符.md",
     "笔记大全(备份)/Python/django框架.md",
-    "笔记大全(备份)/前端/VUE23项目创建.md",
     "最近笔记/20261201 django补充笔记.md~RF39f839a.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f6f37.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f4d09.TMP",
