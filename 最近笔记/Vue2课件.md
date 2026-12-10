@@ -1,10 +1,111 @@
  **Vue2 课件**
+## Vue 2 (Vue CLI) 项目目录结构笔记（含高频修改标注）
 
-1. **模板只能有一个根节点**。`<template>` 最外层必须一个 `<div>` 包住全部内容，多根直接编译报错。
+> **标注说明：**
+> * 🔥 **天天改**：核心业务开发主战场，每天都要写
+> * 🔧 **偶尔改**：新增页面、装新插件、配跨域/拦截器时才动
+> * 👀 **常看少改**：经常打开查信息，一般通过命令自动更新
+> * ⛔ **基本不动**：自动生成或默认配置，不要手动乱改
+
+---
+
+### 1. 完整目录树
+
+```text
+my-vue-project/
+├── node_modules/          # ⛔ 第三方依赖包（类似 Python 虚拟环境，绝不手改、不提交 Git）
+├── public/                # ⛔ 静态公共资源（不经过 Webpack 打包）
+│   ├── favicon.ico        # ⛔ 浏览器标签页图标（换项目图标时替换）
+│   └── index.html         # ⛔ 唯一 HTML 入口模板（最多偶尔改一下网页 <title> 标题）
+├── src/                   # 【核心源码目录】日常开发都在这里
+│   ├── api/               # 🔥 （手动新建）管理后端接口函数，每加一个 Django 接口就来写
+│   ├── assets/            # 🔧 静态资源（图片、全局 CSS 等，需加图或调样式时动）
+│   ├── components/        # 🔥 可复用的公共小组件（弹窗、导航栏、卡片，高频读写）
+│   ├── router/            # 🔧 路由配置目录
+│   │   └── index.js       # 🔧 URL 与页面映射表（每新建一个页面、写登录拦截时来改）
+│   ├── store/             # 🔧 Vuex 全局状态管理（存全局共享数据，如当前登录用户信息）
+│   │   └── index.js
+│   ├── utils/             # 🔧 （手动新建）工具类目录
+│   │   └── request.js     # 🔧 封装好的 Axios（初期配好 Token 和报错拦截，排错时常看）
+│   ├── views/             # 🔥 页面级组件（登录页、列表页、详情页，最常写的地方）
+│   ├── App.vue            # 🔧 根组件（写好全局容器和 <router-view /> 后很少改）
+│   └── main.js            # 🔧 JS 总入口（新装 Element UI 等全局插件时来注册）
+├── .gitignore             # ⛔ Git 忽略规则（默认忽略 node_modules、dist 等）
+├── babel.config.js        # ⛔ Babel 转码配置（自动生成，不用碰）
+├── package.json           # 👀 项目清单（常看装了啥包、版本号、npm 启动命令，少手改）
+├── package-lock.json      # ⛔ 依赖精确版本锁（npm 自动维护，不要手改）
+└── vue.config.js          # 🔧 脚手架配置（改端口、配代理解决 Django 跨域时来改）
+```
+
+---
+
+## 2. 开发频率与 Django 对应速查表
+
+| 频率级别 | 文件 / 目录 | 具体什么时候会用到 | 对应 Django 概念 |
+| :--- | :--- | :--- | :--- |
+| 🔥 **天天改** | `src/views/` | 写具体业务页面（员工列表、部门管理、登录页等） | `templates/` 完整页面 |
+| 🔥 **天天改** | `src/components/` | 拆分复用的局部模块（新增/编辑弹窗、搜索栏、分页） | `{% include %}` 局部模板 |
+| 🔥 **天天改** | `src/api/` | 对接后端增删改查接口，按业务分文件封装请求 | 后端 `views.py` 对外的接口清单 |
+| 🔧 **偶尔改** | `src/router/index.js` | 每新增一个页面配路径；写路由守卫拦未登录访问 | `urls.py` + 登录拦截中间件 |
+| 🔧 **偶尔改** | `src/utils/request.js` | 项目初期配 `baseURL`、统一塞 Token、统一拦截 401 报错 | 公共工具模块 / 请求中间件 |
+| 🔧 **偶尔改** | `vue.config.js` | 改前端启动端口、配置 `proxy` 代理解决 Django 跨域 | `settings.py` 环境配置 |
+| 🔧 **偶尔改** | `src/main.js` | 安装了 Element UI、ECharts 等插件需要全局引入注册时 | `manage.py` + `INSTALLED_APPS` |
+| 🔧 **偶尔改** | `src/App.vue` | 初期定好最外层布局或全局 CSS 重置样式后基本不动 | `base.html` 根模板 |
+| 🔧 **偶尔改** | `src/assets/` | 往项目里放新图片、图标或调整公共样式表时 | `static/` 目录 |
+| 👀 **常看少改** | `package.json` | 忘掉启动命令、排查依赖冲突、查看插件版本时打开看 | `requirements.txt` |
+| ⛔ **基本不动** | `node_modules/` | 依赖源码全在这里，出问题只删掉重装，绝不手动改文件 | Conda / venv `site-packages` |
+| ⛔ **基本不动** | `public/index.html` | 除了改网页标签栏名字（`<title>`）或引入外部 CDN，不动 | 最外层 HTML 外壳 |
+
+---
+
+## 3. 新增一个完整业务页面的标准改动顺序
+
+以后要在项目里加一个新功能页面（例如“员工管理”），按顺序只动这 **3 个地方** 就够了：
+
+1. **写接口（`src/api/employee.js`）**：写好请求 Django 增删改查的 Axios 函数。
+2. **写页面（`src/views/EmployeeList.vue`）**：写表格、弹窗，引入上面的接口函数拉数据、提交表单。
+3. **配路由（`src/router/index.js`）**：把 `/employee` 路径映射到 `EmployeeList.vue`，让浏览器能访问到。
+
+---
+
+## 4. 项目运行加载流程
+
+1. 运行 `npm run serve` 启动本地服务。
+2. 浏览器加载 `public/index.html`，拿到空挂载点 `<div id="app"></div>`。
+3. 自动执行 `src/main.js`，创建 Vue 实例并加载 Router、Element UI 等插件。
+4. 把根组件 `src/App.vue` 渲染并挂载到 `#app` 中。
+5. Vue Router 根据浏览器地址栏 URL，查 `src/router/index.js` 找到对应规则。
+6. 把匹配到的 `src/views/*.vue` 页面渲染到 `App.vue` 里的 `<router-view />` 坑位中。
+
+---
+
+## 5. 常用开发命令
+
+* **安装依赖**（刚拉代码或删掉 `node_modules` 重装时执行）：
+  ```bash
+  npm install
+  ```
+* **启动开发服务器**（必须在包含 `package.json` 的目录下执行）：
+  ```bash
+  npm run serve
+  ```
+* **安装新插件**（会自动更新 `package.json` 和 `node_modules`）：
+  ```bash
+  npm install axios
+  npm install element-ui
+  ```
+* **打包上线**（生成可部署到 Nginx/Django 的 `dist/` 静态文件夹）：
+  ```bash
+  npm run build
+  ```
+
+
 
 ---
 
 ## 第一阶段｜模板渲染与基础指令
+
+**模板只能有一个根节点**。`<template>` 最外层必须一个 `<div>` 包住全部内容，多根直接编译报错。
 
 > 阶段目标：让学生亲眼看到"数据变了，页面自己变"。这三节不碰样式、不碰事件复杂度，只建立响应式的直觉。
 
