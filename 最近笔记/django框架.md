@@ -5729,6 +5729,17 @@ https://element.eleme.cn/#/zh-CN/component/installation
 这里简单讲一下过程就行,之前写过专门的步骤
 [[VUE23项目创建]]
 先创建一个文件夹放项目,然后终端开始输入
+```bash
+nvm list  #确认是适合Vue2的node版本
+
+vue create vue_django_demo1 -m npm
+
+cd .\vue_django_demo1\
+
+npm run serve
+```
+
+或者选择手动创建
 
 
 2. 2
