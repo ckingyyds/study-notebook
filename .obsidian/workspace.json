@@ -30,13 +30,13 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "笔记大全(备份)/其他技术/git简单使用.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": false
               },
               "icon": "lucide-file",
-              "title": "django框架"
+              "title": "git简单使用"
             }
           }
         ],
@@ -119,7 +119,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "笔记大全(备份)/其他技术/git简单使用.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -246,6 +246,7 @@
   },
   "active": "948c97f7d425cb70",
   "lastOpenFiles": [
+    "最近笔记/django框架.md",
     "最近笔记/assets/image75.png",
     "最近笔记/assets/image74.png",
     "最近笔记/assets/image73.png",
@@ -256,9 +257,7 @@
     "最近笔记/assets/image69.png",
     "最近笔记/assets/image71.png",
     "最近笔记/assets/image70.png",
-    "最近笔记/assets/image68.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
     "笔记大全(备份)/前端/JavaScript教程.md",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
