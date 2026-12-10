@@ -5019,10 +5019,36 @@ class LoginMiddleware(MiddlewareMixin):
 设置不同角色显示页面不同
 
 
+views.py
+```python
+if is_exists:  # 该用户存在,账号密码正确,跳转主页面  
+    # 这条路是该用户存在,保存用户信息到session里去  
+    # 保存用户名  
+    request.session["username"] = username  
+    # 保存认证状态,存一个标识为is_login,叫什么存什么都无所谓  
+    request.session["is_login"] = "true"  
+    #中间件,回来拿的  
+    request.session["is_auth"] = "true"  
+    # 不同角色页面设计,回来拿的  role_sign=User.objects.filter(username=username).first().role.role_sign  
+    request.session["role_sign"] = role_sign  
+    
+    request.session["role"] = is_exists.role.role_name  
+    user = User.objects.filter(username=username).first()  
+    return render(request, "home/index.html", {"user": user})
+```
 
-
-
-
+base.html
+```html
+<ul class="nav navbar-nav">  
+    <li><a href="{% url 'index' %}">主页</a></li>  
+    {%if request.session.role_sign  == "super"%}  
+    <li><a href="{% url 'user_list' %}">用户管理</a></li>  
+    <li><a href="{% url 'role_list' %}">角色管理</a></li>  
+    <li><a href="{% url 'dept_list' %}">部门管理</a></li>  
+    {%endif%}  
+    <li><a href="{% url 'emp_list' %}">员工管理</a></li>  
+</ul>
+```
 
 
 
