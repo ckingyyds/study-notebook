@@ -5689,6 +5689,7 @@ hire_date = datetime.strftime(hire_date, '%Y-%m-%dT%H:%M')
 ## Vue2Element使用介绍
 
 ElementUI是Vue2项目的样式组件库
+ElementUI plus是Vue3项目的样式组件库
 和之前的Bootstrap是类似的,只不过Bootstrap是纯原生的样式
 
 
