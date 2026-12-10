@@ -5117,7 +5117,7 @@ base.html
 **小项目完结!!!**
 
 
-
+单体应用缺点:无法实现多段适配
 
 
 
@@ -5650,6 +5650,44 @@ hire_date = datetime.strftime(hire_date, '%Y-%m-%dT%H:%M')
 **效果:**
 
 ![image29](assets/image29.png)
+
+
+
+
+
+
+
+
+
+
+
+# 前后端分离项目
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
