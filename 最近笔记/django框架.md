@@ -5932,6 +5932,7 @@ import iconVIew from "@/views/iconVIew.vue";
  加上plain就是朴素模式
  加上round就是圆角按钮
  加上circle时圆按钮(常和icon一块用)
+ 还有很多属性,在官方文档里看就行
 可以复用
 ButtonView.vue
 ```
@@ -5949,7 +5950,7 @@ ButtonView.vue
     <el-row>  
       <el-button plain>朴素按钮</el-button>  
       <el-button type="primary" plain>主要按钮</el-button>  
-      <el-button type="success" round>成功按钮</el-button>  
+      <el-button type="success" round :loading="true">成功按钮</el-button>  
       <el-button type="info" plain>信息按钮</el-button>  
       <el-button type="warning" plain>警告按钮</el-button>  
       <el-button type="primary" icon="el-icon-edit" circle plain></el-button>  
