@@ -5765,8 +5765,8 @@ Vue.use(VueRouter)
 //基础路由配置,这里也就是django的urls.py,path和name就是路径,component就是对应的视图函数
 const routes = [  
   {  
-    path: '/',  
-    name: 'home',  
+    path: '/',  //（路由路径）：决定浏览器地址栏里显示的 URL
+    name: 'home',  //路由别名）：给这条路由起的内部代号
     component: HomeView  
   },  
   {  
@@ -5837,7 +5837,33 @@ const routes = [
 初始结构页面就搭建好了
 
 4. 引入elementUI
-看文档脚手架环境怎么导入,
+看文档, 脚手架环境怎么引入,引入时记得看原有的代码和引入代码有没有共同部分,引入没有的部分就行
+先下载:
+npm安装
+推荐使用 npm 的方式安装，它能更好地和 [webpack](https://webpack.js.org/) 打包工具配合使用。
+```bash
+npm i element-ui -S
+```
+
+引入
+main.js
+```js
+import Vue from 'vue'  
+import App from './App.vue'  
+import router from './router'  
+import ElementUI from 'element-ui';  
+import 'element-ui/lib/theme-chalk/index.css';  
+  
+Vue.use(ElementUI);  
+  
+Vue.config.productionTip = false  
+  
+new Vue({  
+  router,  
+  render: h => h(App)  
+}).$mount('#app')
+```
+然后就可以使用组件了
 
 5. 
 6. 
