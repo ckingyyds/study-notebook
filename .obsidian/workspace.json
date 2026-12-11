@@ -59,7 +59,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -138,7 +138,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/Vue2课件.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -263,11 +263,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "90d39492d96d5e33",
   "lastOpenFiles": [
+    "最近笔记/django框架.md",
     "最近笔记/Vue2课件.md",
     "笔记大全(备份)/前端/Vue2课件.md",
-    "最近笔记/django框架.md",
     "笔记大全(备份)/前端/Vue3课件.md",
     "笔记大全(备份)/前端/JavaScript教程.md",
     "笔记大全(备份)/其他技术/assets/git4区模型.png",
