@@ -5784,7 +5784,20 @@ const router = new VueRouter({
 export default router
 ```
 
-3. 3
+3. 准备使用ElementUI
+app.vue
+```vue
+<template>  
+  <div id="app">  
+    <nav>  
+      <router-link to="/Layout">Layout 布局</router-link> |  
+      <router-link to="/Container">Container 布局容器</router-link>  
+    </nav>  
+    <router-view/>  
+  </div>  
+</template>
+```
+
 4. 4
 
 
