@@ -5890,8 +5890,13 @@ export default {
 </script>
 ```
 ![image77](assets/image77.png)
+太阴了,她有时候不写template标签,还有些模块包要自己下
 
-6. 
+
+6. icon图标
+创建iconView.vue文件
+
+
 7. 
 
 
