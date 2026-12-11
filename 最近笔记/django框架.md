@@ -5784,7 +5784,9 @@ const router = new VueRouter({
 export default router
 ```
 
-3. 准备使用ElementUI
+3. 初始结构页面搭建
+初始的vue组件都可以删了,留一App.vue就行
+
 app.vue
 ```vue
 <template>  
@@ -5796,6 +5798,23 @@ app.vue
     <router-view/>  
   </div>  
 </template>
+```
+
+views下创建LayoutView.vue,ContainerView.vue,暂且都这么写
+```vue
+<script setup>  
+  
+</script>  
+  
+<template>  
+  <div>  
+    <h1>LayoutView/ContainerView页面布局</h1>  
+  </div>  
+</template>  
+  
+<style scoped>  
+  
+</style>
 ```
 
 index.js
@@ -5815,7 +5834,14 @@ const routes = [
   }  
 ]
 ```
-4. 4
+初始结构页面就搭建好了
+
+4. 引入elementUI
+看文档脚手架环境怎么导入,
+
+5. 
+6. 
+7. 
 
 
 
