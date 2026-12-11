@@ -5865,7 +5865,32 @@ new Vue({
 ```
 然后就可以使用组件了
 
-5. 
+5. 使用组件
+查看文档中需要的组件
+复制代码进入对应的vue文件中
+```vue
+<template>  
+  <el-checkbox-group v-model="checkList">  
+    <el-checkbox label="复选框 A"></el-checkbox>  
+    <el-checkbox label="复选框 B"></el-checkbox>  
+    <el-checkbox label="复选框 C"></el-checkbox>  
+    <el-checkbox label="禁用" disabled></el-checkbox>  
+    <el-checkbox label="选中且禁用" disabled></el-checkbox>  
+  </el-checkbox-group>  
+</template>  
+  
+<script>  
+export default {  
+  data () {  
+    return {  
+      checkList: ['选中且禁用','复选框 A']  
+    };  
+  }  
+};  
+</script>
+```
+![image77](assets/image77.png)
+
 6. 
 7. 
 
