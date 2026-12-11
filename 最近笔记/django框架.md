@@ -5894,9 +5894,41 @@ export default {
 
 
 6. icon图标
-创建iconView.vue文件
+创建iconView.vue文件\
+想用哪个图标就在那个图标里用对应的类
+如果按钮里面像加图标就加上icon属性以及类
+```vue
+<template>  
+  <div>  
+    <h1>icon字体图标</h1>  
+    <i class="el-icon-edit"></i>  
+    <hr>  
+    <i class="el-icon-share"></i>  
+    <hr>  
+    <i class="el-icon-delete"></i>  
+    <hr>  
+    <el-button type="primary" icon="el-icon-search">搜索</el-button>  
+    <hr>  
+    <i class="el-icon-user-solid"></i>  
+    <hr>  
+    <i class="el-icon-s-goods"></i>  
+    <hr>  
+    <i class="el-icon-picture-outline-round"></i>  
+    <hr>  
+  </div>  
+</template>
+```
 
-
+index.js
+```
+// 这次我们直接导入,不用懒加载
+import iconVIew from "@/views/iconVIew.vue";
+{  
+  path: '/Icon',  
+  name: 'Icon',  
+  component: iconVIew  
+}
+```
 7. 
 
 
