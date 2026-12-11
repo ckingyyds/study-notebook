@@ -5753,7 +5753,37 @@ cd vue_django_demo1
 npm run serve
 ```
 
-2. 2
+2. 查看路由文件
+Router下的index.js文件
+```js
+import Vue from 'vue'  
+import VueRouter from 'vue-router'  
+import HomeView from '../views/HomeView.vue'  
+  
+Vue.use(VueRouter)  
+  
+//基础路由配置,这里也就是django的urls.py,path和name就是路径,component就是对应的视图函数
+const routes = [  
+  {  
+    path: '/',  
+    name: 'home',  
+    component: HomeView  
+  },  
+  {  
+    path: '/about',  
+    name: 'about',  
+    // route level code-splitting  
+    // this generates a separate chunk (about.[hash].js) for this route    // which is lazy-loaded when the route is visited.    component: () => import(/* webpackChunkName: "about" */ '../views/AboutView.vue')  
+  }  
+]  
+  
+const router = new VueRouter({  
+  routes  
+})  
+  
+export default router
+```
+
 3. 3
 4. 4
 
