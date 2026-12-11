@@ -5798,6 +5798,23 @@ app.vue
 </template>
 ```
 
+index.js
+```js
+const routes = [  
+  {  
+    path: '/layout',  
+    name: 'layout',  
+    // 懒加载,这样就不用导入,否则后面组件多了,导入的就很多  
+    component: () => import('@/views/LayoutView.vue')  
+  },  
+  {  
+    path: '/container',  
+    name: 'container',  
+    // @代表src,可以在jsconfig.json里看到  
+    component: () => import('@/views/ContainerView.vue')  
+  }  
+]
+```
 4. 4
 
 
