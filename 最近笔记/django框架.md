@@ -5970,7 +5970,7 @@ index.js
 ```
 
 8. 表单
-略
+JSON.stringify(this.form)可以把form表单对象转成字符串
 
 9.  不讲了,自己看文档吧
 
