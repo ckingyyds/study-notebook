@@ -5928,7 +5928,45 @@ import iconVIew from "@/views/iconVIew.vue";
 ```
 
 7. button按钮
+不过icon和button好像没有样式
+ 加上plain就是朴素模式
+ 加上round就是圆角按钮
+ 加上circle时圆按钮(常和icon一块用)
+可以复用
+ButtonView.vue
+```
+<template>  
+  <div>  
+    <el-row>  
+      <el-button>默认按钮</el-button>  
+      <el-button type="primary">主要按钮</el-button>  
+      <el-button type="success">成功按钮</el-button>  
+      <el-button type="info">信息按钮</el-button>  
+      <el-button type="warning">警告按钮</el-button>  
+      <el-button type="danger">危险按钮</el-button>  
+    </el-row>  
+  
+    <el-row>  
+      <el-button plain>朴素按钮</el-button>  
+      <el-button type="primary" plain>主要按钮</el-button>  
+      <el-button type="success" round>成功按钮</el-button>  
+      <el-button type="info" plain>信息按钮</el-button>  
+      <el-button type="warning" plain>警告按钮</el-button>  
+      <el-button type="primary" icon="el-icon-edit" circle plain></el-button>  
+    </el-row>  
+  
+  </div>  
+</template>
+```
 
+index.js
+```
+{  
+  path: '/Button',  
+  name: 'Button',  
+  component: () => import('@/views/ButtonView.vue')  
+},
+```
 
 8. 
 
