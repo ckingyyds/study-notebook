@@ -6266,6 +6266,10 @@ methods: {
 </el-table-column>
 ```
 
+添加复选框实现批量删除
+```
+@selection-change="handleSelectionChange"> <el-table-column type="selection" width="55"> </el-table-column>
+```
 
-
-
+那复选框怎么拿到数据呢
+先给每条数据加个id属性
