@@ -5969,8 +5969,6 @@ index.js
 },
 ```
 
-8. 表单
-JSON.stringify(this.form)可以把form表单对象转成字符串
 
 9.  不讲了,自己看文档吧
 
@@ -5983,7 +5981,7 @@ JSON.stringify(this.form)可以把form表单对象转成字符串
 1. 核心组件：`src/views/FormView.vue`
 
 以下为老师编辑器最终定稿的完整逐行代码（保留了课堂中贴入的中文功能说明注释）：
-
+JSON.stringify(this.form)可以把form表单对象转成字符串
 ```vue
 <script>  
 export default {  
@@ -6208,14 +6206,62 @@ Form 组件提供了表单验证的功能，只需要通过 rules 属性传入�
 
 
 
+### **表格效果**
 
 
+基础表格
 
 
+新增操作列
+methods: {  
+  handleEdit(index, row) {  
+    console.log(index,"已编辑", row);  
+  },  
+  handleDelete(index, row) {  
+    console.log(index,"已删除", row,);  
+  }  
+}
 
+<el-table-column label="操作">  
+  <template slot-scope="scope">  
+    <el-button  
+        size="mini"  
+        @click="handleEdit(scope.$index, scope.row)">编辑  
+    </el-button>  
+    <el-button  
+        size="mini"  
+        type="danger"  
+        @click="handleDelete(scope.$index, scope.row)">删除  
+    </el-button>  
+  </template>  
+</el-table-column>
+<el-table-column label="操作">  
+  <template slot-scope="scope">  
+    <el-button  
+        size="mini"  
+        @click="handleEdit(scope.$index, scope.row)">编辑  
+    </el-button>  
+    <el-button  
+        size="mini"  
+        type="danger"  
+        @click="handleDelete(scope.$index, scope.row)">删除  
+    </el-button>  
+  </template>  
+</el-table-column>
+啊绑定了上面两个函数
 
-
-
-
-
-
+```
+<el-table-column label="操作">  
+  <template slot-scope="scope">  
+    <el-button  
+        size="mini"  
+        @click="handleEdit(scope.$index, scope.row)">编辑  
+    </el-button>  
+    <el-button  
+        size="mini"  
+        type="danger"  
+        @click="handleDelete(scope.$index, scope.row)">删除  
+    </el-button>  
+  </template>  
+</el-table-column>
+```
