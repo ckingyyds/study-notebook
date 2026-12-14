@@ -17,50 +17,58 @@
 
 ## 一、完整课堂代码提取（原版逐行还原）
 
-### 1. 消息提示组件：`src/views/MessageView.vue`
+### 1. 快速消息提示组件：`src/views/MessageView.vue`
 
 ```vue
-<script>
-export default {
-  name: "MessageView",
-  methods: {
-    fn1() {
-      this.$message({
-        type: "success",
-        message: '成功信息提示',
-        // 展示关闭按钮
-        showClose: true,
-        duration: 5000,
-        // 信息提示结束后  回调
-        onClose:()=>{
-          console.log('弹窗关闭')
-        }
-      })
-    },
-    fn2() {
-      this.$message.error("错误信息提示")
-    },
-    fn3() {
-      this.$message.info("普通提示信息")
-    },
-    fn4() {
-      this.$message.warning("警告提示信息")
-    }
-  }
-}
-</script>
-
-<template>
-  <div>
-    <el-button type="primary" @click="fn1">成功</el-button>
-    <el-button type="danger" @click="fn2">错误</el-button>
-    <el-button type="primary" @click="fn3">普通消息</el-button>
-    <el-button type="primary" @click="fn4">警告</el-button>
-  </div>
-</template>
-
-<style scoped>
-
+<template>  
+  <div>  
+    <el-button type="primary" @click="fn1">成功</el-button>  
+    <el-button type="danger" @click="fn2">错误</el-button>  
+    <el-button type="primary" @click="fn3">普通消息</el-button>  
+    <el-button type="primary" @click="fn4">警告</el-button>  
+  </div>  
+</template>  
+  
+<script>  
+export default {  
+  name: "MessageView",  
+  methods: {  
+    fn1() {  
+      this.$message({  
+        type: "success",  
+        message: '成功信息提示',  
+        // 展示关闭按钮  
+        showClose: true,  
+        duration: 5000,  
+        // 信息提示结束后  回调  
+        onClose:()=>{  
+          console.log('弹窗关闭')  
+        }  
+      })  
+    },  
+    fn2() {  
+	  this.$message({  
+		type: "error",  
+	    message: '错误信息提示',  
+	    showClose: true,  
+	    duration: 5000,  
+	    onClose:()=>{  
+	      console.log('弹窗关闭')  
+	    }  
+	  })  
+	}, 
+    fn3() {  
+      this.$message.info("普通提示信息")  
+    },  
+    fn4() {  
+      this.$message.warning("警告提示信息")  
+    }  
+  }  
+}  
+</script>  
+  
+<style scoped lang="less">  
+  
 </style>
 ```
 
