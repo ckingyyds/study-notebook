@@ -316,7 +316,9 @@ E:\PycharmProjects\python2617\django_vue_back2617\
 
 ---
 
-## 五、CBV 类视图（Class-Based Views）与 RESTful 单路径分发（`35:30 - 44:40`）
+## 五、CBV 类视图（Class-Based Views）与 RESTful 单路径分发
+
+就是之前用函数写,现在用类写
 
 ### 5.1 为什么告别多路由 FBV，转向单路径 CBV + RESTful
 
@@ -327,12 +329,12 @@ E:\PycharmProjects\python2617\django_vue_back2617\
   - `dept/edit/` → `def dept_edit(request):`
 - **现在的 CBV + RESTful 思路**：前后端分离不再通过 `<a href="{% url ... %}">` 做页面跳转，后端完全可以只对外暴露**一个资源路径 `dept/`**，通过客户端发来的 **HTTP 请求方法**（`GET` 查询 / `POST` 新增 / `PUT` 修改 / `DELETE` 删除）自动分发到类视图中的同名方法，连子 `urls.py` 和 `include()` 都一并省去！
 
-| 对比项 | FBV（Function-Based Views） | CBV（Class-Based Views） |
-| :--- | :--- | :--- |
-| **定义方式** | 普通函数 `def dept_list(request):` | 继承 `django.views.View` 的类 `class DeptView(View):` |
-| **请求分发依据** | 依靠不同的 URL 路径或手写 `if request.method == ...` | 单一资源路径 `/dept/` + 根据 HTTP 方法自动分发 |
-| **主路由挂载写法** | `path("dept/", include("dept.urls"))` | `path("dept/", DeptView.as_view())`（注意必须加括号） |
-| **模块子路由文件** | 通常需在各 App 下新建子 `urls.py` | 本节无需在 `dept/` 下再建子 `urls.py` |
+| 对比项         | FBV（Function-Based Views）                  | CBV（Class-Based Views）                            |
+| :---------- | :----------------------------------------- | :------------------------------------------------ |
+| **定义方式**    | 普通函数 `def dept_list(request):`             | 继承 `django.views.View` 的类 `class DeptView(View):` |
+| **请求分发依据**  | 依靠不同的 URL 路径或手写 `if request.method == ...` | 单一资源路径 `/dept/` + 根据 HTTP 方法自动分发                  |
+| **主路由挂载写法** | `path("dept/", include("dept.urls"))`      | `path("dept/", DeptView.as_view())`（注意必须加括号）      |
+| **模块子路由文件** | 通常需在各 App 下新建子 `urls.py`                   | 本节无需在 `dept/` 下再建子 `urls.py`                      |
 
 ### 5.2 查看 Django `View` 基类源码并编写 `dept/views.py`
 
