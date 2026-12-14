@@ -6868,10 +6868,20 @@ pip list
 - **工程类比**：如同前端 Vue 脚手架区分**运行时依赖**与**开发时依赖**，后端也应坚持“项目需要什么装什么”的最小化原则。新建纯净虚拟环境 `django_vue_back`（`Python 3.10.20`），只安装 `Django` 和 `PyMySQL`，上线时直接导出当前环境的依赖列表即可精准打包。
 - **PyCharm 切换路径**：点击右下角解释器名称 → `Add New Interpreter` → `Add Local Interpreter...` → 左侧选择 `Conda Environment` → 选中新环境 `django_vue_back` 即可。
 
+命令提示符新建
 ```bash
 #新建指定 Python 版本的纯净虚拟环境
-conda create -n name1 python=3.10
+conda create -n name python=python版本
 ```
 
 或者直接在Pycharm里面新建
 ![image78](assets/image78.png)
+
+![image79](assets/image79.png)
+
+这样就是新的虚拟环境了
+
+安装django
+```
+pip install django
+```
