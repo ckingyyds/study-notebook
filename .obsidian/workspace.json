@@ -74,7 +74,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -153,7 +153,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月08日_ElementUI消息通知与Dialog弹窗及删除二次确认完整代码详解.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -278,10 +278,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "c896ef5b8b3b97be",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月08日_ElementUI消息通知与Dialog弹窗及删除二次确认完整代码详解.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/12月08日_ElementUI消息通知与Dialog弹窗及删除二次确认完整代码详解.md",
     "最近笔记/录屏笔记/12月08日_ElementUI表格与分页器及后台经典布局完整代码详解.md",
     "最近笔记/Vue2课件.md",
     "最近笔记/录屏笔记/20261203 django补充笔记.md",
