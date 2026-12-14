@@ -6867,3 +6867,11 @@ pip list
 - **后果对比**：若将所有冗余依赖一股脑打包迁移到生产服务器，别人只装 2 个必要库 2 分钟部署完成，你装几十个无用库 10 分钟都未必装完，还极易因版本冲突报错。
 - **工程类比**：如同前端 Vue 脚手架区分**运行时依赖**与**开发时依赖**，后端也应坚持“项目需要什么装什么”的最小化原则。新建纯净虚拟环境 `django_vue_back`（`Python 3.10.20`），只安装 `Django` 和 `PyMySQL`，上线时直接导出当前环境的依赖列表即可精准打包。
 - **PyCharm 切换路径**：点击右下角解释器名称 → `Add New Interpreter` → `Add Local Interpreter...` → 左侧选择 `Conda Environment` → 选中新环境 `django_vue_back` 即可。
+
+```bash
+#新建指定 Python 版本的纯净虚拟环境
+conda create -n name1 python=3.10
+```
+
+或者直接在Pycharm里面新建
+![image78](assets/image78.png)
