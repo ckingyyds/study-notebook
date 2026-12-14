@@ -6821,4 +6821,30 @@ export default {
 
 
 
+## 引入前后端分离架构
+
+### 架构演进对比图
+
+```mermaid
+flowchart LR
+    subgraph MVT["传统单体架构 (如 django_web_2617)"]
+        direction TB
+        B1["仅 PC 端浏览器"] -->|"表单/页面请求 + Cookie"| D1["Django 后端 (Views)"]
+        D1 -->|"Session 校验 + ORM 查询"| DB1[("数据库")]
+        D1 -->|"render/redirect 耦合模板"| T1["templates/*.html + static/"]
+        T1 -->|"返回完整渲染后的 HTML 页面"| B1
+    end
+
+    subgraph SEP["前后端分离架构 (本节新建 django_vue_back2617)"]
+        direction TB
+        C1["PC 端 (Vue + Element UI + Axios)"]
+        C2["小程序 / 移动端 App"]
+        C1 -->|"HTTP 异步请求 + JWT Token (Header)"| D2["Django 纯后端接口 (CBV)"]
+        C2 -->|"HTTP 请求 + JWT Token"| D2
+        D2 -->|"PyMySQL + ORM 操作"| DB2[("MySQL (kgc2617)")]
+        D2 -->|"仅返回 JSON: {code, msg, data}"| C1
+        D2 -->|"仅返回 JSON: {code, msg, data}"| C2
+    end
+```
+
 
