@@ -242,7 +242,7 @@ total     数据总条数
        this.multipleSelection = val.map(v => v.id);
        console.log(JSON.stringify(this.multipleSelection))
      }
-     ///去浏览器勾选复选框在控制台观察一下
+     ///去浏览器勾选复选框在控制台观察一下,这里只拿ID,删掉map和后面的就是全打印
      ```
 4. **批量删除按钮与非空防御校验**：
    ```javascript
