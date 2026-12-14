@@ -2,7 +2,7 @@
   "defaultViewMode": "preview",
   "rightToLeft": false,
   "vimMode": false,
-  "showLineNumber": true,
+  "showLineNumber": false,
   "readableLineLength": true,
   "showInlineTitle": true,
   "promptDelete": false,
