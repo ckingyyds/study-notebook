@@ -139,6 +139,7 @@ export default {
 ---
 
 ### 3. 模态对话框组件：`src/views/DialogView.vue`
+单机新增之后弹出窗口
 
 ```vue
 <script>
@@ -150,7 +151,7 @@ export default {
         name: '',
         address: ''
       },
-      formLabelWidth: 100,
+      formLabelWidth: '100px',
       dialogFormVisible: false
     }
   },
