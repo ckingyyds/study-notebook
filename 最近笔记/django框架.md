@@ -6994,7 +6994,7 @@ DATABASES = {
         "ENGINE": "django.db.backends.mysql",
         "NAME": "kgc2617",
         "USER": "root",
-        "PASSWORD": "root",
+        "PASSWORD": "032005",
         "HOST": "127.0.0.1",
         "PORT": "3306"
     }
@@ -7014,4 +7014,6 @@ pymysql.install_as_MySQLdb()
 ```
 
 > **原理解析**：Django 底层默认寻找 `MySQLdb`（即 C 扩展包 `mysqlclient`），如果只 `pip install pymysql` 而不在这处 `__init__.py` 注册 `install_as_MySQLdb()`，启动时就会直接报错 `Did you install mysqlclient?`。
+
+
 
