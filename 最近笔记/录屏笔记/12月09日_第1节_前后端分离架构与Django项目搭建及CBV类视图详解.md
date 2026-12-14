@@ -10,16 +10,16 @@
 
 ### 1.1 课堂时间轴导学目录
 
-| 视频时段 | 核心模块 | 课堂讲解与实操内容 |
-| :--- | :--- | :--- |
-| `00:00 - 09:35` | **架构演进：单体 vs 分离** | 结合旧单体项目 `django_web_2617`，剖析 MVT 耦合、单端局限、串行等待及独立部署运维成本权衡 |
-| `09:35 - 15:30` | **分离通信与认证机制** | Axios 异步请求、JSON vs XML 格式对比、统一响应标准 `{code, msg, data}`、Cookie/Session 局限与 JWT Token |
-| `15:30 - 18:50` | **新后端项目初始化** | 明确后端重构思路（用户/部门/角色权限对比），执行 `django-admin startproject django_vue_back2617` 并在 PyCharm 打开 |
-| `18:50 - 27:30` | **纯净虚拟环境搭建** | `conda env list` / `conda create` 讲解隔离意义，切换至 `django_vue_back`（Python 3.10.20）并 `pip install django`（5.2.20） |
-| `27:30 - 31:50` | **纯后端环境“瘦身”** | 先 `runserver` 冒烟验证，再注释 `INSTALLED_APPS`、`MIDDLEWARE`、`TEMPLATES` 中冗余默认项 |
-| `31:50 - 33:40` | **MySQL 持久化环境集成** | 安装 `PyMySQL 1.2.4`，配置 `DATABASES` 连接本地 `kgc2617` 库，在全局 `__init__.py` 注入 `pymysql.install_as_MySQLdb()` |
-| `33:40 - 35:30` | **部门模块初始化与清理** | 执行 `python manage.py startapp dept`，安全删除无用的 `admin.py` 与 `tests.py` |
-| `35:30 - 44:40` | **CBV 类视图与 RESTful 分发** | 对比 FBV 与 CBV，查看 `django.views.generic.base.View` 源码，实现单路径 `dept/` + `DeptView` 四种请求方法分发 |
+| 视频时段            | 核心模块                    | 课堂讲解与实操内容                                                                                                    |
+| :-------------- | :---------------------- | :----------------------------------------------------------------------------------------------------------- |
+| `00:00 - 09:35` | **架构演进：单体 vs 分离**       | 结合旧单体项目 `django_web_2617`，剖析 MVT 耦合、单端局限、串行等待及独立部署运维成本权衡                                                     |
+| `09:35 - 15:30` | **分离通信与认证机制**           | Axios 异步请求、JSON vs XML 格式对比、统一响应标准 `{code, msg, data}`、Cookie/Session 局限与 JWT Token                          |
+| `15:30 - 18:50` | **新后端项目初始化**            | 明确后端重构思路（用户/部门/角色权限对比），执行 `django-admin startproject django_vue_back2617` 并在 PyCharm 打开                      |
+| `18:50 - 27:30` | **纯净虚拟环境搭建**            | `conda env list` / `conda create` 讲解隔离意义，切换至 `django_vue_back`（Python 3.10.20）并 `pip install django`（5.2.20） |
+| `27:30 - 31:50` | **纯后端环境“瘦身”**           | 先 `runserver` 冒烟验证，再注释 `INSTALLED_APPS`、`MIDDLEWARE`、`TEMPLATES` 中冗余默认项                                      |
+| `31:50 - 33:40` | **MySQL 持久化环境集成**       | 安装 `PyMySQL 1.2.4`，配置 `DATABASES` 连接本地 `kgc2617` 库，在全局 `__init__.py` 注入 `pymysql.install_as_MySQLdb()`       |
+| `33:40 - 35:30` | **部门模块初始化与清理**          | 执行 `python manage.py startapp dept`，安全删除无用的 `admin.py` 与 `tests.py`                                          |
+| `35:30 - 44:40` | **CBV 类视图与 RESTful 分发** | 对比 FBV 与 CBV，查看 `django.views.generic.base.View` 源码，实现单路径 `dept/` + `DeptView` 四种请求方法分发                      |
 
 ---
 
