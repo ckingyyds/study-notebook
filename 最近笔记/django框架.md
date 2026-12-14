@@ -6958,6 +6958,16 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = "django_vue_back2617.wsgi.application"
+
+
+
+#urls.py内,不然会报错
+urlpatterns = [  
+    # path("admin/", admin.site.urls),  
+]
+
+
+
 ```
 
 ####  ***安装 `PyMySQL` 并完成 MySQL 数据库配置***
