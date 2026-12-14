@@ -6881,7 +6881,127 @@ conda create -n name python=python版本
 
 这样就是新的虚拟环境了
 
-安装django
+安装django软件包,后面有别的再下
 ```
 pip install django
 ```
+
+
+
+### **Django项目初始化配置**
+`settings.py` 纯后端接口“瘦身”与 MySQL 持久化集成
+
+#### ***冒烟验证：“先跑通，再注释瘦身”***
+
+在修改任何默认配置之前，先做一次初始化冒烟测试：
+
+```bash
+#启动开发服务器，确认默认骨架正常
+python manage.py runserver
+```
+
+浏览器访问 `http://127.0.0.1:8000/` 确认返回 `200` 欢迎页后才停止服务。
+
+> **排错思维习惯**：
+> 
+> 1. **先跑通再改配置**：确保初始骨架本身无问题，这样后面一旦报错，就能立刻锁定是自己裁剪配置引起的；
+> 2. **先 `#` 注释，不急着删**：对于不确定是否影响运行的内置应用或中间件，先注释保留，待项目全部联调通过后再彻底删除。
+
+#### ***`settings.py` 冗余内置模块逐项瘦身***
+
+纯后端分离项目不再需要 Django 自带后台管理、服务端 Session 认证、静态模板渲染等功能，老师在 `django_vue_back2617/settings.py` 中对以下三块配置做了精准裁剪（其余 `BASE_DIR`、`SECRET_KEY`、`DEBUG`、`ALLOWED_HOSTS`、`ROOT_URLCONF`、`WSGI_APPLICATION` 等均保持默认值）：
+
+- **`INSTALLED_APPS`**：自带 `admin`、`auth`、`contenttypes`、`sessions`、`messages`、`staticfiles` 全部 6 项均由前端或自定义接口接管，全部注释；
+- **`MIDDLEWARE`**：默认 7 项中间件（含 `SessionMiddleware`、`CsrfViewMiddleware`、`AuthenticationMiddleware` 等）全部注释，后续的登录校验等拦截器将由后端自定义编写；
+- **`TEMPLATES`**：`"DIRS": []` 保持为空列表（不再读取服务端模板目录）；因为已停用 `auth` 和 `messages` 应用，在 `OPTIONS["context_processors"]` 中把它们对应的两项处理器也注释掉，仅保留 `"django.template.context_processors.request"`。
+
+```python
+# django_vue_back2617/settings.py（纯后端瘦身后的核心配置片段）
+
+# 1. INSTALLED_APPS：纯后端分离项目中，6 项自带内置应用全部注释
+INSTALLED_APPS = [
+    # "django.contrib.admin",
+    # "django.contrib.auth",
+    # "django.contrib.contenttypes",
+    # "django.contrib.sessions",
+    # "django.contrib.messages",
+    # "django.contrib.staticfiles",
+]
+
+# 2. MIDDLEWARE：后续登录校验等中间件将由后端自定义实现，7 项内置中间件全部注释
+MIDDLEWARE = [
+    # "django.middleware.security.SecurityMiddleware",
+    # "django.contrib.sessions.middleware.SessionMiddleware",
+    # "django.middleware.common.CommonMiddleware",
+    # "django.middleware.csrf.CsrfViewMiddleware",
+    # "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # "django.contrib.messages.middleware.MessageMiddleware",
+    # "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "django_vue_back2617.urls"
+
+# 3. TEMPLATES：DIRS 保持空列表；context_processors 注释 auth 与 messages，仅保留 request
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                # "django.contrib.auth.context_processors.auth",
+                # "django.contrib.messages.context_processors.messages",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "django_vue_back2617.wsgi.application"
+```
+
+####  ***安装 `PyMySQL` 并完成 MySQL 数据库配置***
+
+接下来在终端安装纯 Python 版 MySQL 驱动 `PyMySQL`（同时核对此时纯净环境一共只有 10 个包）：
+
+```bat
+:: 安装 MySQL 驱动（实装版本 PyMySQL 1.2.4）
+pip install pymysql
+pip list
+```
+
+> **此时纯净环境 `pip list` 全部依赖核对**：  
+> `asgiref==3.12.1`、`Django==5.2.20`、`packaging==26.0`、`pip==26.1.2`、`PyMySQL==1.2.4`、`setuptools==83.0.0`、`sqlparse==0.6.1`、`typing_extensions==4.16.0`、`tzdata==2026.6`、`wheel==0.47.0`。
+
+然后分两步把 Django 数据源从默认的 SQLite 切换到本地 MySQL 数据库 `kgc2617`：
+
+1. **修改 `django_vue_back2617/settings.py` 中的 `DATABASES`**：
+
+```python
+# 4. DATABASES：从默认 sqlite3 切换为本地 MySQL 数据库 kgc2617
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.mysql",
+        "NAME": "kgc2617",
+        "USER": "root",
+        "PASSWORD": "root",
+        "HOST": "127.0.0.1",
+        "PORT": "3306"
+    }
+}
+```
+
+> **课堂配置陷阱提醒**：默认 SQLite 写法是 `"NAME": BASE_DIR / "db.sqlite3"`（拼接本地磁盘文件路径）。老师在课堂上先留着 `BASE_DIR / "kgc2617"`，随后立即反应过来并删除了 `BASE_DIR /`。切记：连接 MySQL 时 **`NAME` 必须是纯字符串库名 `"kgc2617"`**！
+
+2. **在全局包 `django_vue_back2617/__init__.py` 中注册 `PyMySQL`**：
+
+```python
+# django_vue_back2617/__init__.py
+import pymysql
+
+# 将 PyMySQL 伪装注册为 MySQLdb，使 Django MySQL 后端引擎在纯 Python 环境下正常运行
+pymysql.install_as_MySQLdb()
+```
+
+> **原理解析**：Django 底层默认寻找 `MySQLdb`（即 C 扩展包 `mysqlclient`），如果只 `pip install pymysql` 而不在这处 `__init__.py` 注册 `install_as_MySQLdb()`，启动时就会直接报错 `Did you install mysqlclient?`。
+
