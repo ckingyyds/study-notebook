@@ -79,59 +79,60 @@ export default {
 ### 2. 悬浮通知组件：`src/views/NotificationView.vue`
 
 ```vue
-<script>
-export default {
-  name: "NotificationView",
-  methods: {
-    fn1() {
-      this.$notify.success({
-        title: '成功',
-        message: '这是一条成功消息的提示消息'
-      });
-    },
-    fn2() {
-      this.$notify({
-        title: '错误',
-        message: '这是一条错误的提示消息',
-        type: 'error'
-      });
-    },
-    fn3() {
-      this.$notify({
-        title: '自定义位置',
-        message: '右下角弹出的消息',
-        // top-right、top-left、bottom-right、bottom-left
-        position: 'top-right',
-        type:'info'
-      });
-    },
-    fn4() {
-      this.$notify({
-        title: '自定义位置',
-        message: '右下角弹出的消息',
-        // top-right、top-left、bottom-right、bottom-left
-        position: 'top-right',
-        type:'warning',
-        showClose: false
-      });
-    }
-  }
-}
-</script>
-
-<template>
-  <div>
-    <div>
-      <el-button type="primary" @click="fn1">成功</el-button>
-      <el-button type="danger" @click="fn2">错误</el-button>
-      <el-button type="primary" @click="fn3">普通消息</el-button>
-      <el-button type="primary" @click="fn4">警告</el-button>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-
+<script>  
+export default {  
+  name: "NotificationView",  
+  methods: {  
+    fn1() {  
+      this.$notify.success({  
+        title: '成功',  
+        message: '这是一条成功消息的提示消息'  
+      });  
+    },  
+    fn2() {  
+      this.$notify({  
+        title: '错误',  
+        message: '这是一条错误的提示消息',  
+        position: 'bottom-left',  
+        type: 'error'  
+      });  
+    },  
+    fn3() {  
+      this.$notify({  
+        title: '自定义位置',  
+        message: '左上角弹出的消息',  
+        // top-right、top-left、bottom-right、bottom-left  
+        position: 'top-lef',  
+        type:'info'  
+      });  
+    },  
+    fn4() {  
+      this.$notify({  
+        title: '自定义位置',  
+        message: '右下角弹出的消息',  
+        // top-right、top-left、bottom-right、bottom-left  
+        position: 'bottom-right',  
+        type:'warning',  
+        showClose: false  
+      });  
+    }  
+  }  
+}  
+</script>  
+  
+<template>  
+  <div>  
+    <div>  
+      <el-button type="primary" @click="fn1">成功</el-button>  
+      <el-button type="danger" @click="fn2">错误</el-button>  
+      <el-button type="primary" @click="fn3">普通消息</el-button>  
+      <el-button type="primary" @click="fn4">警告</el-button>  
+    </div>  
+  </div>  
+</template>  
+  
+<style scoped>  
+  
 </style>
 ```
 
