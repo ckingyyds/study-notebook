@@ -23,148 +23,161 @@
 以下为老师编辑器最终定稿的完整源码（完整保留了课堂中的真实命名、演示数据与中文注释）：
 
 ```vue
-<script>
-export default {
-  name: "TableView",
-  data() {
-    return {
-      searchForm: {
-        username: '',
-        address: ''
-      },
-      pageSizes: [10, 20, 30, 40],
-      pageSize: 10,
-      total: 200,
-      multipleSelection: [],
-      tableData: [{
-        id: 1,
-        date: '2016-05-02',
-        name: '王小虎',
-        address: '上海市普陀区金沙江路 1518 弄'
-      }, {
-        id: 2,
-        date: '2016-05-04',
-        name: '王小虎',
-        address: '上海市普陀区金沙江路 1517 弄'
-      }, {
-        id: 3,
-        date: '2016-05-01',
-        name: '王小虎',
-        address: '上海市普陀区金沙江路 1519 弄'
-      }, {
-        id: 4,
-        date: '2016-05-03',
-        name: '王小虎',
-        address: '上海市普陀区金沙江路 1516 弄'
-      }]
-    }
-  },
-  methods: {
-    handleEdit(index, row) {
-      // 发送编辑请求
-      console.log(index, JSON.stringify(row));
-    },
-    handleDelete(index, row) {
-      // 发送删除请求
-      console.log(index, JSON.stringify(row));
-    },
-    // 复选框改变时回调  val  所有选中行数据
-    handleSelectionChange(val) {
-      this.multipleSelection = val.map(v => v.id);
-      console.log(JSON.stringify(this.multipleSelection))
-    },
-    //   批量删除
-    batchDel() {
-      if (this.multipleSelection.length > 0) {
-        console.log("批量删除数据:", JSON.stringify(this.multipleSelection));
-      }else {
-        console.log('请至少选择一条数据')
-      }
-    },
-    handleSizeChange(val) {
-      console.log(`每页 ${val} 条`);
-      // 发送请求 获取当前页数据
-    },
-    handleCurrentChange(val) {
-      console.log(`当前页: ${val}`);
-      // 发送请求 获取当前页数据
-    }
-  }
-}
-</script>
-<!--
-page-sizes:  配置下拉选选项
-page-size:   每页展示的数据条数
-layout    设置分页器布局效果
-total     数据总条数
--->
-<template>
-  <div>
-    <el-form :inline="true" :model="searchForm" class="demo-form-inline">
-      <el-form-item label="名字">
-        <el-input v-model="searchForm.username" placeholder="用户名"></el-input>
-      </el-form-item>
-      <el-form-item label="地址">
-        <el-input v-model="searchForm.address" placeholder="地址"></el-input>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" size="mini">查询</el-button>
-      </el-form-item>
-    </el-form>
-    <hr>
-    <el-button type="primary" size="mini" plain>新增</el-button>
-    <el-button type="danger" size="mini" plain @click="batchDel">批量删除</el-button>
-    <el-table
-        @selection-change="handleSelectionChange"
-        :data="tableData"
-        style="width: 100%">
-      <el-table-column
-          type="selection"
-          width="55">
-      </el-table-column>
-      <el-table-column
-          prop="id"
-          label="ID">
-      </el-table-column>
-      <el-table-column
-          prop="date"
-          label="日期">
-      </el-table-column>
-      <el-table-column
-          prop="name"
-          label="名字">
-      </el-table-column>
-      <el-table-column
-          prop="address"
-          label="地址">
-      </el-table-column>
-      <el-table-column label="操作">
-        <template slot-scope="scope">
-          <el-button
-              size="mini"
-              @click="handleEdit(scope.$index, scope.row)">编辑</el-button>
-          <el-button
-              size="mini"
-              type="danger"
-              @click="handleDelete(scope.$index, scope.row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <div class="block" style="margin-top: 15px">
-      <el-pagination
-          @size-change="handleSizeChange"
-          @current-change="handleCurrentChange"
-          :page-sizes="pageSizes"
-          :page-size="pageSize"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total">
-      </el-pagination>
-    </div>
-  </div>
-</template>
-
-<style scoped>
-
+<script>  
+export default {  
+  data() {  
+    return {  
+      searchForm: {  
+        username: '',  
+        address: ''  
+      },  
+      // 数组变量，专门用来存当前被勾选中的表格行。  
+      multipleSelection: [],  
+      pageSizes:[5, 10, 15, 20],  
+      pageSize:10,  
+      total:200,  
+      currentPage1: 5,  
+      currentPage2: 5,  
+      currentPage3: 5,  
+      currentPage4: 4,  
+      tableData: [{  
+        id: 1,  
+        date: '2016-05-02',  
+        name: '王小虎',  
+        address: '上海市普陀区金沙江路 1518 弄'  
+      }, {  
+        id: 2,  
+        date: '2016-05-04',  
+        name: '王小虎',  
+        address: '上海市普陀区金沙江路 1517 弄'  
+      }, {  
+        id: 3,  
+        date: '2016-05-01',  
+        name: '王小虎',  
+        address: '上海市普陀区金沙江路 1519 弄'  
+      }, {  
+        id: 4,  
+        date: '2016-05-03',  
+        name: '王小虎',  
+        address: '上海市普陀区金沙江路 1516 弄'  
+      }]  
+    }  
+  },  
+  methods: {  
+    handleEdit(index, row) {  
+      console.log(index, "已编辑", JSON.stringify(row));  
+    },  
+    handleDelete(index, row) {  
+      console.log(index, "已删除", JSON.stringify(row));  
+    },  
+  
+    // 复选框改变时回调函数  
+    handleSelectionChange(val) {  
+      this.multipleSelection = val.map(v => v.id);  
+      console.log(JSON.stringify(this.multipleSelection));  
+    },  
+    batchDel() {  
+      if (this.multipleSelection.length > 0) {  
+        console.log("批量删除数据:", JSON.stringify(this.multipleSelection));  
+      } else {  
+        console.log('请至少选择一条数据')  
+      }  
+    },  
+    batchAdd(){  
+      console.log('弹出新增表单');  
+    },  
+    handleSizeChange(val) {  
+      console.log(`每页 ${val} 条`);  
+      //发送请求,获取当前页数据   axios    },  
+    handleCurrentChange(val) {  
+      console.log(`当前页: ${val}`);  
+      //发送请求,获取当前页数据  
+    }  
+  }  
+}  
+</script>  
+  
+<!--:data="tableData"是绑定的数据,想展示数据就想办法从后端获得数据放到TableData里面-->  
+<!--TableData里面是什么字段,下面就写什么字段-->  
+<!--prop是声明要展示的字段-->  
+<!--label是展示给用户看的字段名-->  
+<!--width是宽度,不设置就是剩下的均分-->  
+<template>  
+  <div>  
+    <el-form :inline="true" :model="searchForm" class="demo-form-inline">  
+      <el-form-item label="姓名">  
+        <el-input v-model="searchForm.username" placeholder="用户名"></el-input>  
+      </el-form-item>  
+      <el-form-item label="地址">  
+        <el-input v-model="searchForm.address" placeholder="地址"></el-input>  
+      </el-form-item>  
+      <el-form-item>  
+        <el-button type="primary" size="mini">查询</el-button>  
+      </el-form-item>  
+    </el-form>  
+    <hr>  
+    <el-button type="primary" size="mini" plain @click="batchAdd">新增</el-button>  
+    <el-button type="danger" size="mini" plain @click="batchDel">批量删除</el-button>  
+    <el-table  
+        @selection-change="handleSelectionChange"  
+        :data="tableData"  
+        style="width: 100%">  
+      <el-table-column  
+          type="selection"  
+          width="55">  
+      </el-table-column>  
+      <el-table-column  
+          prop="id"  
+          label="用户ID"  
+          width="80">  
+      </el-table-column>  
+      <el-table-column  
+          prop="date"  
+          label="日期"  
+          width="180">  
+      </el-table-column>  
+      <el-table-column  
+          prop="name"  
+          label="姓名"  
+          width="180">  
+      </el-table-column>  
+      <el-table-column  
+          prop="address"  
+          label="地址">  
+      </el-table-column>  
+      <el-table-column label="操作">  
+        <template slot-scope="scope">  
+          <el-button  
+              size="mini"  
+              @click="handleEdit(scope.$index, scope.row)">编辑  
+          </el-button>  
+          <el-button  
+              size="mini"  
+              type="danger"  
+              @click="handleDelete(scope.$index, scope.row)">删除  
+          </el-button>  
+        </template>  
+      </el-table-column>  
+    </el-table>  
+<!--    :page-sizes配置下拉选条数选择  
+        :page-size默认条数  
+        layout设置分页器布局顺序,其中位置调换页面分页器效果就不一样  
+        :total数据总条数  
+        用变量来托管,这里绑定变量,便于修改-->  
+    <el-pagination  
+        @size-change="handleSizeChange"  
+        @current-change="handleCurrentChange"  
+        :current-page="currentPage4"  
+        :page-sizes="pageSizes"  
+        :page-size="pageSize"  
+        layout="total, sizes, prev, pager, next, jumper"  
+        :total="total">  
+    </el-pagination>  
+  </div>  
+</template>  
+  
+  
+<style scoped lang="less">  
 </style>
 ```
 
