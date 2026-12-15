@@ -222,7 +222,7 @@
   "settingsProvider": "deepseek",
   "lastSelectedChatModel": {
     "providerId": "deepseek",
-    "model": "deepseek:qwen-token-plan-cn/MiniMax-M2.5"
+    "model": "deepseek:deepseek-account/deepseek-flash"
   },
   "inlineEditModel": null,
   "savedProviderModel": {

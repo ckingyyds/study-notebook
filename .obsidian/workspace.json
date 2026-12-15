@@ -184,7 +184,7 @@
                     {
                       "tabId": "tab-1795665352295-7m18f8u",
                       "conversationId": null,
-                      "draftModel": "deepseek:qwen-token-plan-cn/MiniMax-M2.5",
+                      "draftModel": "deepseek:deepseek-account/deepseek-flash",
                       "providerId": "deepseek"
                     }
                   ],
@@ -264,7 +264,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "left-ribbon": {
     "hiddenItems": {
