@@ -7017,8 +7017,8 @@ pymysql.install_as_MySQLdb()
 
 
 ### 创建第一个类
-#### **CBV 类视图（Class-Based Views）与 RESTful 单路径分发**
-
+#### **CBV 类视图与 RESTful 单路径分发**
+CBV 类视图（Class-Based Views）
 就是之前用函数写,现在用类写
 
  ***1 为什么告别多路由 FBV，转向单路径 CBV + RESTful***
@@ -7105,3 +7105,54 @@ urlpatterns = [
 > **路由配置两大细节**：
 > 1. **必须调用 `DeptView.as_view()`**：`path()` 的第二个参数要求是一个可调用的视图函数，如果直接写 `DeptView` 或漏掉 `()` 都会直接引发 `TypeError`；
 > 2. **为什么删掉了 别名`name="dept"`**：老师敲代码时一开始顺手写了 `name="dept"`，随后立刻删掉——因为 `name` 参数只用于服务端模板 `{% url %}` 或后端 `reverse()` 反向解析页面跳转地址；前后端分离后路由跳转全部交由前端 Vue Router 接管，后端无需配置路由别名。
+
+
+
+#### **编写第一个类并使用APIFOX测试**
+
+
+当客户端请求到达 `/dept/` 时，Django 父类 `View` 会根据 HTTP 请求方式（Method），自动调用 `DeptView` 中对应小写名的方法：
+
+- `GET` → `get(self, request)`（对应查询业务）
+- `POST` → `post(self, request)`（对应新增业务）
+- `PUT` → `put(self, request)`（对应修改业务）
+- `DELETE` → `delete(self, request)`（对应删除业务）
+
+
+为了先验证路由分发是否畅通，把 `pass` 占位骨架改写为返回纯文本测试响应的 **阶段一（初始 CBV 测试版）** 代码（注意 `"invoke GET method"` 中 `GET` 为大写，其余 `post`、`put`、`delete` 为小写）：
+
+```python
+# dept/views.py（阶段一：初始 CBV 测试版）
+from django.views import View
+from django.http import HttpResponse
+
+# Create your views here.  部门业务处理  列表  新增  删除 修改
+
+
+class DeptView(View):
+    """当前视图一旦被匹配，会根据请求方式，自动调用对应的方法"""
+
+    def get(self, request):
+        return HttpResponse("invoke GET method", content_type="application/json;charset=utf-8")
+
+    def post(self, request):
+        return HttpResponse("invoke POST method", content_type="application/json;charset=utf-8")
+
+    def put(self, request):
+        return HttpResponse("invoke PUT method", content_type="application/json;charset=utf-8")
+
+    def delete(self, request):
+        return HttpResponse("invoke DELETE method", content_type="application/json;charset=utf-8")
+```
+
+
+Apifox 四种 HTTP 请求测试与未报 403 CSRF 解析
+
+服务跑通后，打开接口测试工具 **Apifox**（环境前置 URL 设为 `http://localhost:8000`），向路径 `/dept/` 依次发送 `GET`、`POST`、`PUT`、`DELETE` 四种请求：
+
+- **分发展示验证**：Response Body `Preview` 面板依次返回 `invoke GET method`、`invoke post method`、`invoke put method`、`invoke delete method`，HTTP 状态码全部为 `200`，说明 CBV 按请求方式分发完全跑通。
+- **细节观察（为什么 Apifox 右侧校验报错？）**：虽然 `HttpResponse` 声明了 `content_type="application/json;charset=utf-8"`，但返回的 `"invoke GET method"` 只是普通文本而非合法 JSON，因此 Apifox 右侧“校验响应”亮起红叉提示：`返回的数据格式应当是 JSON`。
+- **关键疑问解答：为何 `POST` / `PUT` / `DELETE` 没有触发 Django 403 CSRF 拦截？**
+    - Django 默认开启 `django.middleware.csrf.CsrfViewMiddleware`，当外部工具或前端发来 `POST`/`PUT`/`DELETE` 请求但未携带 CSRF Token 时，通常会直接返回 `403 Forbidden`。
+    - 这里一次通过的**直接原因**，是第 1 节对 `django_vue_back2617/settings.py` 进行纯后端“瘦身”时，**已经将 `MIDDLEWARE` 列表（含 `"django.middleware.csrf.CsrfViewMiddleware"`）整体注释**。前后端分离项目本就不再依赖服务端 Cookie/Session 的 CSRF 防护，而是改用 Token / JWT 中间件完成鉴权。
+
