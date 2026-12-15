@@ -7241,7 +7241,7 @@ class ResponseResult:
             "code": ResponseStatus.SUCCESS_CODE,
             "message": message
         }
-
+# 有时候操作成功还要返回数据回去,这里data不限定类型
     @staticmethod
     def success_data(data,message: str = "操作成功"):
         # 携带业务数据返回（data 可为单条字典或列表），适合列表/详情查询场景
