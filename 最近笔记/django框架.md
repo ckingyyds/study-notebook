@@ -6909,7 +6909,7 @@ python manage.py runserver
 
 #### ***`settings.py` 冗余内置模块逐项瘦身***
 
-纯后端分离项目不再需要 Django 自带后台管理、服务端 Session 认证、静态模板渲染等功能，老师在 `django_vue_back2617/settings.py` 中对以下三块配置做了精准裁剪（其余 `BASE_DIR`、`SECRET_KEY`、`DEBUG`、`ALLOWED_HOSTS`、`ROOT_URLCONF`、`WSGI_APPLICATION` 等均保持默认值）：
+纯后端分离项目不再需要 Django 自带后台管理、服务端 Session 认证、静态模板渲染等功能，在 `django_vue_back/settings.py` 中对以下三块配置做了精准裁剪（其余 `BASE_DIR`、`SECRET_KEY`、`DEBUG`、`ALLOWED_HOSTS`、`ROOT_URLCONF`、`WSGI_APPLICATION` 等均保持默认值）：
 
 - **`INSTALLED_APPS`**：自带 `admin`、`auth`、`contenttypes`、`sessions`、`messages`、`staticfiles` 全部 6 项均由前端或自定义接口接管，全部注释；
 - **`MIDDLEWARE`**：默认 7 项中间件（含 `SessionMiddleware`、`CsrfViewMiddleware`、`AuthenticationMiddleware` 等）全部注释，后续的登录校验等拦截器将由后端自定义编写；
@@ -7016,4 +7016,92 @@ pymysql.install_as_MySQLdb()
 > **原理解析**：Django 底层默认寻找 `MySQLdb`（即 C 扩展包 `mysqlclient`），如果只 `pip install pymysql` 而不在这处 `__init__.py` 注册 `install_as_MySQLdb()`，启动时就会直接报错 `Did you install mysqlclient?`。
 
 
+### 创建第一个类
+#### **CBV 类视图（Class-Based Views）与 RESTful 单路径分发**
 
+就是之前用函数写,现在用类写
+
+ ***1 为什么告别多路由 FBV，转向单路径 CBV + RESTful***
+
+- **过去 FBV（Function-Based Views）的痛点**：在旧单体项目中，一个部门模块需要定义好几个视图函数，并在 `dept/urls.py` 中维护多条子路由，再通过 `include()` 挂载到主路由：
+  - `dept/list/` → `def dept_list(request):`
+  - `dept/add/` → `def dept_add(request):`
+  - `dept/delete/` → `def dept_delete(request):`
+  - `dept/edit/` → `def dept_edit(request):`
+- **现在的 CBV + RESTful 思路**：前后端分离不再通过 `<a href="{% url ... %}">` 做页面跳转，后端完全可以只对外暴露**一个资源路径 `dept/`**，通过客户端发来的 **HTTP 请求方法**（`GET` 查询 / `POST` 新增 / `PUT` 修改 / `DELETE` 删除）自动分发到类视图中的同名方法，连子 `urls.py` 和 `include()` 都一并省去！
+
+| 对比项         | FBV（Function-Based Views）                  | CBV（Class-Based Views）                            |
+| :---------- | :----------------------------------------- | :------------------------------------------------ |
+| **定义方式**    | 普通函数 `def dept_list(request):`             | 继承 `django.views.View` 的类 `class DeptView(View):` |
+| **请求分发依据**  | 依靠不同的 URL 路径或手写 `if request.method == ...` | 单一资源路径 `/dept/` + 根据 HTTP 方法自动分发                  |
+| **主路由挂载写法** | `path("dept/", include("dept.urls"))`      | `path("dept/", DeptView.as_view())`（注意必须加括号）      |
+| **模块子路由文件** | 通常需在各 App 下新建子 `urls.py`                   | 本节无需在 `dept/` 下再建子 `urls.py`                      |
+
+ ***2 查看 Django `View` 基类源码并编写 `dept/views.py`***
+
+老师在 PyCharm 中点开 `from django.views import View` 的源码（`D:\anaconda3\envs\django_vue_back\Lib\site-packages\django\views\generic\base.py`）ctrl点击View，**展示**其内部声明的支持请求方法列表及 `RedirectView(View)` 的示例：
+
+```python
+# Django 内置 View 基类源码片段（django/views/generic/base.py）
+class View:
+    """
+    Intentionally simple parent class for all views. Only implements
+    dispatch-by-method and simple sanity checking.
+    """
+
+    http_method_names = [
+        "get",
+        "post",
+        "put",
+        "patch",
+        "delete",
+        "head",
+        "options",
+        "trace",
+    ]
+```
+
+受到这一机制的支撑，只要自定义的 `DeptView` 继承 `View`，并在类里定义小写同名的 `get`、`post`、`put`、`delete` 方法，Django 就会自动根据前端发来的 HTTP 方法路由进去。课堂紧接着写出了 `dept/views.py` 的骨架代码：
+
+```python
+# dept/views.py
+from django.shortcuts import render
+from django.views import View
+
+#访问dept/这个路径,发送不同请求找到dept里不同的方法
+# Create your views here.  部门业务处理  列表  新增  删除  修改
+class DeptView(View):
+
+    def get(self, request):
+        pass
+
+    def post(self, request):
+        pass
+
+    def put(self, request):
+        pass
+
+    def delete(self, request):
+        pass
+```
+
+> **签名防呆提示**：这是面向对象里的**实例方法**，定义 `get`/`post`/`put`/`delete` 时必须完整写出 `(self, request)` 两个基础参数，漏写 `self` 或 `request` 都会在请求触发时报错。
+
+***3 配置全局主路由 `django_vue_back/urls.py`***
+
+打开 `django_vue_back2617/urls.py`，文件中自带的官方注释恰好列明了 Function views、Class-based views、Including another URLconf 三种方式。老师在第 10 行手动记下笔记，随后删去不再使用的 `admin` 导入及路径，配置了 `DeptView` 的单路径挂载：
+
+```python
+# django_vue_back2617/urls.py
+from django.urls import path
+from dept.views import DeptView
+#当前视图一旦被匹配,会根据请求方式,自动调用对应的方法
+urlpatterns = [
+    # CBV 类视图必须通过 .as_view() 转为可调用的视图函数进行挂载
+    path("dept/", DeptView.as_view())
+]
+```
+
+> **路由配置两大细节**：
+> 1. **必须调用 `DeptView.as_view()`**：`path()` 的第二个参数要求是一个可调用的视图函数，如果直接写 `DeptView` 或漏掉 `()` 都会直接引发 `TypeError`；
+> 2. **为什么删掉了 别名`name="dept"`**：老师敲代码时一开始顺手写了 `name="dept"`，随后立刻删掉——因为 `name` 参数只用于服务端模板 `{% url %}` 或后端 `reverse()` 反向解析页面跳转地址；前后端分离后路由跳转全部交由前端 Vue Router 接管，后端无需配置路由别名。

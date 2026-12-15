@@ -74,7 +74,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -153,7 +153,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -278,10 +278,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "7b9c686b601aa513",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
+    "最近笔记/django框架.md",
     "最近笔记/assets/image79.png",
     "最近笔记/录屏笔记/12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解.md",
     "最近笔记/录屏笔记/12月09日_第3节_部门模块Model迁移与CBV二次分发增删改查接口及前端模板导读.md",
