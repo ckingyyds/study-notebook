@@ -7158,6 +7158,48 @@ Apifox 四种 HTTP 请求测试与未报 403 CSRF 解析
 
 
 
+#### **确立全局统一 JSON 响应契约与状态码常量类 `ResponseStatus`**
+
+ ***统一 JSON 响应格式约定***
+
+为了消除上面“返回非 JSON 字符串”的问题，同时满足前端表格/组件库（如 MUI Table / Element UI）对稳定数据结构的期待，前后端必须预先约定全局统一的 JSON 响应体契约：
+
+```json
+{
+    "code": 200,  #业务状态码
+    "message": "操作成功",   #提示信息
+    "data": [      #返回数据
+        {"id": 1, "username": "user1", "email": "user1@139.com"}
+    ]
+}
+```
+
+如果直接在每个视图函数里手写数字（如 `code: 200`、`code: 110`）和字典拼接，一旦日后联调状态码修改或键名，修改成本会成倍暴涨。
+
+ ***在根目录新建 `utils` 包并编写 `utils/response_status.py`***
+
+在项目根目录下新建全局通用工具包 **`utils`**，首先创建状态码管理文件 `utils/response_status.py`：
+
+- **常量命名规范**：Python 没有 `const` 关键字修饰不可变常量，行业通用规范是定义在类内、使用**全大写字母 + 下划线**命名的类属性（如 `SUCCESS_CODE`、`FAILURE_CODE`）来表示常量。
+
+```python
+# utils/response_status.py
+"""
+@Author : 合肥一元数智科技有限公司
+@Date : 2026/12/9 14:38
+@Description : 响应业务状态码
+"""
+
+
+class ResponseStatus:
+    # 成功状态码
+    SUCCESS_CODE = 200
+    # 失败状态码
+    FAILURE_CODE = 110
+```
+
+> **像素核对备注**：状态码类名确认为 `ResponseStatus`，成功常量 `SUCCESS_CODE = 200`、失败常量 `FAILURE_CODE = 110`（注：课堂 `40:02` 演示全局同步修改时曾临时改为 `1`，`43:46` 已恢复为 `200`）。
+
 
 
 

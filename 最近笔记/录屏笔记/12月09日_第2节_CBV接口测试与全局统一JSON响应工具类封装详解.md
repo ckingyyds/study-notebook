@@ -101,15 +101,15 @@ django.db.utils.OperationalError: (1049, "Unknown database 'kgc2617'")
 
 ```json
 {
-    "code": 200,  业z
-    "message": "操作成功",
-    "data": [
+    "code": 200,  #业务状态码
+    "message": "操作成功",   #提示信息
+    "data": [      #返回数据
         {"id": 1, "username": "user1", "email": "user1@139.com"}
     ]
 }
 ```
 
-如果直接在每个视图函数里手写数字（如 `code: 200`、`code: 110`）和字典拼接，一旦日后联调变更状态码或键名，修改成本会成倍暴涨。
+如果直接在每个视图函数里手写数字（如 `code: 200`、`code: 110`）和字典拼接，一旦日后联调状态码修改或键名，修改成本会成倍暴涨。
 
 ### 2.2 在根目录新建 `utils` 包并编写 `utils/response_status.py`
 
