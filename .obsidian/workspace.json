@@ -59,22 +59,22 @@
             }
           },
           {
-            "id": "cec7adcaa2e8429b",
+            "id": "ab7a6850c9dc07c6",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解.md",
-                "mode": "source",
+                "file": "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
               "icon": "lucide-file",
-              "title": "12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解"
+              "title": "12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备"
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -153,7 +153,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -264,8 +264,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "left-ribbon": {
     "hiddenItems": {
@@ -279,16 +278,25 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "ab7a6850c9dc07c6",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解.md",
     "最近笔记/django框架.md",
-    "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
-    "最近笔记/assets/image79.png",
+    "最近笔记/录屏笔记/12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解.md",
+    "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
+    "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
     "最近笔记/录屏笔记/12月09日_第3节_部门模块Model迁移与CBV二次分发增删改查接口及前端模板导读.md",
-    "最近笔记/assets/image78.png",
-    "最近笔记/assets/37a32b0e-fd15-4066-98f9-3a288c193bb2.png",
-    "Pasted image 20261214184725.png",
+    "最近笔记/assets/image89.png",
+    "最近笔记/assets/image88.png",
+    "最近笔记/assets/image87.png",
+    "最近笔记/assets/image86.png",
+    "最近笔记/assets/image85.png",
+    "最近笔记/assets/image84.png",
+    "最近笔记/assets/image83.png",
+    "最近笔记/assets/image82.png",
+    "最近笔记/assets/image81.png",
+    "最近笔记/录屏笔记/12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解.md",
+    "最近笔记/assets/image80.png",
+    "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
     "最近笔记/录屏笔记/12月08日_ElementUI消息通知与Dialog弹窗及删除二次确认完整代码详解.md",
     "最近笔记/录屏笔记/12月08日_ElementUI表格与分页器及后台经典布局完整代码详解.md",
     "最近笔记/Vue2课件.md",
@@ -296,19 +304,13 @@
     "最近笔记/录屏笔记/20261201 django补充笔记.md",
     "最近笔记/录屏笔记/20261130 django补充笔记.md",
     "笔记大全(备份)/前端/VUE23项目创建.md",
-    "最近笔记/assets/image77.png",
     "笔记大全(备份)/前端/Vue2课件.md",
     "笔记大全(备份)/前端/Vue3课件.md",
     "笔记大全(备份)/前端/JavaScript教程.md",
-    "笔记大全(备份)/其他技术/assets/git4区模型.png",
     "笔记大全(备份)/前端/html+css.md",
     "2026-12-03.md",
-    "最近笔记/assets/image76.png",
     "最近笔记/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
-    "最近笔记/assets/image75.png",
-    "最近笔记/assets/image74.png",
-    "最近笔记/assets/image73.png",
     "最近笔记/录屏笔记/20261202 django补充笔记.md",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "最近笔记/录屏笔记",
@@ -316,8 +318,6 @@
     "笔记大全(备份)/Python/FastAPI从入门到实战完整教程.md",
     "笔记大全(备份)/Python/Python基础笔记.md",
     "笔记大全(备份)/Python/Python高级笔记.md",
-    "笔记大全(备份)/Python/py数分_代码块_已清理零宽字符.md",
-    "笔记大全(备份)/Python/django框架.md",
     "最近笔记/20261201 django补充笔记.md~RF39f839a.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f6f37.TMP",
     "最近笔记/20261201 django补充笔记.md~RF39f4d09.TMP",

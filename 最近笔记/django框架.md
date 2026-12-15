@@ -5691,7 +5691,7 @@ hire_date = datetime.strftime(hire_date, '%Y-%m-%dT%H:%M')
 
 
 
-# 前后端分离项目
+# 前后端分离项目准备
 
 
 |**对比维度**|**传统单体应用（前后端不分离）**|**前后端分离项目**|
@@ -7189,7 +7189,7 @@ Apifox 四种 HTTP 请求测试与未报 403 CSRF 解析
 
  ##### **编写 `response_status.py`状态码管理文件**
 
-在项目根目录下新建全局通用工具包 **`utils`**，首先创建**状态码管理文件** `utils/response_status.py`：
+在项目根目录下新建全局通用**工具包** **`utils`**，首先创建**状态码管理文件** `utils/response_status.py`：
 
 - **常量命名规范**：Python 没有 `const` 关键字修饰不可变常量，行业通用规范是定义在类内、使用**全大写字母 + 下划线**命名的类属性（如 `SUCCESS_CODE`、`FAILURE_CODE`）来表示常量。
 
@@ -7286,51 +7286,44 @@ class ResponseResult:
 
 ```python
 # dept/views.py（阶段二：接入 ResponseResult 与手动 json.dumps 过渡版）
-from django.views import View
-from django.http import HttpResponse
-
-# Create your views here.  部门业务处理  列表  新增  删除 修改
-
-from utils.response_result import ResponseResult
-import json
-
-
-class DeptView(View):
-    """当前视图一旦被匹配，会根据请求方式，自动调用对应的方法"""
-
-    def get(self, request):
-        user = [
-            {
-                "id": 1,
-                "username": "user1",
-                "email": "user1@139.com",
-            },
-            {
-                "id": 2,
-                "username": "user1",
-                "email": "user1@139.com",
-            }, {
-                "id": 3,
-                "username": "user1",
-                "email": "user1@139.com",
-            }
-
-        ]
-        # 获取统一响应结果
-        result = ResponseResult.success_data(user)
-        json_res = json.dumps(result)
-
-        return HttpResponse(json_res, content_type="application/json;charset=utf-8")
-
-    def post(self, request):
-        return HttpResponse("invoke post method", content_type="application/json;charset=utf-8")
-
-    def put(self, request):
-        return HttpResponse("invoke put method", content_type="application/json;charset=utf-8")
-
-    def delete(self, request):
-        return HttpResponse("invoke delete method", content_type="application/json;charset=utf-8")
+import json  
+from unittest import result  
+from django.http import HttpResponse  
+from django.shortcuts import render  
+from django.views import View  
+from utils.response_result import ResponseResult  
+  
+  
+class DeptView(View):  
+    def get(self, request):  
+        user = [{  
+            "id": 1,  
+            "username": "user1",  
+            "email": "user1@gmail.com",  
+        }, {  
+            "id": 2,  
+            "username": "user2",  
+            "email": "user2@gmail.com",  
+        }, {  
+            "id":3,  
+            "username": "user3",  
+            "email": "user3@gmail.com",  
+        }]  
+        result = ResponseResult.success_data(user)  
+        print(result)  
+        return HttpResponse(json.dumps(result))  
+  
+    def post(self, request):  
+        return HttpResponse("invoke POST method", content_type="application/json;charset=utf-8")  
+  
+    def put(self, request):  
+        return HttpResponse("invoke PUT method", content_type="application/json;charset=utf-8")  
+  
+    def delete(self, request):  
+        return HttpResponse("invoke DELETE method", content_type="application/json;charset=utf-8")
 ```
+
+![image80](assets/image80.png)
 
 - **联调结果与新痛点发现**：在 Apifox 再次发送 `GET http://localhost:8000/dept/`，不仅返回了标准的 `{code: 200, message: "操作成功", data: [...]}` JSON，右侧响应校验也从红叉变成了绿色的 `✓ 通过`！**但如果每个视图接口末尾都要手写 `import json`、`json.dumps(result)` 和 `HttpResponse(..., content_type="application/json;charset=utf-8")`，依然存在大量重复样板代码**——于是马上进行下一步抽取！
 
@@ -7339,33 +7332,33 @@ class DeptView(View):
 
 1 新建 `utils/customer_utils.py` 封装 JSON 响应输出
 
+相当于把HttpResponse返回方法写到一个工具里面,后面直接调用返回json格式结果就行,解耦
+
 为了把“序列化 + 包装 `HttpResponse` + 声明编码响应头”彻底收口，老师在 `utils/` 下新建 `customer_utils.py`（注意看注释里的未来规划：后续加密、Token、统一获取请求参数也会陆续放进这个类）：
 
 ```python
 # utils/customer_utils.py
-"""
- 用户自定义工具类   加密  token  获取请求参数
-"""
-import json
-from django.http import HttpResponse
 
-
-class CustomerUtils:
-    @staticmethod
-    def response_json_data(data):
-        # 将 Python 字典/列表序列化为 JSON 字符串（此处使用默认 ensure_ascii=True）
-        json_data = json.dumps(data)
-        # 包装为 HttpResponse，显式声明响应类型为 JSON 及 UTF-8 编码
-        return HttpResponse(json_data, content_type="application/json;charset=utf-8")
+#用户自定义工具类  
+#加密 Token 获取请请求参数等等  
+import json  
+from django.http import HttpResponse  
+  
+  
+# 只需要把要转成json格式的数据data给他,返回结果的时候只需要调用一次  
+class CustomerUtils:  
+    @staticmethod  
+    def response_json_data(data):  
+# 将 Python 字典/列表序列化为 JSON 字符串（此处使用默认 ensure_ascii=True）  
+        json_data = json.dumps(data)  
+        return HttpResponse(json_data)
 ```
 
-> **两个核对与编码细节**：
-> 1. **命名像素核对**：实际文件名是 **`utils/customer_utils.py`**，类名是 **`CustomerUtils`**（非语音误听的 `CustomUtils`）；
-> 2. **关于 `ensure_ascii`**：课堂原版代码中调用的是 `json.dumps(data)`，未传 `ensure_ascii=False`，因此 HTTP 原始报文里的 `"操作成功"` 会以 `\u64cd\u4f5c\u6210\u529f` Unicode 转义形式传输，Apifox Pretty 视图与前端 `JSON.parse()` 均可正常显示中文；若希望调试 Raw 报文也直接可读中文，工程上可按需补充 `ensure_ascii=False`。
 
 2 `dept/views.py` 终版精简与工程全貌
 
 引入 `CustomerUtils` 后，`dept/views.py` 删掉不再需要的 `import json`，将 `get` 方法结尾压缩为极其干净的两行（**阶段三：本节终版**，`post`/`put`/`delete` 暂保留测试字符串待下节接真实数据库）：
+
 
 ```python
 # dept/views.py（阶段三：使用 CustomerUtils 简化终版）
@@ -7410,39 +7403,423 @@ class DeptView(View):
 ```
 
 
+```mermaid
+flowchart LR
+    A["Apifox / 前端客户端<br/>GET http://localhost:8000/dept/"] --> B["urls.py<br/>path('dept/', DeptView.as_view())"]
+    B --> C["DeptView.get(self, request)<br/>组装业务数据 user"]
+    C --> D["ResponseResult.success_data(user)"]
+    E["ResponseStatus<br/>SUCCESS_CODE = 200<br/>FAILURE_CODE = 110"] -.->|"提供全局状态码"| D
+    D -->|"返回 {code, message, data}"| F["CustomerUtils.response_json_data(result)"]
+    F --> G["json.dumps(data) +<br/>HttpResponse(..., content_type='application/json;charset=utf-8')"]
+    G --> A
+```
+
+
+
+
+
+## 设计部门模型
+
+### 1 现在正式设计部门表模型 `Department`：
+
+```python
+# dept/models.py
+from django.db import models  
+  
+# Create your models here.  
+class Department(models.Model):  
+    dept_name = models.CharField(max_length=200, unique=True,verbose_name='部门名称')  
+    address = models.CharField(max_length=200,verbose_name='部门地址')  
+    leader = models.CharField(max_length=200,verbose_name='部门负责人')  
+    create_time = models.DateTimeField(auto_now_add=True,verbose_name='创建时间')  
+    update_time = models.DateTimeField(auto_now=True,verbose_name='更新时间')  
+  
+    class Meta:  
+        db_table = 'Department'  
+        ordering = ['-id']
+```
+
+> **设计细节提醒**：由于前后端分离不再使用 Django 后端自动表单验证渲染，字段里的 `verbose_name` 可按需省略以保持精简；但后面测试列表中如果查出 `created_time` 和 `updated_time`（`DateField` 类型），会触发 JSON 序列化踩坑——在第三部分会重点遇到并解决。
+
+### 2 注册 `"dept"` 应用、执行迁移与初始化测试数据
+
+1. **在全局 `django_vue_back2617/settings.py` 中注册 `"dept"`**：第 1 节“瘦身”时注释掉了自带的 6 个应用，现在要把业务模块 `"dept"` 加进去，否则 `makemigrations` 找不到它：
+
+```python
+# django_vue_back2617/settings.py
+INSTALLED_APPS = [
+    # "django.contrib.admin",
+    # "django.contrib.auth",
+    # "django.contrib.contenttypes",
+    # "django.contrib.sessions",
+    # "django.contrib.messages",
+    # "django.contrib.staticfiles",
+    "dept",
+]
+```
+
+2. **在终端执行指定模块迁移命令**：
+
+```powershell
+# 为 dept 应用生成迁移文件（生成 dept\migrations\0001_initial.py，+ Create model Department）
+python manage.py makemigrations dept
+
+# 执行 dept 应用的数据库迁移（Applying dept.0001_initial... OK）
+python manage.py migrate dept
+```
+
+3. **在 Navicat Premium 录入两条测试数据**
+![image81](assets/image81.png)
+
+
+
+## **设计部门查询**
+### **1 业务冲突**
+回到 `dept/views.py` 准备对接真实数据库时，立即提出一个 CBV 必遇的业务冲突：
+
+- 同一个 `GET /dept/` 请求，在业务中却至少有两个场景：
+    1. **按 ID 查询单条部门**（点击“编辑”按钮时需要做表单数据回显）；
+    2. **查询全部部门列表**（渲染表格或供用户管理页面“部门下拉选择框”动态加载）。
+- 同样地，日后 `POST` 既要承担“新增部门”，为了方便传递筛选/分页参数，也可能用 `POST` 做“分页条件查询”。一个 `get()` 方法怎么同时干两件事？
+
+
+### **2 设计get二次分发与初版查询逻辑**
+
+我们完可以在 `DeptView.get()` 内部**根据查询参数 `action` 做二次分发**：
+
+- 查单条部门：`GET http://localhost:8000/dept/?action=one&id=1` → 转发给 `self.dept_one(request)`
+- 查全部列表：`GET http://localhost:8000/dept/?action=list` → 转发给 `self.dept_list(request)`
+
+课堂上先写出了如下**初版排查前的草稿逻辑**（故意留有接下来实测时会依次暴露的几个典型问题，便于实战排错教学）：
+
+```python
+# dept/views.py（15:40 实测报错前的初版查询写法——含待排查隐患，勿直接抄用！）
+from .models import Department  
+
+class DeptView(View):  
+    # 携带不同的action发送不同的请求  
+    def get(self, request):  
+        action = request.GET.get('action')  
+        if action == ('one'):  
+            #调用dept_one  
+            self.dept_one(request)# 隐患 3：只调用未 return！  
+        elif action == ('list'):  
+            # 调用dept_list  
+            self.dept_list(request)# 隐患 3：只调用未 return！  
+    # 查询单条部门信息  
+    def dept_one(self,request):  
+        id = request.GET.get('id')  
+        dept = Department.objects.get(id=id) # 隐患 4：返回模型实例，无法 JSON 序列化  
+        return CustomerUtils.response_json_data(ResponseResult.success_data(dept))  
+  
+  
+    #查询部门列表信息  
+    def dept_list(self,request):  
+        depts = Department.objects.all()# 隐患 1 & 2：返回 QuerySet，且含 DateField 日期字段  
+        return CustomerUtils.response_json_data(ResponseResult.success_data(depts))  
+  
+    def post(self, request):  
+        return HttpResponse("invoke POST method")  
+  
+    def put(self, request):  
+        return HttpResponse("invoke PUT method")  
+  
+    def delete(self, request):  
+        return HttpResponse("invoke DELETE method")
+```
+
+---
+
+### **3.Apifox 实测与 4 大经典报错**
+
+写完初版查询代码后，打开 Apifox 发起测试，出现了后端开发中最经典的报错。按课堂排错的先后顺序记录如下：
+
+错误 1：`Object of type QuerySet is not JSON serializable`
+![image82](assets/image82.png)
+- **触发测试**：Apifox 发送 `GET http://localhost:8000/dept/?action=list`。(不用拼接action在地址上,直接携带一个Query参数)
+- **屏幕报错原文**：`TypeError: Object of type QuerySet is not JSON serializable`
+- **原因剖析**：Django ORM 的 `Department.objects.all()` 和紧接着尝试改写的 `Department.objects.all().values()` 返回值都是 Django 特有的 **`QuerySet`** 查询集对象，Python 内置的 `json.dumps()` 无法直接对其序列化。
+- **修复步骤**：先用 `.values()` 将内部元素转为字典，再在外层用 Python 原生 **`list(...)`** 强转为原生列表：`list(Department.objects.all().values())`。
+
+
+ 错误 2：`Object of type date is not JSON serializable`
+![image83](assets/image83.png)
+- **触发测试**：转为 `list(Department.objects.all().values())` 后再次请求 `?action=list`。
+- **屏幕报错原文**：`TypeError: Object of type date is not JSON serializable`
+- **原因剖析**：不传参的 `.values()` 会把整张表所有列都查出来，其中包括模型中 `DateField` 类型的 `created_time` 和 `updated_time`（Python 中的 `datetime.date` 对象），`json.dumps()` 默认编码器不支持直接序列化日期时间对象。
+- **课堂修复方案**：前端表格暂不展示这两个时间字段时，直接在 `.values(...)` 中**显式指定需要序列化的字段**，避开时间字段即可；若将来确实要返回日期给前端，可采用自定义 JSON 序列化器处理。
+    
+    ```python
+    depts = list(Department.objects.all().values("id", "dept_name", "address", "leader"))
+    ```
+    
+
+错误 3：`The view dept.views.view didn't return an HttpResponse object. It returned None instead.`
+![image84](assets/image84.png)
+- **触发测试**：排除日期字段后再次请求 `?action=list`。
+- **屏幕报错原文**：`ValueError: The view dept.views.view didn't return an HttpResponse object. It returned None instead.`
+- **原因剖析**：报错里的 `dept.views.view` 指的就是 `DeptView.as_view()` 内部生成的闭包视图函数。在 `DeptView.get()` 分发分支里虽然调用了 `self.dept_list(request)`，但**漏写了 `return`**——子方法把 `HttpResponse` 返回给了 `get()` 的内部却无人接收，`get()` 默认返回了 `None`！
+- **课堂修复方案**：在 `get()` 的两个分发分支补全 `return`：
+    
+    ```python
+    if action == 'one':
+        return self.dept_one(request)
+    elif action == 'list':
+        return self.dept_list(request)
+    ```
+    
+- **验证结果**：再次发送 `GET http://localhost:8000/dept/?action=list`，Apifox `Pretty` 面板成功返回标准 JSON，查出 `id=2` 研发部与 `id=1` 市场部两条记录！
+![image85](assets/image85.png)
+
+
+
+
+
+错误 4：`Object of type Department is not JSON serializable`
+
+- **触发测试**：列表查通后，测试单条查询 `GET http://localhost:8000/dept/?action=one&id=1`。
+- **屏幕报错原文**：`TypeError: Object of type Department is not JSON serializable`
+- **原因剖析**：`dept_one` 里写的 `Department.objects.get(id=id)` 返回的是单个 **`Department` 模型实例对象**（同样既不是字典，又包含 `date` 字段），`json.dumps()` 同样无法序列化。
+- **课堂修复方案**：改用 `.filter(id=id)` 配合 `.values(...)` 只拿指定字段的字典集合，再用 `.first()` 直接取出第一条字典（`dict`，不存在时为 `None`）：
+    
+    ```python
+    dept = Department.objects.filter(id=id).values("id", "dept_name", "address", "leader").first()
+    ```
+    
+- **验证结果**：重新点击发送，成功拿到 `id=1` 市场部的单条 JSON 数据。
+![image86](assets/image86.png)
+
+### 4.最终代码
+```python
+def get(self, request):  
+    action = request.GET.get('action')  
+    if action == ('one'):  
+        return self.dept_one(request)  
+  
+    elif action == ('list'):  
+        return self.dept_list(request)  
+  
+def dept_one(self,request):  
+    id = request.GET.get('id')  
+    dept = Department.objects.filter(id=id).values("id", "dept_name", "address", "leader").first()  
+    return CustomerUtils.response_json_data(ResponseResult.success_data(dept))  
+  
+  
+#查询部门列表信息  
+def dept_list(self,request):  
+    depts = list(Department.objects.all().values("id", "dept_name", "address", "leader"))  
+    return CustomerUtils.response_json_data(ResponseResult.success_data(depts))
+```
+
+---
+## 设计部门新增/修改/删除
+
+### ***post实现新增***
+
+解析 JSON 请求体与 `**dict_dept` 字典解包实现 `POST` 新增数据
+
+1. **为什么不用 `request.POST.get(...)` 接参？**
+    - Vue前端 `axios` 发送 `POST` / `PUT` 请求时，默认会把 JS 对象序列化成 `application/json` 放到 HTTP 请求体（Body）中，而不是传统 HTML 表单的 `form-data`。
+    - 因此后端必须先用 `request.body` 读取原始二进制请求体，通过 `.decode('utf-8')` 解码为 JSON 字符串，再用 `json.loads(...)` 反序列化为 Python 字典 `dict_dept`。
+```
+request.body.decode('utf8')拆开看每一步的数据类型变化就一目了然：
+
+1.request.body：Django 收到的原始请求体，类型是 字节串 bytes（例如 b'{"username": "admin"}'）。
+    
+2.request.body.decode('utf8')：把字节串解码成 普通字符串 str（例如 '{"username": "admin"}'）。此时它只是一段文本，直接写 data['username'] 会报错。
+    
+3.json.loads(...)：把 JSON 字符串反序列化成 Python 字典 dict（或列表 list），这一步做完才能真正取值。
+```
+2. **课堂测试通后再简化入库：`**` 字典解包对比**：
+    - 先在 Apifox Body (JSON) 传入部门字段确认后端 `print(dict_dept)` 收到字典后，老师重点对比了两种写入数据库写法（二者完全等价）：
+    - **传统逐字段取值与新增数据**：
+        ```python
+        dept_name = dict_dept['dept_name']
+        address = dict_dept['address']
+        leader = dict_dept['leader']
+        Department(dept_name=dept_name, address=address, leader=leader).save()
+        ```
+
+    - **`**` 字典关键字解包写法新增数据（课堂采用）**：
+        ```python
+        Department(**dict_dept).save()
+        ```
+        
+    - **前提与注意点**：`**dict_dept` 会自动把字典的 Key 和 Value 展开为 `dept_name=..., address=..., leader=...` 传给模型构造函数，前提是**前端传来的 JSON Key 名称必须与 `Department` 模型字段名严格一致**
+
+```python
+def post(self, request):  
+    #新增数据的json对象会以json字符串传过来,看不懂,所以我们要以json字符串的方式解析  
+    # request.body.decode('utf8')是获取到的json字符串  
+    dict_dept=json.loads(request.body.decode('utf8'))  
+    Department(**dict_dept).save()  
+    return CustomerUtils.response_json_data(ResponseResult.success_data(dict_dept))
+```
+
+测试,成功新增
+![image87](assets/image87.png)
+
+
+
+### ***put实现修改***
+
+写完 `post()` 紧接着要写 `put()` 修改时，发现同样需要写一遍 `json.loads(request.body.decode('utf-8'))`。我们同样可以
+将这三步抽离到 `utils/customer_utils.py` 新增静态方法 `get_params(request)`，供全项目所有需要接收 JSON 请求体的模块复用：
+
+utils/customer_utils.py工具类中
+```python
+import json
+from django.http import HttpResponse
+
+
+class CustomerUtils:
+    @staticmethod
+    def response_json_data(data):
+        # 将 Python 原生数据结构序列化为 JSON 字符串
+        json_data = json.dumps(data)
+        # 构造响应对象并声明内容类型为 JSON + UTF-8 编码
+        return HttpResponse(json_data,content_type="application/json;charset=utf-8")
+
+    @staticmethod
+    def get_params(request):
+        # 从 request.body 读取原始二进制请求体并按 UTF-8 解码为 JSON 字符串
+        json_param = request.body.decode('utf-8')
+        # 反序列化为 Python 字典（或列表）后直接返回，供 post / put 等方法复用
+        return json.loads(json_param)
+```
+
+views.py
+```python
+def put(self, request):  
+    #得到需要修改的数据  
+    dict_dept = CustomerUtils.get_params(request)  
+    #更新数据
+Department.objects.filter(id=dict_dept["id"]).update(**dict_dept)  
+    return CustomerUtils.response_json_data(ResponseResult.success_data(dict_dept))
+```
+
+
+
+
+
+### ***delete实现删除***
+views.py
+```python
+def delete(self, request):  
+    id = request.GET.get('id')  
+    Department.objects.filter(id=id).delete()  
+    return CustomerUtils.response_json_data(ResponseResult.success)
+```
+
+
+
+ CBV 二次分发与部门 CRUD 请求处理全流程图
+
+```mermaid
+flowchart TD
+    Req["客户端 / Apifox 发送 HTTP 请求到 /dept/"] --> Dispatch["Django View.dispatch() 读取 request.method.lower()"]
+    Dispatch -->|GET| Get["DeptView.get() 读取 request.GET.get('action')"]
+    Dispatch -->|POST| Post["DeptView.post() 调用 CustomerUtils.get_params(request)"]
+    Dispatch -->|PUT| Put["DeptView.put() 调用 CustomerUtils.get_params(request)"]
+    Dispatch -->|DELETE| Del["DeptView.delete() 读取 request.GET.get('id')"]
+
+    Get -->|"action == 'one'"| One["return self.dept_one(request)"]
+    Get -->|"action == 'list'"| List["return self.dept_list(request)"]
+
+    One --> QOne["filter(id=id).values(...).first() 返回 dict"]
+    List --> QList["list(all().values(...)) 返回 list[dict]"]
+    Post --> DBPost["Department(**dict_dept).save() 新增入库"]
+    Put --> DBPut["filter(id=dict_param['id']).update(**dict_param) 更新"]
+    Del --> DBDel["filter(id=id).delete() 删除"]
+
+    QOne --> RespData["CustomerUtils.response_json_data(ResponseResult.success_data(...))"]
+    QList --> RespData
+    DBPost --> RespOk["CustomerUtils.response_json_data(ResponseResult.success())"]
+    DBPut --> RespOk
+    DBDel --> RespOk
+```
 
 
 
 
 
 
+### **Apifox 全流程 CRUD 测试**
+
+
+1. **课堂完整 6 步实测验证闭环**：
+    - **Step 1（POST 新增）**：`POST http://localhost:8000/dept/`，Body (JSON) 提交 `{"dept_name": "市场2部", "address": "安徽合肥", "leader": "李经理"}` → 返回 `{"code": 200, "message": "操作成功"}`；
+    - **Step 2（GET 列表检查）**：`GET http://localhost:8000/dept/?action=list` → 返回 `id` 为 `3、2、1` 的 3 条数据，验证模型 `ordering = ['-id']` 倒序排列生效；
+    - **Step 3（PUT 修改）**：`PUT http://localhost:8000/dept/`，Body (JSON) 提交 `{"id": 3, "dept_name": "市场3部", "address": "安徽合肥", "leader": "王经理"}` → 返回 `200` 成功；
+    - **Step 4（GET 单条检查）**：`GET http://localhost:8000/dept/?action=one&id=3` → 返回更新后的 `"市场3部"` 与 `"王经理"`；
+    - **Step 5（DELETE 删除）**：`DELETE http://localhost:8000/dept/?id=3`（删除只按 `id` 处理，无需传 `action`）→ 返回 `200` 成功；
+    - **Step 6（GET 列表复查）**：再次请求 `GET http://localhost:8000/dept/?action=list` → `id=3` 已被删除，恢复为 `id=2` 研发部与 `id=1` 市场部。
+2. **前后端彻底解耦的核心总结**：
+    - 回看最终版 `DeptView`，里面已经**彻底找不到 `render()`、`redirect()`、HTML 模板和 `session` 耦合逻辑**；
+    - 后端只专心监听 HTTP 请求、操作 MySQL 并返回标准化 JSON；前端是渲染成表格还是图表、新增成功后怎么刷新或跳转页面，全部交给前端自治；
+    - 无论客户端是 PC 浏览器 Vue、微信小程序还是移动端 App，只要能发 HTTP 请求并解析 JSON，都能无缝复用这一套后端接口，真正实现**多端适配**。
+
+---
+
+
+## 前端页面获取
+
+前端页面架构不再搭建,老师给我们找了一个开源的业内非常经典的开源 Vue + Element UI 模板项目架构,上传到gitee上去了,直接拉取就行
+
+
+1. **开源作者与文档资料**：
+    
+    - 在 Gitee / GitHub 搜索博主 **花裤衩（`@panjiachen`）**（`https://gitee.com/panjiachen`、`https://github.com/PanJiaChen`）；
+    - 作者配套了详尽的 **“手摸手，带你用 vue 撸后台”** 系列博客（系列一 基础篇、系列二 登录权限篇、系列三 实战篇、系列四 `vueAdmin` 极简后台基础模板篇、`vue component` 封装篇），是看懂项目目录与权限路由的最佳一手参考资料。
+2. **两个推荐仓库对比与本项目选型**：
+    
+
+|对比维度|`vue-element-admin`|`vue-admin-template`（本项目选用）|
+|:--|:--|:--|
+|**项目定位**|企业级完整后台前端解决方案（大而全）|极简的 Vue Admin 管理后台基础骨架|
+|**内置特性**|基于 Vue + Element UI，含 i18n 国际化、动态路由、大量复杂图表/富文本示例等|仅保留 Element UI、axios、iconfont、permission control、lint 等必要基础架构|
+|**Gitee 热度**（录屏时截图）|Star 6828 / Fork 2406|Star 2833 / Fork 1237|
+|**适用场景**|需要直接参考重度复杂后台示例的大型项目|教学实战与中小型前后端分离项目二次开发（按需填充业务菜单与页面）|
+
+3. **拉取模板后如何确定启动命令（关键习惯）**：
+    - 老师展示了改造微调后的本地前端模板工程 **`vue_admin_2617`**，特别提醒：**拿到陌生的前端项目不要凭记忆盲敲 `npm run serve`**，一定要打开根目录的 **`package.json`** 查看 **`"scripts"`** 字段！
+
+```json
+// vue_admin_2617/package.json 核心脚本片段
+  "description": "A vue admin template with Element UI & axios & iconfont & permission control & lint",
+  "author": "Pan <panfree23@gmail.com>",
+  "scripts": {
+    "dev": "vue-cli-service serve",
+    "build:prod": "vue-cli-service build",
+    "build:stage": "vue-cli-service build --mode staging",
+    "preview": "node build/index.js --preview",
+    "svgo": "svgo -f src/icons/svg --config=src/icons/svg.yml",
+    "lint": "eslint --ext .js,.vue src",
+    "test:unit": "jest --clearCache && vue-cli-service test:unit",
+    "test:ci": "npm run lint && npm run test:unit"
+  },
+```
+
+- 因为 `"scripts"` 中启动脚本的键名是 **`"dev"`**，所以必须执行：
+    
+    ```powershell
+    npm run dev
+    ```
+    
+- 启动后浏览器访问 `http://localhost:9528/#/login`（标题“合肥一元数智”，点击登录跳转 `http://localhost:9528/#/dashboard` 首页，左侧“系统管理”菜单下已预置“用户管理”、“角色管理”、“部门管理”基础路由），后续课程将在此模板上进行前后端真正对接与分页开发。
+
+
+![image89](assets/image89.png)
+
+![image88](assets/image88.png)
+
+后续对前端页面进行操作
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+# 前后端分离项目设计与实现
 
 
 
