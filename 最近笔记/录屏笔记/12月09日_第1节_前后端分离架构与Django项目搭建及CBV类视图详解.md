@@ -338,7 +338,7 @@ E:\PycharmProjects\python2617\django_vue_back2617\
 
 ### 5.2 查看 Django `View` 基类源码并编写 `dept/views.py`
 
-老师在 PyCharm 中点开 `from django.views import View` 的源码（`D:\anaconda3\envs\django_vue_back\Lib\site-packages\django\views\generic\base.py`），**展示**其内部声明的支持请求方法列表及 `RedirectView(View)` 的示例：
+老师在 PyCharm 中点开 `from django.views import View` 的源码（`D:\anaconda3\envs\django_vue_back\Lib\site-packages\django\views\generic\base.py`）ctrl点击View，**展示**其内部声明的支持请求方法列表及 `RedirectView(View)` 的示例：
 
 ```python
 # Django 内置 View 基类源码片段（django/views/generic/base.py）
