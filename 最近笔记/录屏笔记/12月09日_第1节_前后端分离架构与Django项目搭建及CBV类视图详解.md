@@ -367,7 +367,7 @@ class View:
 from django.shortcuts import render
 from django.views import View
 
-
+#访问dept/这个路径,发送不同请求找到dept里不同的方法
 # Create your views here.  部门业务处理  列表  新增  删除  修改
 class DeptView(View):
 
@@ -392,26 +392,9 @@ class DeptView(View):
 
 ```python
 # django_vue_back2617/urls.py
-"""
-URL configuration for django_vue_back2617 project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/5.2/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views   RESTFUL   GET   POST  PUT  DELETE
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
-
 from django.urls import path
 from dept.views import DeptView
-
+#访问dept/这个路径,发送不同请求找到dept里不同的方法
 urlpatterns = [
     # CBV 类视图必须通过 .as_view() 转为可调用的视图函数进行挂载
     path("dept/", DeptView.as_view())
