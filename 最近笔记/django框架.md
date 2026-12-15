@@ -7250,7 +7250,7 @@ class ResponseResult:
             "message": message,
             "data":data
         }
-
+#业务上的操作失败
     @staticmethod
     def failure(message: str = "操作失败"):
         # 常规业务失败提示，状态码固定引用全局 FAILURE_CODE（110）
@@ -7258,7 +7258,7 @@ class ResponseResult:
             "code": ResponseStatus.FAILURE_CODE,
             "message": message
         }
-
+#权限上的操作失败
     @staticmethod
     def failure_code(message: str = "操作失败", code: int = ResponseStatus.FAILURE_CODE):
         # 支持自定义错误状态码（如 401 未认证、403 无权限），未传 code 时默认回退到 110
