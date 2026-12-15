@@ -7276,11 +7276,146 @@ class ResponseResult:
 
 
 
+#### **再次编写第一次写的类返回数据**
+
+ ##### ***`DeptView` 接入 `ResponseResult` 与模拟列表数据联调***
+
+工具类写完后，立刻回到 `dept/views.py` 进行接入联调（**阶段二：接入 `ResponseResult` 与手动 `json.dumps` 过渡版**）：
+1. 顶部先写了一段 JSON 响应格式规范注释；
+2. `get` 方法中先模拟单条字典 `user = {"id": 1, "username": "user1", "email": "user1@139.com"}` 测试，随后扩写为 **3 条用户对象的列表**（贴合前端表格所需的数组格式）；
+3. 通过 `ResponseResult.success_data(user)` 生成标准字典，再调用 Python 内置 `json.dumps(result)` 转为 JSON 字符串传给 `HttpResponse`。
+
+```python
+# dept/views.py（阶段二：接入 ResponseResult 与手动 json.dumps 过渡版）
+from django.views import View
+from django.http import HttpResponse
+
+# Create your views here.  部门业务处理  列表  新增  删除 修改
+"""
+json
+{
+    "code":"3", 业务状态码   1   2  3  200
+    "message":"",  提示信息
+    "data":[] 返回数据
+}
+"""
+from utils.response_result import ResponseResult
+import json
 
 
+class DeptView(View):
+    """当前视图一旦被匹配，会根据请求方式，自动调用对应的方法"""
+
+    def get(self, request):
+        user = [
+            {
+                "id": 1,
+                "username": "user1",
+                "email": "user1@139.com",
+            },
+            {
+                "id": 2,
+                "username": "user1",
+                "email": "user1@139.com",
+            }, {
+                "id": 3,
+                "username": "user1",
+                "email": "user1@139.com",
+            }
+
+        ]
+        # 获取统一响应结果
+        result = ResponseResult.success_data(user)
+        json_res = json.dumps(result)
+
+        return HttpResponse(json_res, content_type="application/json;charset=utf-8")
+
+    def post(self, request):
+        return HttpResponse("invoke post method", content_type="application/json;charset=utf-8")
+
+    def put(self, request):
+        return HttpResponse("invoke put method", content_type="application/json;charset=utf-8")
+
+    def delete(self, request):
+        return HttpResponse("invoke delete method", content_type="application/json;charset=utf-8")
+```
+
+- **联调结果与新痛点发现**：在 Apifox 再次发送 `GET http://localhost:8000/dept/`，不仅返回了标准的 `{code: 200, message: "操作成功", data: [...]}` JSON，右侧响应校验也从红叉变成了绿色的 `✓ 通过`！**但如果每个视图接口末尾都要手写 `import json`、`json.dumps(result)` 和 `HttpResponse(..., content_type="application/json;charset=utf-8")`，依然存在大量重复样板代码**——于是马上进行下一步抽取！
 
 
+ ##### ***二次抽离自定义工具类 `CustomerUtils` 并精简视图***
 
+1 新建 `utils/customer_utils.py` 封装 JSON 响应输出
+
+为了把“序列化 + 包装 `HttpResponse` + 声明编码响应头”彻底收口，老师在 `utils/` 下新建 `customer_utils.py`（注意看注释里的未来规划：后续加密、Token、统一获取请求参数也会陆续放进这个类）：
+
+```python
+# utils/customer_utils.py
+"""
+ 用户自定义工具类   加密  token  获取请求参数
+"""
+import json
+from django.http import HttpResponse
+
+
+class CustomerUtils:
+    @staticmethod
+    def response_json_data(data):
+        # 将 Python 字典/列表序列化为 JSON 字符串（此处使用默认 ensure_ascii=True）
+        json_data = json.dumps(data)
+        # 包装为 HttpResponse，显式声明响应类型为 JSON 及 UTF-8 编码
+        return HttpResponse(json_data, content_type="application/json;charset=utf-8")
+```
+
+> **两个核对与编码细节**：
+> 1. **命名像素核对**：实际文件名是 **`utils/customer_utils.py`**，类名是 **`CustomerUtils`**（非语音误听的 `CustomUtils`）；
+> 2. **关于 `ensure_ascii`**：课堂原版代码中调用的是 `json.dumps(data)`，未传 `ensure_ascii=False`，因此 HTTP 原始报文里的 `"操作成功"` 会以 `\u64cd\u4f5c\u6210\u529f` Unicode 转义形式传输，Apifox Pretty 视图与前端 `JSON.parse()` 均可正常显示中文；若希望调试 Raw 报文也直接可读中文，工程上可按需补充 `ensure_ascii=False`。
+
+2 `dept/views.py` 终版精简与工程全貌
+
+引入 `CustomerUtils` 后，`dept/views.py` 删掉不再需要的 `import json`，将 `get` 方法结尾压缩为极其干净的两行（**阶段三：本节终版**，`post`/`put`/`delete` 暂保留测试字符串待下节接真实数据库）：
+
+```python
+# dept/views.py（阶段三：使用 CustomerUtils 简化终版）
+from django.views import View
+from django.http import HttpResponse
+from utils.response_result import ResponseResult
+from utils.customer_utils import CustomerUtils
+
+
+class DeptView(View):
+    """当前视图一旦被匹配，会根据请求方式，自动调用对应的方法"""
+
+    def get(self, request):
+        user = [
+            {
+                "id": 1,
+                "username": "user1",
+                "email": "user1@139.com",
+            },
+            {
+                "id": 2,
+                "username": "user1",
+                "email": "user1@139.com",
+            }, {
+                "id": 3,
+                "username": "user1",
+                "email": "user1@139.com",
+            }
+
+        ]
+        result = ResponseResult.success_data(user)
+        return CustomerUtils.response_json_data(result)
+
+    def post(self, request):
+        return HttpResponse("invoke post method", content_type="application/json;charset=utf-8")
+
+    def put(self, request):
+        return HttpResponse("invoke put method", content_type="application/json;charset=utf-8")
+
+    def delete(self, request):
+        return HttpResponse("invoke delete method", content_type="application/json;charset=utf-8")
+```
 
 
 
