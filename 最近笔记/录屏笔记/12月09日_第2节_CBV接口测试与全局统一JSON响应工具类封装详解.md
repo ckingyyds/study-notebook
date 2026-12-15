@@ -147,12 +147,12 @@ class ResponseStatus:
 2. **为什么选 `@staticmethod` 而不是 `@classmethod`**：`@classmethod` 必须接收第一个参数 `cls`（类本身），适合用于操作类属性或做工厂构造器；而纯函数式工具完全独立于类和实例状态，用 `@staticmethod` 既无需传 `self`/`cls`，也能直接通过 `类名.方法名(...)` 调用，语义最纯粹。
 3. **关于 `@abstractmethod` 的特别提醒**：抽象方法使用 `abc` 模块的 `@abstractmethod` 装饰器修饰，**必须在继承了抽象基类（`ABC`）的抽象类中才具备强制子类重写的约束作用**；若在普通 Python 类中加上 `@abstractmethod`，运行时没有任何意义，也起不到约束作用。
 
-| 方法类型 | 装饰器 | 首参约定 | 是否依赖实例/类 | 常见调用方式 | 典型适用场景 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **实例方法** | 无（默认） | `self`（实例对象） | 依赖实例状态 | `obj.method()` | 需读取或修改对象自身属性（如视图 `get(self, request)`） |
-| **类方法** | `@classmethod` | `cls`（类对象） | 依赖类本身 | `Cls.method()` | 操作类属性、多态工厂方法（如 `from_dict` 构造器） |
-| **静态方法** | `@staticmethod` | 无强制首参 | 均不依赖 | `Cls.method()` | **工具类封装**（如 `ResponseResult.success()`、`CustomerUtils.response_json_data()`） |
-| **抽象方法** | `@abstractmethod` | 通常为 `self` | 依赖抽象基类 `ABC` | 子类重写后调用 | 规范接口契约；**仅在继承 `ABC` 的抽象类中生效，普通类中无效** |
+| 方法类型     | 装饰器               | 首参约定         | 是否依赖实例/类     | 常见调用方式         | 典型适用场景                                                                       |
+| :------- | :---------------- | :----------- | :----------- | :------------- | :--------------------------------------------------------------------------- |
+| **实例方法** | 无（默认）             | `self`（实例对象） | 依赖实例状态       | `obj.method()` | 需读取或修改对象自身属性（如视图 `get(self, request)`）                                       |
+| **类方法**  | `@classmethod`    | `cls`（类对象）   | 依赖类本身        | `Cls.method()` | 操作类属性、多态工厂方法（如 `from_dict` 构造器）                                              |
+| **静态方法** | `@staticmethod`   | 无强制首参        | 均不依赖         | `Cls.method()` | **工具类封装**（如 `ResponseResult.success()`、`CustomerUtils.response_json_data()`） |
+| **抽象方法** | `@abstractmethod` | 通常为 `self`   | 依赖抽象基类 `ABC` | 子类重写后调用        | 规范接口契约；**仅在继承 `ABC` 的抽象类中生效，普通类中无效**                                         |
 
 ### 3.2 编写 `utils/response_result.py` 四个核心静态方法
 

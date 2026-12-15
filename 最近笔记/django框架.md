@@ -7187,9 +7187,9 @@ Apifox 四种 HTTP 请求测试与未报 403 CSRF 解析
     - 如果你是手写数字，你得去全局搜索替换 `200`——**一不小心还会把 `price: 200`、`total: 200` 这些业务数据给误替换掉**，排查到怀疑人生。
     - 用了 `ResponseStatus.SUCCESS_CODE`，只需要改 `utils/response_status.py` 里的这一行，全项目 40 个接口瞬间全部同步变更。
 
- ##### ***在根目录新建 `utils` 包并编写 `utils/response_status.py`***
+ ##### **编写 `response_status.py`状态码管理文件**
 
-在项目根目录下新建全局通用工具包 **`utils`**，首先创建状态码管理文件 `utils/response_status.py`：
+在项目根目录下新建全局通用工具包 **`utils`**，首先创建**状态码管理文件** `utils/response_status.py`：
 
 - **常量命名规范**：Python 没有 `const` 关键字修饰不可变常量，行业通用规范是定义在类内、使用**全大写字母 + 下划线**命名的类属性（如 `SUCCESS_CODE`、`FAILURE_CODE`）来表示常量。
 
@@ -7208,7 +7208,74 @@ class ResponseStatus:
 > **像素核对备注**：状态码类名确认为 `ResponseStatus`，成功常量 `SUCCESS_CODE = 200`、失败常量 `FAILURE_CODE = 110`（注：课堂 `40:02` 演示全局同步修改时曾临时改为 `1`，`43:46` 已恢复为 `200`）。
 
 
+ ##### ***编写response_result.py统一响应结果文件***
 
+ 为什么工具方法必须加 `@staticmethod`？
+1. **不能用普通实例方法的原因**：普通方法默认绑定实例对象 `self`。但响应格式组装既不读取实例属性 `self.xxx`，也不读取类属性 `cls.xxx`。如果保留 `self`，每次使用都要多此一举先创建对象 `ResponseResult().success()`，浪费内存；如果直接删去 `self` 却不加装饰器，不仅触发 PyCharm 警告（`Usually first parameter of a method is named 'self'`），而且一旦实例化调用也会因 Python 自动传入 `self` 报错 `TypeError`。
+2. **为什么选 `@staticmethod` 而不是 `@classmethod`**：`@classmethod` 必须接收第一个参数 `cls`（类本身），适合用于操作类属性或做工厂构造器；而纯函数式工具完全独立于类和实例状态，用 `@staticmethod` 既无需传 `self`/`cls`，也能直接通过 `类名.方法名(...)` 调用，语义最纯粹。
+3. **关于 `@abstractmethod` 的特别提醒**：抽象方法使用 `abc` 模块的 `@abstractmethod` 装饰器修饰，**必须在继承了抽象基类（`ABC`）的抽象类中才具备强制子类重写的约束作用**；若在普通 Python 类中加上 `@abstractmethod`，运行时没有任何意义，也起不到约束作用。
+
+| 方法类型     | 装饰器               | 首参约定         | 是否依赖实例/类     | 常见调用方式         | 典型适用场景                                                                       |
+| :------- | :---------------- | :----------- | :----------- | :------------- | :--------------------------------------------------------------------------- |
+| **实例方法** | 无（默认）             | `self`（实例对象） | 依赖实例状态       | `obj.method()` | 需读取或修改对象自身属性（如视图 `get(self, request)`）                                       |
+| **类方法**  | `@classmethod`    | `cls`（类对象）   | 依赖类本身        | `Cls.method()` | 操作类属性、多态工厂方法（如 `from_dict` 构造器）                                              |
+| **静态方法** | `@staticmethod`   | 无强制首参        | 均不依赖         | `Cls.method()` | **工具类封装**（如 `ResponseResult.success()`、`CustomerUtils.response_json_data()`） |
+| **抽象方法** | `@abstractmethod` | 通常为 `self`   | 依赖抽象基类 `ABC` | 子类重写后调用        | 规范接口契约；**仅在继承 `ABC` 的抽象类中生效，普通类中无效**                                         |
+
+### 3.2 编写 `utils/response_result.py` 四个核心静态方法
+
+理清方法类型后，老师导入 `ResponseStatus`，在 `ResponseResult` 中设计了覆盖全场景的 4 个静态方法（注意 `success_data` 的第一个参数 `data` 刻意不限类型注解，以同时兼容单条 `dict` 和列表 `list`）：
+
+```python
+# utils/response_result.py
+"""
+@Author : 合肥一元数智科技有限公司
+@Date : 2026/12/9 14:41
+@Description : 统一响应结果
+"""
+from utils.response_status import ResponseStatus
+
+
+class ResponseResult:
+    @staticmethod
+    def success(message: str = "操作成功"):
+        # 仅返回状态码与提示信息，适合新增/修改/删除等不需要回传数据的成功操作
+        return {
+            "code": ResponseStatus.SUCCESS_CODE,
+            "message": message
+        }
+
+    @staticmethod
+    def success_data(data,message: str = "操作成功"):
+        # 携带业务数据返回（data 可为单条字典或列表），适合列表/详情查询场景
+        return {
+            "code": ResponseStatus.SUCCESS_CODE,
+            "message": message,
+            "data":data
+        }
+
+    @staticmethod
+    def failure(message: str = "操作失败"):
+        # 常规业务失败提示，状态码固定引用全局 FAILURE_CODE（110）
+        return {
+            "code": ResponseStatus.FAILURE_CODE,
+            "message": message
+        }
+
+    @staticmethod
+    def failure_code(message: str = "操作失败", code: int = ResponseStatus.FAILURE_CODE):
+        # 支持自定义错误状态码（如 401 未认证、403 无权限），未传 code 时默认回退到 110
+        return {
+            "code": code,
+            "message": message
+        }
+```
+
+> **四个方法选型速查**：
+> - `success(message="操作成功")` → 新增、修改、删除成功响应（无需 `data`）；
+> - `success_data(data, message="操作成功")` → 单条详情（传字典）或表格列表（传列表）查询成功响应；
+> - `failure(message="操作失败")` → 常规业务执行失败响应（固定码 `110`）；
+> - `failure_code(message="操作失败", code=110)` → 登录失效 `401`、无权限 `403` 等需前端拦截跳转的特殊错误码响应。
 
 
 
