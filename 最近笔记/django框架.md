@@ -7210,7 +7210,7 @@ class ResponseStatus:
 
  ##### ***编写response_result.py统一响应结果文件***
 
- 为什么工具方法必须加 `@staticmethod`？
+ 1.为什么工具方法必须加 `@staticmethod`？
 1. **不能用普通实例方法的原因**：普通方法默认绑定实例对象 `self`。但响应格式组装既不读取实例属性 `self.xxx`，也不读取类属性 `cls.xxx`。如果保留 `self`，每次使用都要多此一举先创建对象 `ResponseResult().success()`，浪费内存；如果直接删去 `self` 却不加装饰器，不仅触发 PyCharm 警告（`Usually first parameter of a method is named 'self'`），而且一旦实例化调用也会因 Python 自动传入 `self` 报错 `TypeError`。
 2. **为什么选 `@staticmethod` 而不是 `@classmethod`**：`@classmethod` 必须接收第一个参数 `cls`（类本身），适合用于操作类属性或做工厂构造器；而纯函数式工具完全独立于类和实例状态，用 `@staticmethod` 既无需传 `self`/`cls`，也能直接通过 `类名.方法名(...)` 调用，语义最纯粹。
 3. **关于 `@abstractmethod` 的特别提醒**：抽象方法使用 `abc` 模块的 `@abstractmethod` 装饰器修饰，**必须在继承了抽象基类（`ABC`）的抽象类中才具备强制子类重写的约束作用**；若在普通 Python 类中加上 `@abstractmethod`，运行时没有任何意义，也起不到约束作用。
@@ -7222,25 +7222,22 @@ class ResponseStatus:
 | **静态方法** | `@staticmethod`   | 无强制首参        | 均不依赖         | `Cls.method()` | **工具类封装**（如 `ResponseResult.success()`、`CustomerUtils.response_json_data()`） |
 | **抽象方法** | `@abstractmethod` | 通常为 `self`   | 依赖抽象基类 `ABC` | 子类重写后调用        | 规范接口契约；**仅在继承 `ABC` 的抽象类中生效，普通类中无效**                                         |
 
-### 3.2 编写 `utils/response_result.py` 四个核心静态方法
+ 2.编写 `utils/response_result.py` 四个核心静态方法
 
-理清方法类型后，老师导入 `ResponseStatus`，在 `ResponseResult` 中设计了覆盖全场景的 4 个静态方法（注意 `success_data` 的第一个参数 `data` 刻意不限类型注解，以同时兼容单条 `dict` 和列表 `list`）：
+理清方法类型后，导入 `ResponseStatus`模块，在 `ResponseResult` 中设计了覆盖全场景的 4 个静态方法（注意 `success_data` 的第一个参数 `data` 刻意不限类型注解，以同时兼容单条 `dict` 和列表 `list`）：
 
 ```python
 # utils/response_result.py
-"""
-@Author : 合肥一元数智科技有限公司
-@Date : 2026/12/9 14:41
-@Description : 统一响应结果
-"""
+统一响应结果
 from utils.response_status import ResponseStatus
-
 
 class ResponseResult:
     @staticmethod
-    def success(message: str = "操作成功"):
+    #规定message是str类型
+    def success(message: str = "操作成功(默认值)"):
         # 仅返回状态码与提示信息，适合新增/修改/删除等不需要回传数据的成功操作
         return {
+        #如果后面想改状态码,直接去status里面该就能全局改了
             "code": ResponseStatus.SUCCESS_CODE,
             "message": message
         }
