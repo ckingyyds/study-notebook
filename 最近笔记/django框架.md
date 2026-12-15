@@ -7281,9 +7281,8 @@ class ResponseResult:
  ##### ***`DeptView` 接入 `ResponseResult` 与模拟列表数据联调***
 
 工具类写完后，立刻回到 `dept/views.py` 进行接入联调（**阶段二：接入 `ResponseResult` 与手动 `json.dumps` 过渡版**）：
-1. 顶部先写了一段 JSON 响应格式规范注释；
-2. `get` 方法中先模拟单条字典 `user = {"id": 1, "username": "user1", "email": "user1@139.com"}` 测试，随后扩写为 **3 条用户对象的列表**（贴合前端表格所需的数组格式）；
-3. 通过 `ResponseResult.success_data(user)` 生成标准字典，再调用 Python 内置 `json.dumps(result)` 转为 JSON 字符串传给 `HttpResponse`。
+1. `get` 方法中先模拟单条字典 `user = {"id": 1, "username": "user1", "email": "user1@139.com"}` 测试，随后扩写为 **3 条用户对象的列表**（贴合前端表格所需的数组格式）；
+2. 通过 `ResponseResult.success_data(user)` 生成标准字典，再调用 Python 内置 `json.dumps(result)` 转为 JSON 字符串传给 `HttpResponse`。
 
 ```python
 # dept/views.py（阶段二：接入 ResponseResult 与手动 json.dumps 过渡版）
@@ -7291,14 +7290,7 @@ from django.views import View
 from django.http import HttpResponse
 
 # Create your views here.  部门业务处理  列表  新增  删除 修改
-"""
-json
-{
-    "code":"3", 业务状态码   1   2  3  200
-    "message":"",  提示信息
-    "data":[] 返回数据
-}
-"""
+
 from utils.response_result import ResponseResult
 import json
 
