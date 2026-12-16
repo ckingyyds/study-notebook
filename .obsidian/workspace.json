@@ -59,18 +59,18 @@
             }
           },
           {
-            "id": "99ab4bd738f28e34",
+            "id": "95ddbba86abe67d5",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解.md",
-                "mode": "source",
+                "file": "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
               "icon": "lucide-file",
-              "title": "12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解"
+              "title": "12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解"
             }
           },
           {
@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,12 +295,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "95ddbba86abe67d5",
   "lastOpenFiles": [
+    "前后端不要慌.md",
     "最近笔记/录屏笔记/12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解.md",
     "最近笔记/django框架.md",
     "最近笔记/assets/image90.png",
-    "前后端不要慌.md",
     "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
     "笔记大全(备份)/其他技术/markdown文档陆续补充.md",
     "Pasted image 20261214184725.png",
