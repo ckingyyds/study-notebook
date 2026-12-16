@@ -8257,17 +8257,54 @@ npm install axios
 
 - Axios 官方用例最顶部展示的是 CommonJS 写法：`const axios = require('axios');`（以及带类型推断的 `require('axios').default`）。
 - 而在当前 Vue CLI 工程的 ES6 模块化开发模式下，我们可以像 Python 中 `import ...` 一样，直接使用 `import ... from ...` 从已安装进 `node_modules` 的包中导入：
-
+AxiosView.vue中
 ```javascript
+<script>
 import axios from "axios";
+...
+</script>
 ```
 
+#### **5.写AxiosView.vue**
+复制文档中的用例到
+AxiosView.vue中的getMethod中
+```js
+methods: {  
+    getMethod() {  
+// 向给定ID的用户发起请求  
+      axios.get('/user?action=one')  
+          .then(function (response) {  
+            // 处理成功情况  
+            console.log(response);  
+          })  
+          .catch(function (error) {  
+            // 处理错误情况  
+            console.log(error);  
+          })  
+          .finally(function () {  
+            // 总是会执行  
+          });  
+    },  
+    postMethod() {  
+  
+    }
+```
 
+我们可以把 Axios 的链式回调机制直接类比成 Python 中的 `try / except / finally` 异常处理机制：
 
+| Axios 回调方法               | Python 类比     | 触发条件                           | 实际开发取舍                           |
+| :----------------------- | :------------ | :----------------------------- | :------------------------------- |
+| `.then(response => ...)` | `try` 成功后续逻辑  | HTTP 请求本身通信成功（如返回 `200`）       | **必写**，用于拿到响应并处理业务数据             |
+| `.catch(error => ...)`   | `except` 捕获异常 | HTTP 请求失败（如 `404`、`500`、断网、超时） | 若后续在全局拦截器里统一兜底报错，局部可省略           |
+| `.finally(() => ...)`    | `finally` 收尾块 | 无论请求成功还是失败，最终**必定执行**          | 按需编写（常用于关闭 Loading 加载动画、重置按钮状态等） |
 
+再提状态码
+HTTP 状态码与业务状态码辨析
 
+这里有一个极易混淆但非常核心的概念：**HTTP 协议状态码与后端业务状态码是两码事**。
 
-
+- **HTTP 协议状态码（决定走 `.then()` 还是 `.catch()`）**：只要网络通信正常到达后端并拿到 HTTP `200` 响应，Axios 就会判定这次 HTTP 请求成功并进入 `.then()`；如果遇到 `404`、`500` 或网络异常，才会进入 `.catch()`。
+- **后端业务状态码（在 `.then()` 内部判断业务成败）**：即使后端返回的 JSON 里业务状态码是 `110` 或 `500`（比如校验失败、数据不存在），只要这趟 HTTP 响应头状态码仍是 `200`，程序依然会走进 `.then()`，需要我们手动取出响应体里的 `code`（例如约定 `200` 或 `20000` 代表业务成功）再做分支处理。
 
 
 
