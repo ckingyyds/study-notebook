@@ -7991,6 +7991,7 @@ flowchart TD
 > 留意 `createRouter` 中的 `routes: constantRoutes`：应用初始创建路由器时**只加载静态路由**，动态路由 `asyncRoutes` 并不会在初始化时直接挂载，而是留到登录后由 `permission.js` 通过 `router.addRoutes(accessRoutes)` 按角色动态追加。
 
 #### ***3 `constantRoutes` 与 `asyncRoutes` 核心设计对比***
+静态就是每个人都能访问到的页面,动态是部分身份才可以访问的页面
 
 | 对比维度 | `constantRoutes`（静态路由） | `asyncRoutes`（动态路由） |
 | :--- | :--- | :--- |

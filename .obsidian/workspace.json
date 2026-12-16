@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,10 +295,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "ab55c25ceea8a288",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
+    "最近笔记/django框架.md",
     "前后端不要慌.md",
     "笔记大全(备份)/其他技术/markdown文档陆续补充.md",
     "Pasted image 20261214184725.png",
