@@ -8265,7 +8265,7 @@ import axios from "axios";
 </script>
 ```
 
-#### **5.写AxiosView.vue**
+#### **5.写AxiosView.vue并测试**
 复制文档中的用例到
 AxiosView.vue中的getMethod中
 ```js
@@ -8283,6 +8283,7 @@ methods: {
           })  
           .finally(function () {  
             // 总是会执行  
+            console.log('-----finally-------');
           });  
     },  
     postMethod() {  
@@ -8305,6 +8306,31 @@ HTTP 状态码与业务状态码辨析
 
 - **HTTP 协议状态码（决定走 `.then()` 还是 `.catch()`）**：只要网络通信正常到达后端并拿到 HTTP `200` 响应，Axios 就会判定这次 HTTP 请求成功并进入 `.then()`；如果遇到 `404`、`500` 或网络异常，才会进入 `.catch()`。
 - **后端业务状态码（在 `.then()` 内部判断业务成败）**：即使后端返回的 JSON 里业务状态码是 `110` 或 `500`（比如校验失败、数据不存在），只要这趟 HTTP 响应头状态码仍是 `200`，程序依然会走进 `.then()`，需要我们手动取出响应体里的 `code`（例如约定 `200` 或 `20000` 代表业务成功）再做分支处理。
+
+在终端启动前端服务做一次实测：
+
+```powershell
+npm run serve
+```
+
+打开 Chrome 访问 `http://localhost:8080/#/axios`，右键“检查”打开 DevTools 并切到 `Network` 面板，点击页面上的 `GET` 按钮：
+1. **`Network` 面板现象**：出现一条请求 `user?action=one`，展开 `Headers` 可见：
+   - `Request URL`: `http://localhost:8080/user?action=one`（因为传入的是相对路径 `/user?action=one`，默认拼接到当前前端服务 `localhost:8080` 上）
+   - `Request Method`: `GET`
+   - `Status Code`: `404 Not Found`（因为此时 `8080` 前端服务下并没有这个后端接口）
+   - `Remote Address`: `127.0.0.1:8080`
+2. **`Console` 面板现象**：由于 HTTP 状态码是 `404`，请求没有进入 `.then()`，而是直接走进了 `.catch()` 打印出错误对象：
+   - `AxiosError: Request failed with status code 404`
+   - 紧接着 `.finally()` 也正常触发，输出 `-----finally-------`。
+
+
+
+
+
+
+
+
+
 
 
 
