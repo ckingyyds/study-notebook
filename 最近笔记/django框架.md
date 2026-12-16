@@ -8529,6 +8529,28 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
 
 就像在Django后端中我们会抽离 `CustomUtils`、统一响应类一样，前端工程中我们也会在 `src/utils/`（或 `http/`）目录下新建一个专门的工具模块 `src/utils/request.js`，通过 **`axios.create(...)`** 创建一个带有统一默认配置的 **Axios 实例（`instance`）**。往后所有业务请求都由这个 `instance` 来发，组件中只需写后半段资源路径（如 `/user?action=one`），前缀自动由实例拼上。
 
+**造一个“提前配好默认参数的专属版 Axios”，打包放进 `src/utils/request.js`，以后整个项目发请求都直接用它，不再到处用原装的 `axios`。**
+
+看一组**改造前 vs 改造后**的对比，你就立刻明白它省了多少事：
+
+```javascript
+// ❌ 以前：每个页面都要引入原装 axios，每次都要手写完整的网址
+import axios from 'axios'
+
+axios.get('http://localhost:8000/user?action=list')
+axios.post('http://localhost:8000/user?action=add', data)
+```
+
+
+```javascript
+// ✅ 现在：引入你自己封装好的 request.js，只写后面的短路径就行
+import request from '@/utils/request'
+
+request.get('/user?action=list')          // Axios 会自动拼成 http://localhost:8000/user?action=list
+request.post('/user?action=add', data)    // 自动带上 5 秒超时等统一配置
+```
+
+
  ##### **==🔴2 创建 `src/utils/request.js` 实例与 `timeout` 超时配置==**
 
 对照 Axios 中文文档的“Axios 实例”章节，我们在 `src/utils/` 目录下新建 `request.js`，先写出实例创建与默认导出代码：
@@ -8553,12 +8575,15 @@ export default instance;
 ```
 
 关键配置项解析：
+- **`const instance = axios.create({ ... })`（克隆一个专属实例）** 不直接去改官方原装 `axios` 的全局配置，而是专门拷贝出一个新对象 `instance` 来服务当前的 Django 后端。就像 Python 的 `requests.Session()`，以后如果项目还要连别的外部接口（比如 AI 接口、地图接口），各自建各自的实例，配置互不打架。
 - **`baseURL`**：基础请求前缀(公共部分)（如 `'http://localhost:8000/'`）。只要后面发起请求时传入相对路径（例如 `/user?action=one`），Axios 就会自动将 `baseURL` 与相对路径拼接为完整 URL；注意这里即使存在跨模块请求（如 `/user`、`/dept`、`/role`），它们公共的协议 + 域名 + 端口都可以统一收口在 `baseURL`。
 - **`timeout`**：请求超时时间，**单位是毫秒（ms）**，`5000` 即 `5` 秒（`1000` 为 `1` 秒）。如果设得太小（如 `1000`），当后端接口稍慢（超过 1 秒未返回响应）时，前端就会直接中断等待并抛出超时错误进入 `.catch()`；一般建议设置为 `3000`～`5000` 毫秒。
 - **`headers`**：统一自定义请求头参数（当前暂不需要自定义，先保留注释）。
 - **`export default instance;`**：使用 ES6 默认导出语法把实例暴露出去，供其他 Vue 组件或接口模块按需导入。
 
-##### 4.3 演示组件接入 `instance.put`、ESLint 变量检查与 `baseURL` 端口切换验证
+
+ ##### ==🔴**3 演示view组件接入 `instance.put`、ESLint 变量检查与 `baseURL` 端口切换验证**==
+
 
 接下来我们回到 `src/views/AxiosView.vue`，把刚封装的实例用起来：
 1. 在 `<script>` 顶部导入我们封装的实例（其中 `@` 是 Vue CLI 配置的路径别名，指向 `src/` 目录）：
