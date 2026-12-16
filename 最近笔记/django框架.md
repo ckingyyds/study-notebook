@@ -8713,8 +8713,11 @@ export default instance;
 
 我们先查看并修改练习项目 `src/utils/request.js`，在请求拦截器的成功回调第 17 行添加一条 `console.log` 验证信息，确认每次发请求都会经过此处。
 
-**`vue_2617/src/utils/request.js`（添加请求拦截器日志版，第 1–35 行完整还原）：**
 
+拦截器前面写上instance.    表示是instance的拦截器
+`axios` 和 `instance` 是两个互不干扰的对象——**如果你忘了把前面的 `axios.` 改成 `instance.`，你在页面里调 `instance.get()` / `instance.put()` 时，拦截器压根不会触发。** 所以写成 `instance.interceptors...` 是 100% 正确的。
+
+`vue_2617/src/utils/request.js`
 ```javascript
 import axios from 'axios'
 
@@ -8754,55 +8757,6 @@ export default instance;
 2. **将 `getMethod()` 中的 `axios.get(...)` 替换为 `instance.get(...)` 测试通畅接口**：
    修改 `AxiosView.vue` 第 28 行后，`getMethod()` 通过 `instance` 请求外部天气接口（由于传入了完整 `https://...` 绝对路径，本次请求直接发往目标地址）。
 
-**`vue_2617/src/views/AxiosView.vue`（`getMethod` 与 `putMethod` 关键源码）：**
-
-```javascript
-import axios from "axios";
-import instance from "@/utils/request";
-
-export default {
-  name: "AxiosView",
-  methods: {
-    getMethod() {
-      let that = this;
-      // axios.get('https://api.shanhe.kim/API/天气.php?city=...')
-      instance.get('https://api.shanhe.kim/API/天气.php', {
-        params: {
-          city: "合肥"
-        }
-      }).then(function (response) {
-        // 处理成功情况  {code,message,data}
-        let resp_data = response.data;
-        if (resp_data.code == 200) {
-          that.$message.success(resp_data.msg)
-        } else {
-          that.$message.error(resp_data.msg)
-        }
-      })
-        .catch(function (error) {
-          // 处理错误情况
-          console.log(error);
-        })
-        .finally(function () {
-          // 总是会执行
-          console.log('-----finally-------')
-        });
-    },
-    // ... postMethod() 略
-    putMethod() {
-      let user = {
-        id: 1,
-        username: "user1",
-        password: "123456"
-      }
-      //
-      instance.put('/user?action=edit', user).then(response => {
-        console.log('--------------then', response)
-      })
-    }
-  }
-}
-```
 
 刷新页面点击 `GET` 按钮后，页面顶部弹出绿色提示 `"获取成功"`，Console 按顺序打印：
 ```text
