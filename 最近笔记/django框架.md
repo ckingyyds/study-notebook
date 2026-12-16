@@ -8032,7 +8032,7 @@ export default {
 
 #### **2. `src/utils/request.js` 实例创建与拦截器源码解析**
 
-在 `src/utils/` 目录下包含 `auth.js`、`get-page-title.js`、`index.js`、`request.js` 和 `validate.js` 五个工具文件。其中，前后端分离模式下所有发往后端的异步 HTTP 请求，都会统一通过 `src/utils/request.js` 封装的 Axios 实例来发送和预处理,我们主要关注这个文件。
+在 `src/utils/` 目录下包含 `auth.js`、`get-page-title.js`、`index.js`、`request.js` 和 `validate.js` 五个工具文件。其中，前后端分离模式下所有发往后端的异步 HTTP 请求，**都会统一通过 `src/utils/request.js` 封装的 Axios 实例来发送和预处理,我们主要关注这个文件。**
 
 以下是 `src/utils/request.js` 的核心源码（第 1–53 行）：
 
@@ -8103,13 +8103,13 @@ service.interceptors.response.use(
 
 观察响应拦截器可以发现，模板默认并没有沿用 HTTP 常见的 `200` 作为成功状态码，而是定义了一套自定义业务状态码：
 
-| 状态码 | 模板定义含义 | 触发后的全局处理动作 |
-| :--- | :--- | :--- |
-| **`20000`** | 请求处理成功 | 校验通过（不进入报错分支） |
-| **`!== 20000`** | 通用业务错误 | 调用 Element UI `Message` 弹出错误提示（持续 `5000ms`），并返回 `Promise.reject` |
-| **`50008`** | `Illegal token`（非法或被篡改的 Token） | 弹出 `MessageBox.confirm` 确认框提示登出，点击 `Re-Login` 后派发 `user/resetToken` 并刷新页面 |
-| **`50012`** | `Other clients logged in`（当前账号已在其他客户端登录） | 同上，引导用户重置 Token 并重新登录 |
-| **`50014`** | `Token expired`（Token 已过期） | 同上，引导用户重置 Token 并重新登录 |
+| 状态码             | 模板定义含义                                   | 触发后的全局处理动作                                                                |
+| :-------------- | :--------------------------------------- | :------------------------------------------------------------------------ |
+| **`20000`**     | 请求处理成功                                   | 校验通过（不进入报错分支）                                                             |
+| **`!== 20000`** | 通用业务错误                                   | 调用 Element UI `Message` 弹出错误提示（持续 `5000ms`），并返回 `Promise.reject`          |
+| **`50008`**     | `Illegal token`（非法或被篡改的 Token）           | 弹出 `MessageBox.confirm` 确认框提示登出，点击 `Re-Login` 后派发 `user/resetToken` 并刷新页面 |
+| **`50012`**     | `Other clients logged in`（当前账号已在其他客户端登录） | 同上，引导用户重置 Token 并重新登录                                                     |
+| **`50014`**     | `Token expired`（Token 已过期）               | 同上，引导用户重置 Token 并重新登录                                                     |
 
 > [!TIP]
 > **前后端状态码规范对齐策略**：由于前端模板中多处逻辑已经固定了 `20000` 与 `50008`/`50012`/`50014` 这套状态码编码约定，在后续对接后端（例如运行在 `http://localhost:8000` 的后端项目）时，我们有两种对齐方案：
@@ -8118,7 +8118,9 @@ service.interceptors.response.use(
 
 理解了 `request.js` 底层封装原理后，我们接下来就可以参考 Axios 中文文档（`axios-http.cn/docs/example`）的基础语法，先在一个干净的脚手架项目中专门把 Axios 的用法练熟。
 
-
+### **Axios讲解**
+Axios 中文文档
+https://www.axios-http.cn/docs/example
 
 
 
