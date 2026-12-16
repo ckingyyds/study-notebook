@@ -532,7 +532,7 @@ export default {
 
 ##### 3.2 `src/utils/request.js` 实例创建与拦截器源码解析
 
-在 `src/utils/` 目录下包含 `auth.js`、`get-page-title.js`、`index.js`、`request.js` 和 `validate.js` 五个工具文件。其中，前后端分离模式下所有发往后端的异步 HTTP 请求，都会统一通过 `src/utils/request.js` 封装的 Axios 实例来发送和预处理。
+在 `src/utils/` 目录下包含 `auth.js`、`get-page-title.js`、`index.js`、`request.js` 和 `validate.js` 五个工具文件。其中，前后端分离模式下所有发往后端的异步 HTTP 请求，都会统一通过 `src/utils/request.js` 封装的 Axios 实例来发送和预处理,我们主要关注这个文件。
 
 以下是 `src/utils/request.js` 的核心源码（第 1–53 行）：
 

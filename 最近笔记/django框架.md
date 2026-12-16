@@ -7949,7 +7949,7 @@ new Vue({
 > 在刚刚拿到模板、还未编写登录页面和后端 Token 鉴权接口的阶段，`src/permission.js` 中的 `router.beforeEach` 路由守卫逻辑是**全部注释掉**的。原因很简单：路由守卫会在每次路由跳转前拦截并校验登录态（`getToken()`），一旦打开注释且当前没有合法 Token 和用户信息接口，后续在开发测试普通业务组件时就会不断被拦截重定向，影响业务页面的推进。等后续写到登录与鉴权业务时，我们再放开注释。
 
 > [!解开注释后的核心三步动态路由挂载链路]
-> 当用户成功登录并携带 Token 访问业务页面、且 Vuex 中尚未拉取过 `roles`（`hasRoles` 为假）时，`router.beforeEach` 会按顺序执行以下三步核心动作：
+> 当用户成功登录并携带 Token身份令牌 访问业务页面、且 Vuex 中尚未拉取过 `roles`（`hasRoles` 为假）时，`router.beforeEach` 会按顺序执行以下三步核心动作：
 > 1. **第一步（获取角色信息）**：执行 `const { roles } = await store.dispatch('user/getInfo')`，向后端发起异步请求获取当前登录用户的身份信息，解构出权限角色数组 `roles`（注意注释要求：`roles` 必须是数组形式，例如 `['admin']` 或 `['developer', 'editor']`）。
 >2. **第二步（生成动态路由）**：执行 `const accessRoutes = await store.dispatch('permission/generateRoutes', roles)`，把拿到的 `roles` 传入 Vuex 的权限模块，根据路由配置中的角色限制过滤并生成当前角色专属的可访问路由表 `accessRoutes`。
 >3. **第三步（更新并挂载路由）**：先同步 `router.options.routes = store.getters.permission_routes` 用于侧边栏菜单渲染，再调用 `router.addRoutes(accessRoutes)` 将动态生成的路由正式注册到 Vue Router 实例中；最后通过 `next({ ...to, replace: true })` 确保动态路由挂载完成后重新进入目标地址且不留下冗余历史记录。
