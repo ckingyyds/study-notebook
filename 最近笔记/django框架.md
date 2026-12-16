@@ -8324,6 +8324,8 @@ npm run serve
    - 紧接着 `.finally()` 也正常触发，输出 `-----finally-------`。
 
 
+---
+
 #### **6.对接在线天气接口并测试**
 喵的,这里到后面的录屏卡住了
 
@@ -8613,6 +8615,7 @@ export default instance;
 ```
 
 在刷新测试过程中，我们连续遇到了两个极具代表性的现象：
+首先会直接请求失败,这我们不用管
 1. **`baseURL` 自动拼接与“一处修改、全局生效”实测**：
    - 当 `request.js` 中 `baseURL` 为 `'http://localhost:8000/'` 时，点击 `PUT` 按钮，`Network` 中发出的请求 URL 自动变成了 **`http://localhost:8000/user?action=edit`**。
    - 随后我们只把 `src/utils/request.js` 第 6 行的 `baseURL` 改为 `'http://localhost:9000/'`，**`AxiosView.vue` 一行代码都不动**，保存后再点击 `PUT`，`Network` 中的请求地址立即自动变成了 **`http://localhost:9000/user?action=edit`**！
@@ -8620,17 +8623,19 @@ export default instance;
 
 ---
 
-#### 五、在 `request.js` 中接入请求拦截器与响应拦截器骨架（40:56 - 44:29）
+#### **8.在 `request.js` 中接入请求拦截器与响应拦截器骨架**
 
-##### 5.1 统一携带 Token 与统一处理响应的拦截器需求
+ ##### ==🔴**1.统一携带 Token 与统一处理响应的拦截器需求**==
 
 虽然 `instance` 已经帮我们统一管住了 `baseURL` 和 `timeout`，但在真实业务开发中还有两个重复劳动痛点没解决：
 1. **请求前重复操作（如自动携带 Token）**：前后端分离模式下，用户登录成功后会获得一个用于识别身份的 `Token`。后续每一次受保护的请求都必须带着这个 `Token`，总不能在几十个请求里每次都手动往请求头/参数里塞一遍。
 2. **响应后重复处理（如全局错误提示、统一解包）**：目前我们在每个请求后面都要自己写 `.then()` 判断状态、自己写 `.catch()` 打印或弹出错误，代码非常冗余。
 
-为此，Axios 在每个实例上都内置了两大拦截钩子——**请求拦截器（`interceptors.request`）**与**响应拦截器（`interceptors.response`）**。
+为此，Axios 在每个实例上都内置了两大拦截钩子——**请求拦截器（`interceptors.request`）与响应拦截器（`interceptors.response`）**。
 
-##### 5.2 `src/utils/request.js` 完整拦截器骨架与执行时机
+
+ ##### ==🔴**2. `src/utils/request.js` 完整拦截器骨架与执行时机**==
+
 
 打开 Axios 中文文档的拦截器章节（`https://axios-http.cn/docs/interceptors`），我们将拦截器模板复制到 `src/utils/request.js` 的 `export default instance;` 之前，并将模板中的 `axios.interceptors` 全部替换为我们自己创建的实例 **`instance.interceptors`**（同时保留测试后的 `baseURL: 'http://localhost:9000/'`）。本节结束时 `src/utils/request.js` 完整像素级源码如下：
 
