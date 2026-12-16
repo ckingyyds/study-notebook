@@ -7941,7 +7941,7 @@ new Vue({
 ### **路由解析**
 二、路由守卫 `permission.js` 与静/动态路由权限拆分设计（03:26 - 13:16）
 
-#### ***1 `permission.js` 全局路由守卫与动态挂载链路***
+#### ***1 .`permission.js` 全局路由守卫与动态挂载链路***
 
 在 `src/main.js` 第 16 行通过 `import '@/permission'` 引入的 `src/permission.js`，是整个后台系统实现**登录鉴权与动态权限菜单渲染**的核心调度脚本。
 
@@ -7968,7 +7968,7 @@ flowchart TD
     I --> J["next({ ...to, replace: true }) 确保挂载完成后进入目标路由"]
 ```
 
-#### ***2 `src/router/index.js` 静态路由与动态路由***
+#### ***2. `src/router/index.js` 静态路由与动态路由***
 
 此前我们在学习基础 Vue Router 时，只需要维护一个平铺的 `routes` 数组并传入 `new Router` 即可；但在真实的企业后台项目中，不同身份的用户登录后看到的菜单和可访问页面是不同的（例如管理员能看到系统管理，普通教师或学生只能看到资源中心等模块）。因此，开源模板将路由配置明确拆分为 **`constantRoutes`（静态路由）** 与 **`asyncRoutes`（动态路由）** 两大部分。
 
@@ -7990,7 +7990,7 @@ flowchart TD
 > [!IMPORTANT]
 > 留意 `createRouter` 中的 `routes: constantRoutes`：应用初始创建路由器时**只加载静态路由**，动态路由 `asyncRoutes` 并不会在初始化时直接挂载，而是留到登录后由 `permission.js` 通过 `router.addRoutes(accessRoutes)` 按角色动态追加。
 
-#### ***3 `constantRoutes` 与 `asyncRoutes` 核心设计对比***
+#### ***3. `constantRoutes` 与 `asyncRoutes` 核心设计对比***
 静态就是每个人都能访问到的页面,动态是部分身份才可以访问的页面
 
 | 对比维度 | `constantRoutes`（静态路由） | `asyncRoutes`（动态路由） |
@@ -8001,6 +8001,123 @@ flowchart TD
 | **挂载时机** | 执行 `createRouter()` 初始化路由器时直接默认挂载 | 登录后在 `permission.js` 守卫中先由 `permission/generateRoutes` 过滤，再调用 `router.addRoutes` 追加 |
 
 ---
+
+
+### **视图和axios解析**
+#### 1. `src/views/` 业务占位目录与模板组件结构
+
+展开模板工程的 `src/views/` 目录，可以看到里面已经预先搭建好了各个业务模块对应的子目录与基础文件：
+
+- `ai/`、`attendance/`、`clazz/`、`course/`、`dashboard/`、`dept/`、`login/`、`online/`、`role/`、`student/`、`template/`、`user/`，以及根目录下的 `404.vue`。
+
+打开其中的 `src/views/user/index.vue` 可以确认，这些目录当前只是用于匹配路由结构的**占位骨架文件**，内部还没有编写具体业务逻辑，后续需要我们按模块逐一填充实现：
+
+```vue
+<template>
+  <h1>hello user</h1>
+</template>
+
+<script>
+export default {
+  data() {
+    return {}
+  }
+}
+</script>
+
+<style scoped lang="scss">
+
+</style>
+```
+
+#### **2. `src/utils/request.js` 实例创建与拦截器源码解析**
+
+在 `src/utils/` 目录下包含 `auth.js`、`get-page-title.js`、`index.js`、`request.js` 和 `validate.js` 五个工具文件。其中，前后端分离模式下所有发往后端的异步 HTTP 请求，都会统一通过 `src/utils/request.js` 封装的 Axios 实例来发送和预处理,我们主要关注这个文件。
+
+以下是 `src/utils/request.js` 的核心源码（第 1–53 行）：
+
+```javascript
+import axios from 'axios'
+import { MessageBox, Message } from 'element-ui'
+import store from '@/store'
+import { getToken } from '@/utils/auth'
+
+// create an axios instance
+const service = axios.create({
+  baseURL: "http://localhost:8000", // url = base url + request url
+  // withCredentials: true, // send cookies when cross-domain requests
+  timeout: 5000 // request timeout
+})
+
+// request interceptor
+service.interceptors.request.use(
+  config => {
+    if (store.getters.token) {
+      config.headers['X-Token'] = getToken()
+    }
+    return config
+  },
+  error => {
+    // do something with request error
+    console.log(error) // for debug
+    return Promise.reject(error)
+  }
+)
+
+// response interceptor
+service.interceptors.response.use(
+  response => {
+    const res = response.data
+    // if the custom code is not 20000, it is judged as an error.
+    if (res.code !== 20000) {
+      Message({
+        message: res.message || 'Error',
+        type: 'error',
+        duration: 5 * 1000
+      })
+
+      // 50008: Illegal token; 50012: Other clients logged in; 50014: Token expired;
+      if (res.code === 50008 || res.code === 50012 || res.code === 50014) {
+        // to re-login
+        MessageBox.confirm('You have been logged out, you can cancel to stay on this page, or log in again', 'Confirm log out', {
+          confirmButtonText: 'Re-Login',
+          cancelButtonText: 'Cancel',
+          type: 'warning'
+        }).then(() => {
+          store.dispatch('user/resetToken').then(() => {
+            location.reload()
+          })
+        })
+      }
+      return Promise.reject(new Error(res.message || 'Error'))
+    }
+    // 正常响应分支（code === 20000）会返回 res，并在文件末尾通过 export default service 导出实例
+```
+
+核心结构拆解如下：
+1. **创建 Axios 实例（`axios.create`）**：通过 `baseURL: "http://localhost:8000"` 统一指定后端服务基础地址（后续具体接口只需写相对路径，实际请求路径为 `baseURL + request url`），并设置请求超时时间 `timeout: 5000`（5 秒）。
+2. **请求拦截器（`service.interceptors.request.use`）**：在每次请求发出前自动检查 `store.getters.token`，只要存在 Token，就自动通过 `config.headers['X-Token'] = getToken()` 把身份凭证放进请求头携带给后端，省去每个接口重复手动传参。
+3. **响应拦截器（`service.interceptors.response.use`）**：对后端返回的数据 `const res = response.data` 做全局统一校验与错误弹窗提示，避免在每个业务组件里重复写异常判断。
+
+#### **3. 业务状态码与 Token 异常码规范对齐策略**
+
+观察响应拦截器可以发现，模板默认并没有沿用 HTTP 常见的 `200` 作为成功状态码，而是定义了一套自定义业务状态码：
+
+| 状态码 | 模板定义含义 | 触发后的全局处理动作 |
+| :--- | :--- | :--- |
+| **`20000`** | 请求处理成功 | 校验通过（不进入报错分支） |
+| **`!== 20000`** | 通用业务错误 | 调用 Element UI `Message` 弹出错误提示（持续 `5000ms`），并返回 `Promise.reject` |
+| **`50008`** | `Illegal token`（非法或被篡改的 Token） | 弹出 `MessageBox.confirm` 确认框提示登出，点击 `Re-Login` 后派发 `user/resetToken` 并刷新页面 |
+| **`50012`** | `Other clients logged in`（当前账号已在其他客户端登录） | 同上，引导用户重置 Token 并重新登录 |
+| **`50014`** | `Token expired`（Token 已过期） | 同上，引导用户重置 Token 并重新登录 |
+
+> [!TIP]
+> **前后端状态码规范对齐策略**：由于前端模板中多处逻辑已经固定了 `20000` 与 `50008`/`50012`/`50014` 这套状态码编码约定，在后续对接后端（例如运行在 `http://localhost:8000` 的后端项目）时，我们有两种对齐方案：
+> 1. **后端适配前端规范（推荐，改动最集中）**：在后端统一响应封装中，将成功业务码返回为 `20000`，并在 Token 校验拦截处对应返回 `50008` / `50012` / `50014`；
+> 2. **前端统一调整**：若后端已定死 `200` 等状态码，则需在 `src/utils/request.js` 等位置统一修改判断条件。
+
+理解了 `request.js` 底层封装原理后，我们接下来就可以参考 Axios 中文文档（`axios-http.cn/docs/example`）的基础语法，先在一个干净的脚手架项目中专门把 Axios 的用法练熟。
+
 
 
 
