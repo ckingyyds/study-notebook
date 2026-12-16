@@ -8124,9 +8124,6 @@ service.interceptors.response.use(
 
 **Axios 就是前端专门用来向后端发 `GET`、`POST`、`PUT`、`DELETE` 等 HTTP 请求的工具库。**
 
-
-
-
 你可以直接把它理解成 **JavaScript 版的 Python `requests` 库**——它是连接你 Vue 前端和 Django 后端的“快递员”，负责把前端的表单数据、搜索条件发给 Django，再把 Django 返回的 JSON 数据拿回来塞进 `<el-table>` 里展示。
 
 Axios 中文文档
