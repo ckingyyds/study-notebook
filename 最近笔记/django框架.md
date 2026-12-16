@@ -8384,7 +8384,7 @@ axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
  3. 回调中 `this.$message` 报错剖析与 `let that = this` 解决方案
 
 拿到 `resp_data` 后，我们自然想根据 `resp_data.code == 200` 结合之前已经全局集成的 Element UI 消息提示组件，给用户弹出提示框：
-
+这是Element UI自带的:this.$message就是弹窗
 ```javascript
 if (resp_data.code == 200) {
   this.$message.success(resp_data.msg)
@@ -8394,7 +8394,7 @@ if (resp_data.code == 200) {
 ```
 
 但保存后刷新页面点击 `GET`，控制台直接报错，提示找不到 `$message`！
-
+TypeError: Cannot read properties of undefined (reading'$message')
 **原因深度剖析**：  
 `this.$message` 挂载在外部的 **Vue 组件实例** 上；而在 `.then(function (response) { ... })` 中，我们使用的是 `function (response) { ... }` 这种**嵌套的普通匿名函数**。在 JavaScript 中，普通函数内部拥有自己独立的 `this` 绑定，进入回调函数后作用域已发生改变，此时的 `this` 不再指向外部 Vue 组件实例（而是 `undefined`），所以 `this.$message` 必然报错。
 
@@ -8432,8 +8432,10 @@ if (resp_data.code == 200) {
 ```
 
 再次刷新页面并点击 `GET` 按钮，页面顶部立即弹出绿色的 Element UI 成功提示框 **`获取成功`**，业务状态码判断与界面反馈全部打通！
-
+![image90](assets/image90.png)
 ---
+
+
 
 #### 三、GET 的 `params` 配置项传参与 POST 默认 JSON 请求体发送（19:58 - 26:52）
 
