@@ -8626,12 +8626,18 @@ export default instance;
 #### **8.在 `request.js` 中接入请求拦截器与响应拦截器骨架**
 
  ##### ==🔴**1.统一携带 Token 与统一处理响应的拦截器需求**==
+在上一节中，我们已经在 `src/utils/request.js` 中通过 `axios.create(...)` 创建并导出了自定义实例 `instance`，集中配置了 `baseURL: 'http://localhost:9000/'` 和 `timeout: 5000`。这样后续所有请求只需写相对路径（如 `/user?action=edit`），IP 或端口变更时也只需修改这一处配置。
 
-虽然 `instance` 已经帮我们统一管住了 `baseURL` 和 `timeout`，但在真实业务开发中还有两个重复劳动痛点没解决：
-1. **请求前重复操作（如自动携带 Token）**：前后端分离模式下，用户登录成功后会获得一个用于识别身份的 `Token`。后续每一次受保护的请求都必须带着这个 `Token`，总不能在几十个请求里每次都手动往请求头/参数里塞一遍。
-2. **响应后重复处理（如全局错误提示、统一解包）**：目前我们在每个请求后面都要自己写 `.then()` 判断状态、自己写 `.catch()` 打印或弹出错误，代码非常冗余。
+但在真实的前后端分离项目中，除了地址前缀和超时时间，我们还有一个高频痛点：**身份凭证（Token）的统一携带**。
 
-为此，Axios 在每个实例上都内置了两大拦截钩子——**请求拦截器（`interceptors.request`）与响应拦截器（`interceptors.response`）**。
+- 用户登录认证通过后，后端会返回一个 `token` 作为用户身份识别标识。
+- 后续前端每次发送 HTTP 请求访问受保护接口时，都必须携带该 `token`；一旦漏带，后端校验不通过就会判定为非法请求并直接拦截。
+- 如果没有拦截器，项目里几十个接口每次请求都要手动拼接或添加 `token`，不仅繁琐，而且只要忘写一处请求就会失败。
+- **响应后重复处理（如全局错误提示、统一解包）**：目前我们在每个请求后面都要自己写 `.then()` 判断状态、自己写 `.catch()` 打印或弹出错误，代码非常冗余。
+
+`axios` 实例自带两个拦截器钩子——**请求拦截器（`interceptors.request`）与**响应拦截器（`interceptors.response`）**。凡是通过 `instance` 发出的请求，在真正发送给后端之前，必定先经过请求拦截器**，我们刚好可以在这里对请求参数、请求头做统一注入。
+
+
 
 
  ##### ==🔴**2. `src/utils/request.js` 完整拦截器骨架与执行时机**==
@@ -8687,22 +8693,12 @@ export default instance;
 
 ---
 
-#### 9.请求拦截器执行验证与 JWT Token 三段式结构
+#### **9.请求拦截器执行验证与 JWT Token 三段式结构**
 
-##### 1. 为什么封装了 `instance` 之后还需要拦截器
+ ##### ==🔴 1. JWT Token 三段式结构解析==
 
-在上一节中，我们已经在 `src/utils/request.js` 中通过 `axios.create(...)` 创建并导出了自定义实例 `instance`，集中配置了 `baseURL: 'http://localhost:9000/'` 和 `timeout: 5000`。这样后续所有请求只需写相对路径（如 `/user?action=edit`），IP 或端口变更时也只需修改这一处配置。
-
-但在真实的前后端分离项目中，除了地址前缀和超时时间，我们还有一个高频痛点：**身份凭证（Token）的统一携带**。
-
-- 用户登录认证通过后，后端会返回一个 `token` 作为用户身份识别标识。
-- 后续前端每次发送 HTTP 请求访问受保护接口时，都必须携带该 `token`；一旦漏带，后端校验不通过就会判定为非法请求并直接拦截。
-- 如果没有拦截器，项目里几十个接口每次请求都要手动拼接或添加 `token`，不仅繁琐，而且只要忘写一处请求就会失败。
-
-`axios` 实例自带两个拦截器——**请求拦截器（`interceptors.request`）与**响应拦截器（`interceptors.response`）**。凡是通过 `instance` 发出的请求，在真正发送给后端之前，**必定先经过请求拦截器**，我们刚好可以在这里对请求参数、请求头做统一注入。
-
-##### 1.2 JWT Token 三段式结构解析
 也就是Token是由三部分组成的
+
 我们在 `src/utils/request.js` 第 14 行记下了 Token 的典型三段式结构注释：`xxxx.yyyy.zzzz`。一个标准的 JWT Token 由两个点 `.` 分隔为三个部分：
 
 | 组成部分 | 英文名称 | 典型承载内容 | 说明 |
@@ -8711,23 +8707,19 @@ export default instance;
 | 第二段（`yyyy`） | Payload（载荷） | 用户 ID、角色、用户名等用户信息 | 存放业务层面需要识别的用户身份信息 |
 | 第三段（`zzzz`） | Signature（签名） | 对前两段结合密钥生成的签名 | 用于后端验证 Token 是否被伪造或篡改 |
 
-##### 1.3 添加打印标识验证请求拦截器执行
 
-我们先查看并修改练习项目 `vue_2617/src/utils/request.js`，在请求拦截器的成功回调第 17 行添加一条 `console.log` 验证信息，确认每次发请求都会经过此处。
+ ##### ==🔴 2. 添加打印标识验证请求拦截器执行==
+
+
+我们先查看并修改练习项目 `src/utils/request.js`，在请求拦截器的成功回调第 17 行添加一条 `console.log` 验证信息，确认每次发请求都会经过此处。
 
 **`vue_2617/src/utils/request.js`（添加请求拦截器日志版，第 1–35 行完整还原）：**
 
 ```javascript
 import axios from 'axios'
 
-//创建一个axios实例  对象
 const instance = axios.create({
-  // 基础请求路径 http://localhost:8000/user?action=one  http://localhost:8000/user?action=list   /user?action=one
-  baseURL: 'http://localhost:9000/',
-  // 请求超时时间
-  timeout: 5000,
-  // 设置请求头参数
-  // headers: {'X-Custom-Header': 'foobar'}
+		......
 });
 
 // 添加请求拦截器  token  识别用户身份的标识    xxxx.yyyy.zzzz
@@ -8742,21 +8734,15 @@ instance.interceptors.request.use(function (config) {
 
 // 添加响应拦截器
 instance.interceptors.response.use(function (response) {
-  // 2xx 范围内的状态码都会触发该函数。
-  // 对响应数据做点什么
-  return response;
-}, function (error) {
-  // 超出 2xx 范围内的状态码都会触发该函数。
-  // 对响应错误做点什么
-  return Promise.reject(error);
+		......
 });
 
 export default instance;
 ```
 
-接着，我们在 `vue_2617/src/views/AxiosView.vue` 中用 `instance` 发送请求做两次对比验证：
+接着，我们在 `src/views/AxiosView.vue` 中用 `instance` 发送请求做两次对比验证：
 
-1. **点击 `PUT` 按钮（`putMethod` 使用 `instance.put('/user?action=edit', user)`）**：
+1. **点击 `PUT` 按钮（只有`putMethod` 使用 `instance.put('/user?action=edit', user)`）**：
    虽然本地 `9000` 端口尚未启动后端服务，但观察浏览器 `http://localhost:8080/#/axios` 的 Console 面板，顺序如下：
    ```text
    ---------------请求拦截器---------------                             request.js:17
