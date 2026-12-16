@@ -8520,24 +8520,28 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
 
 #### **7.消除地址硬编码：封装 `src/utils/request.js` 创建 Axios 实例**
 
-##### 4.1 地址硬编码维护痛点与封装理念
 
+ ##### ==🔴**1 地址硬编码维护痛点与封装理念**==
+ 
 虽然直接用 `axios.get(...)` / `axios.post(...)` 能发请求，但设想一下工程规模扩大后的场景：如果整个项目有 50 个接口，在每个组件里都硬编码写死完整的服务前缀（比如 `https://api.shanhe.kim/...` 或者将来联调我们自己的 Django 服务 `http://localhost:8000/...`）：
 - 哪天域名改了，或者后端服务端口从 `8000` 切成了 `9000`，或者从开发环境切到生产环境 IP；
 - 我们就必须翻遍几十个组件文件、把 50 处硬编码地址逐一找出来修改，维护成本极高且极易漏改。
 
-就像在后端开发中我们会抽离 `CustomUtils`、统一响应类一样，前端工程中我们也会在 `src/utils/`（或 `http/`）目录下新建一个专门的工具模块 `src/utils/request.js`，通过 **`axios.create(...)`** 创建一个带有统一默认配置的 **Axios 实例（`instance`）**。往后所有业务请求都由这个 `instance` 来发，组件中只需写后半段资源路径（如 `/user?action=one`），前缀自动由实例拼上。
+就像在Django后端中我们会抽离 `CustomUtils`、统一响应类一样，前端工程中我们也会在 `src/utils/`（或 `http/`）目录下新建一个专门的工具模块 `src/utils/request.js`，通过 **`axios.create(...)`** 创建一个带有统一默认配置的 **Axios 实例（`instance`）**。往后所有业务请求都由这个 `instance` 来发，组件中只需写后半段资源路径（如 `/user?action=one`），前缀自动由实例拼上。
 
-##### 4.2 创建 `src/utils/request.js` 实例与 `timeout` 超时配置
+ ##### **==🔴2 创建 `src/utils/request.js` 实例与 `timeout` 超时配置==**
 
-对照 Axios 中文文档的“Axios 实例”章节，我们在 `vue_2617/src/utils/` 目录下新建 `request.js`，先写出实例创建与默认导出代码：
+对照 Axios 中文文档的“Axios 实例”章节，我们在 `src/utils/` 目录下新建 `request.js`，先写出实例创建与默认导出代码：
 
 ```javascript
 import axios from 'axios'
 
 //创建一个axios实例   对象
 const instance = axios.create({
-    // 基础请求路径 http://localhost:8000/user?action=one  http://localhost:8000/user?action=list    /user?action=one
+    //  baseURL基础请求路径 
+	    //http://localhost:8000/user?action=one
+	    //http://localhost:8000/user?action=list    
+	    ///user?action=one
     baseURL: 'http://localhost:8000/',
     // 请求超时时间
     timeout: 5000,
@@ -8549,7 +8553,7 @@ export default instance;
 ```
 
 关键配置项解析：
-- **`baseURL`**：基础请求前缀（如 `'http://localhost:8000/'`）。只要后面发起请求时传入相对路径（例如 `/user?action=edit`），Axios 就会自动将 `baseURL` 与相对路径拼接为完整 URL；注意这里即使存在跨模块请求（如 `/user`、`/dept`、`/role`），它们公共的协议 + 域名 + 端口都可以统一收口在 `baseURL`。
+- **`baseURL`**：基础请求前缀(公共部分)（如 `'http://localhost:8000/'`）。只要后面发起请求时传入相对路径（例如 `/user?action=one`），Axios 就会自动将 `baseURL` 与相对路径拼接为完整 URL；注意这里即使存在跨模块请求（如 `/user`、`/dept`、`/role`），它们公共的协议 + 域名 + 端口都可以统一收口在 `baseURL`。
 - **`timeout`**：请求超时时间，**单位是毫秒（ms）**，`5000` 即 `5` 秒（`1000` 为 `1` 秒）。如果设得太小（如 `1000`），当后端接口稍慢（超过 1 秒未返回响应）时，前端就会直接中断等待并抛出超时错误进入 `.catch()`；一般建议设置为 `3000`～`5000` 毫秒。
 - **`headers`**：统一自定义请求头参数（当前暂不需要自定义，先保留注释）。
 - **`export default instance;`**：使用 ES6 默认导出语法把实例暴露出去，供其他 Vue 组件或接口模块按需导入。
