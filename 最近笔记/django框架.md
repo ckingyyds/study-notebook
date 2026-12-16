@@ -8445,7 +8445,7 @@ TypeError: Cannot read properties of undefined (reading'$message')
 
 在上面的写法中，参数是直接用问号拼接在 URL 后面的（`?city=成都`）。如果后续业务中一个查询接口要带七八个筛选条件，全部手动用 `?` 和 `&` 拼接会导致 URL 冗长且极易拼错。
 
-Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）**传参方式：只把纯路径写在第一个参数，把查询参数统一写进第二个参数对象的 `params` 属性里。我们把第一段代码注释保留对比，紧接着改写 `getMethod()`（顺便把测试城市换成 `"合肥"`）：
+Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）传参方式：只把纯路径写在第一个参数，把查询参数统一写进第二个参数对象的 `params` 属性里。我们把第一段代码注释保留对比，紧接着改写 `getMethod()`（顺便把测试城市换成 `"合肥"`）：
 
 ```javascript
       axios.get('https://api.shanhe.kim/API/天气.php', {
@@ -8483,7 +8483,7 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
 
 
 接下来我们继续编写 `postMethod()`，模拟“新增用户”提交用户名和密码。需要注意：**`axios.post()` 的第二个参数不是 `config` 配置项，而是直接传递要发送的数据对象**！在 `AxiosView.vue` 中补充 `postMethod()` 完整源码：
-
+文档中可复制
 ```javascript
     postMethod() {
       // 参数1 请求地址 参数2 需要携带的数据 json
@@ -8497,7 +8497,9 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
           }).catch(function (error) {
         // 处理错误情况
         console.log(error);
-      })
+      }).finally(function () {  
+	  console.log('-----finally-------');  
+	 })
     },
 ```
 
@@ -8507,16 +8509,16 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
 
 到这里，我们已经把四种常用 RESTful 请求方式的传参规律摸透了，直接按场景归类如下：
 
-| 请求方法 | Axios 方法签名 | 第二个参数含义 | 参数传输位置 | 后端（Django）典型接收方式 |
-| :--- | :--- | :--- | :--- | :--- |
-| **`GET`** | `axios.get(url, config)` | `config` 配置对象（内写 `{ params: {...} }`） | 拼接到 URL 查询字符串（Query String） | `request.GET` |
-| **`DELETE`** | `axios.delete(url, config)` | 与 `GET` 相同，传入 `{ params: {...} }` | 拼接到 URL 查询字符串（或路径参数） | `request.GET` |
-| **`POST`** | `axios.post(url, data, config)` | 直接传要提交的 `data` 数据对象 | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body` |
-| **`PUT`** | `axios.put(url, data, config)` | 与 `POST` 相同，直接传要更新的 `data` 对象 | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body` |
+| 请求方法         | Axios 方法签名                      | 第二个参数含义                               | 参数传输位置                                 | 后端（Django）典型接收方式 |
+| :----------- | :------------------------------ | :------------------------------------ | :------------------------------------- | :--------------- |
+| **`GET`**    | `axios.get(url, config)`        | `config` 配置对象（内写 `{ params: {...} }`） | 拼接到 URL 查询字符串（Query String）            | `request.GET`    |
+| **`DELETE`** | `axios.delete(url, config)`     | 与 `GET` 相同，传入 `{ params: {...} }`     | 拼接到 URL 查询字符串（或路径参数）                   | `request.GET`    |
+| **`POST`**   | `axios.post(url, data, config)` | 直接传要提交的 `data` 数据对象                   | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body`   |
+| **`PUT`**    | `axios.put(url, data, config)`  | 与 `POST` 相同，直接传要更新的 `data` 对象         | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body`   |
 
 ---
 
-#### 四、消除地址硬编码：封装 `src/utils/request.js` 创建 Axios 实例（26:53 - 40:55）
+#### **7.消除地址硬编码：封装 `src/utils/request.js` 创建 Axios 实例**
 
 ##### 4.1 地址硬编码维护痛点与封装理念
 
