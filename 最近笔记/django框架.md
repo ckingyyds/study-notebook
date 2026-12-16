@@ -8326,7 +8326,8 @@ npm run serve
 
 #### **6.对接在线天气接口并测试**
 喵的,这里到后面的录屏卡住了
-1. 对接山河 API 在线天气接口与 JSON 响应格式
+
+ ##### **==🔴1. 对接山河 API 在线天气接口与 JSON 响应格式==**
 
 因为当前尚未启动 Django 后端服务，为了看到 HTTP `200` 成功响应的真实数据结构，我们找一个免费的第三方开源接口平台——**山河 API**中的天气查询接口来联调。
 [api.shanhe.kim](https://api.shanhe.kim/)
@@ -8362,7 +8363,8 @@ axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
 -----finally-------
 ```
 
-2. Axios 响应对象包装与 `response.data` 解包
+
+ ##### ==🔴**2. Axios 响应对象包装与 `response.data` 解包**==
 
 仔细观察 `Console` 中 `JSON.stringify(response)` 的最外层结构会发现：**`.then(function (response) { ... })` 拿到的 `response` 并不是后端直接返回的 `{ code, msg, data }`，而是 Axios 封装好的一层响应对象（`AxiosResponse`）**！
 
@@ -8381,7 +8383,7 @@ axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
 
 解包之后，`resp_data` 才真正对应 `{ code: 200, msg: "获取成功", data: { ... } }`，此时再取 `resp_data.code`、`resp_data.msg`、`resp_data.data` 才能拿到对应字段。
 
- ##### 3. ==🔴回调中 `this.$message` 报错剖析与 `let that = this` 解决方案==
+ ##### **3. ==🔴回调中 `this.$message` 报错剖析与 `let that = this` 解决方案==**
 
 拿到 `resp_data` 后，我们自然想根据 `resp_data.code == 200` 结合之前已经全局集成的 Element UI 消息提示组件，给用户弹出提示框：
 这是Element UI自带的:this.$message就是弹窗
@@ -8439,7 +8441,7 @@ TypeError: Cannot read properties of undefined (reading'$message')
 
 
 
-##### 4. GET 请求的 `params` 配置项传参与 URL 编码真相
+ ##### ==🔴4. **GET 请求的 `params` 配置项传参与 URL 编码真相**==
 
 在上面的写法中，参数是直接用问号拼接在 URL 后面的（`?city=成都`）。如果后续业务中一个查询接口要带七八个筛选条件，全部手动用 `?` 和 `&` 拼接会导致 URL 冗长且极易拼错。
 
@@ -8458,6 +8460,7 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
         } else {
           that.$message.error(resp_data.msg)
         }
+        console.log(JSON.stringify(resp_data));
       })
         .catch(function (error) {
           // 处理错误情况
@@ -8475,7 +8478,9 @@ Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）
 > **为什么是 `%E5%90%88%E8%82%A5`？这是乱码吗？**  
 > **不是乱码！** HTTP 协议的 URL 地址栏只能安全传输 ASCII 字符，当我们传入中文参数 `"合肥"` 时，浏览器和 Axios 会自动按 UTF-8 对中文进行 **URL 百分号编码（URL Encoding）**，把 `"合肥"` 转成 `%E5%90%88%E8%82%A5`，后端收到后会自动解码还原为 `"合肥"`。
 
-##### 3.2 POST 请求发送 JSON 请求体与 `GET/DELETE` vs `POST/PUT` 传参对比
+
+ ##### **==🔴5.POST 请求发送 JSON 请求体与 `GET/DELETE` vs `POST/PUT` 传参对比==**
+
 
 接下来我们继续编写 `postMethod()`，模拟“新增用户”提交用户名和密码。需要注意：**`axios.post()` 的第二个参数不是 `config` 配置项，而是直接传递要发送的数据对象**！在 `AxiosView.vue` 中补充 `postMethod()` 完整源码：
 
