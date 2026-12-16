@@ -7938,7 +7938,68 @@ new Vue({
 
 ---
 
+### **路由解析**
+二、路由守卫 `permission.js` 与静/动态路由权限拆分设计（03:26 - 13:16）
 
+#### ***1 `permission.js` 全局路由守卫与动态挂载链路***
+
+在 `src/main.js` 第 16 行通过 `import '@/permission'` 引入的 `src/permission.js`，是整个后台系统实现**登录鉴权与动态权限菜单渲染**的核心调度脚本。
+
+> [!为什么开发初期要先注释掉 `router.beforeEach`？]
+> 在刚刚拿到模板、还未编写登录页面和后端 Token 鉴权接口的阶段，`src/permission.js` 中的 `router.beforeEach` 路由守卫逻辑是**全部注释掉**的。原因很简单：路由守卫会在每次路由跳转前拦截并校验登录态（`getToken()`），一旦打开注释且当前没有合法 Token 和用户信息接口，后续在开发测试普通业务组件时就会不断被拦截重定向，影响业务页面的推进。等后续写到登录与鉴权业务时，我们再放开注释。
+
+> [!解开注释后的核心三步动态路由挂载链路]
+> 当用户成功登录并携带 Token 访问业务页面、且 Vuex 中尚未拉取过 `roles`（`hasRoles` 为假）时，`router.beforeEach` 会按顺序执行以下三步核心动作：
+> 1. **第一步（获取角色信息）**：执行 `const { roles } = await store.dispatch('user/getInfo')`，向后端发起异步请求获取当前登录用户的身份信息，解构出权限角色数组 `roles`（注意注释要求：`roles` 必须是数组形式，例如 `['admin']` 或 `['developer', 'editor']`）。
+>2. **第二步（生成动态路由）**：执行 `const accessRoutes = await store.dispatch('permission/generateRoutes', roles)`，把拿到的 `roles` 传入 Vuex 的权限模块，根据路由配置中的角色限制过滤并生成当前角色专属的可访问路由表 `accessRoutes`。
+>3. **第三步（更新并挂载路由）**：先同步 `router.options.routes = store.getters.permission_routes` 用于侧边栏菜单渲染，再调用 `router.addRoutes(accessRoutes)` 将动态生成的路由正式注册到 Vue Router 实例中；最后通过 `next({ ...to, replace: true })` 确保动态路由挂载完成后重新进入目标地址且不留下冗余历史记录。
+
+
+```mermaid
+flowchart TD
+    A["路由跳转触发 router.beforeEach"] --> B["NProgress.start() 并设置页面标题"]
+    B --> C{"判断是否存在 Token: getToken()"}
+    C -- "有 Token 且前往 /login" --> D["next 重定向至首页 '/' 并关闭进度条"]
+    C -- "有 Token 且前往业务页" --> E{"Vuex 中是否已有 roles"}
+    E -- "hasRoles 为 true" --> F["next() 直接放行"]
+    E -- "hasRoles 为 false" --> G["第一步: dispatch('user/getInfo') 获取 roles 数组"]
+    G --> H["第二步: dispatch('permission/generateRoutes', roles) 计算 accessRoutes"]
+    H --> I["第三步: 更新 router.options.routes 并执行 router.addRoutes(accessRoutes)"]
+    I --> J["next({ ...to, replace: true }) 确保挂载完成后进入目标路由"]
+```
+
+#### ***2 `src/router/index.js` 静态路由与动态路由***
+
+此前我们在学习基础 Vue Router 时，只需要维护一个平铺的 `routes` 数组并传入 `new Router` 即可；但在真实的企业后台项目中，不同身份的用户登录后看到的菜单和可访问页面是不同的（例如管理员能看到系统管理，普通教师或学生只能看到资源中心等模块）。因此，开源模板将路由配置明确拆分为 **`constantRoutes`（静态路由）** 与 **`asyncRoutes`（动态路由）** 两大部分。
+
+###### 1. 动态路由 `asyncRoutes`（需按用户角色动态挂载，第 27–148 行）
+
+每个受控路由项都会在 `meta` 元数据对象中配置 `roles: [...]` 字段。在 `asyncRoutes` 中，只要当前登录用户的角色不在该路由的 `roles` 列表中，Vuex 过滤时就不会生成这条路由——既不会在侧边栏渲染对应菜单项，用户也无法通过地址栏直接跳转到对应组件。
+
+以下是 `src/router/index.js` 中 `asyncRoutes` 的核对源码：
+
+从配置中可以看到清晰的粒度控制：
+- **模块级控制**：例如 `/system`（系统管理）和 `/base`（基础管理）设置 `roles: ['admin']`，仅管理员角色可见；而 `/source`（资源中心）和 `/ai`（Ai问答）配置了 `roles: ['admin', 'teacher', 'student']`，三类身份均可访问。
+- **子菜单级精细控制**：在 `/source` 下，父级允许学生进入资源中心，但子菜单 `upload`（文件上传）仅设置 `roles: ['admin', 'teacher']`，从而把上传权限进一步限定给管理员和教师。
+
+
+###### 2. 静态路由 `constantRoutes` 与路由器初始化（第 150–229 行）
+
+静态路由配置在 `constantRoutes` 中，注释明确指出：`a base page that does not have permission requirements / all roles can be accessed`（无权限要求、所有角色均可直接访问的基础页面），包括登录页 `/login`、异常页 `/404` 以及首页 `/`（Dashboard）：
+
+> [!IMPORTANT]
+> 留意 `createRouter` 中的 `routes: constantRoutes`：应用初始创建路由器时**只加载静态路由**，动态路由 `asyncRoutes` 并不会在初始化时直接挂载，而是留到登录后由 `permission.js` 通过 `router.addRoutes(accessRoutes)` 按角色动态追加。
+
+##### 2.3 `constantRoutes` 与 `asyncRoutes` 核心设计对比
+
+| 对比维度 | `constantRoutes`（静态路由） | `asyncRoutes`（动态路由） |
+| :--- | :--- | :--- |
+| **定位说明** | 无权限限制、所有用户/角色均能访问的基础路由 | 需要根据登录用户的角色动态过滤并加载的业务路由 |
+| **典型路由示例** | `/login`（登录页）、`/404`（404 页面）、`/`（`Dashboard` 首页） | `/system`（系统管理）、`/base`（基础管理）、`/source`（资源中心）、`/online`、`/ai` |
+| **权限标识要求** | 无需配置 `meta.roles` | 通过 `meta: { roles: [...] }` 声明允许访问的角色数组 |
+| **挂载时机** | 执行 `createRouter()` 初始化路由器时直接默认挂载 | 登录后在 `permission.js` 守卫中先由 `permission/generateRoutes` 过滤，再调用 `router.addRoutes` 追加 |
+
+---
 
 
 
@@ -7989,3 +8050,4 @@ new Vue({
 
 
 
+[^1]: 
