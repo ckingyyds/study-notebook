@@ -7972,25 +7972,25 @@ flowchart TD
 
 此前我们在学习基础 Vue Router 时，只需要维护一个平铺的 `routes` 数组并传入 `new Router` 即可；但在真实的企业后台项目中，不同身份的用户登录后看到的菜单和可访问页面是不同的（例如管理员能看到系统管理，普通教师或学生只能看到资源中心等模块）。因此，开源模板将路由配置明确拆分为 **`constantRoutes`（静态路由）** 与 **`asyncRoutes`（动态路由）** 两大部分。
 
-###### 1. 动态路由 `asyncRoutes`（需按用户角色动态挂载，第 27–148 行）
+1. 动态路由 `asyncRoutes`（需按用户角色动态挂载）
 
 每个受控路由项都会在 `meta` 元数据对象中配置 `roles: [...]` 字段。在 `asyncRoutes` 中，只要当前登录用户的角色不在该路由的 `roles` 列表中，Vuex 过滤时就不会生成这条路由——既不会在侧边栏渲染对应菜单项，用户也无法通过地址栏直接跳转到对应组件。
 
-以下是 `src/router/index.js` 中 `asyncRoutes` 的核对源码：
+`src/router/index.js` 中 `asyncRoutes` 的源码：
 
 从配置中可以看到清晰的粒度控制：
 - **模块级控制**：例如 `/system`（系统管理）和 `/base`（基础管理）设置 `roles: ['admin']`，仅管理员角色可见；而 `/source`（资源中心）和 `/ai`（Ai问答）配置了 `roles: ['admin', 'teacher', 'student']`，三类身份均可访问。
 - **子菜单级精细控制**：在 `/source` 下，父级允许学生进入资源中心，但子菜单 `upload`（文件上传）仅设置 `roles: ['admin', 'teacher']`，从而把上传权限进一步限定给管理员和教师。
 
 
-###### 2. 静态路由 `constantRoutes` 与路由器初始化（第 150–229 行）
+2. 静态路由 `constantRoutes` 与路由器初始化
 
 静态路由配置在 `constantRoutes` 中，注释明确指出：`a base page that does not have permission requirements / all roles can be accessed`（无权限要求、所有角色均可直接访问的基础页面），包括登录页 `/login`、异常页 `/404` 以及首页 `/`（Dashboard）：
 
 > [!IMPORTANT]
 > 留意 `createRouter` 中的 `routes: constantRoutes`：应用初始创建路由器时**只加载静态路由**，动态路由 `asyncRoutes` 并不会在初始化时直接挂载，而是留到登录后由 `permission.js` 通过 `router.addRoutes(accessRoutes)` 按角色动态追加。
 
-##### 2.3 `constantRoutes` 与 `asyncRoutes` 核心设计对比
+#### ***3 `constantRoutes` 与 `asyncRoutes` 核心设计对比***
 
 | 对比维度 | `constantRoutes`（静态路由） | `asyncRoutes`（动态路由） |
 | :--- | :--- | :--- |
