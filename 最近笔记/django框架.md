@@ -7765,8 +7765,9 @@ flowchart TD
 ## 前端页面获取
 
 前端页面架构不再搭建,老师给我们找了一个开源的业内非常经典的开源 Vue + Element UI 模板项目架构,上传到gitee上去了,直接拉取就行
+https://gitee.com/classmeng/vue_admin_2617.git
 
-
+### **页面搭建**
 1. **开源作者与文档资料**：
     
     - 在 Gitee / GitHub 搜索博主 **花裤衩（`@panjiachen`）**（`https://gitee.com/panjiachen`、`https://github.com/PanJiaChen`）；
@@ -7814,6 +7815,11 @@ flowchart TD
 ![image88](assets/image88.png)
 
 后续对前端页面进行操作
+
+### **结构解析**
+
+
+
 
 
 
