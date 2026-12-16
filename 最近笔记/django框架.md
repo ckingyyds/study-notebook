@@ -8689,9 +8689,9 @@ export default instance;
 
 
 
-#### 一、请求拦截器执行验证与 JWT Token 三段式结构（00:00 - 06:04）
+#### 9.请求拦截器执行验证与 JWT Token 三段式结构
 
-##### 1.1 为什么封装了 `instance` 之后还需要拦截器
+##### 1. 为什么封装了 `instance` 之后还需要拦截器
 
 在上一节中，我们已经在 `vue_2617/src/utils/request.js` 中通过 `axios.create(...)` 创建并导出了自定义实例 `instance`，集中配置了 `baseURL: 'http://localhost:9000/'` 和 `timeout: 5000`。这样后续所有请求只需写相对路径（如 `/user?action=edit`），IP 或端口变更时也只需修改这一处配置。
 
