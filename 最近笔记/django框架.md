@@ -8076,6 +8076,8 @@ service.interceptors.response.use(
         duration: 5 * 1000
       })
 
+
+
       // 50008: Illegal token; 50012: Other clients logged in; 50014: Token expired;
       if (res.code === 50008 || res.code === 50012 || res.code === 50014) {
         // to re-login
@@ -8119,6 +8121,14 @@ service.interceptors.response.use(
 理解了 `request.js` 底层封装原理后，我们接下来就可以参考 Axios 中文文档（`axios-http.cn/docs/example`）的基础语法，先在一个干净的脚手架项目中专门把 Axios 的用法练熟。
 
 ### **Axios讲解**
+
+**Axios 就是前端专门用来向后端发 `GET`、`POST`、`PUT`、`DELETE` 等 HTTP 请求的工具库。**
+
+
+
+
+你可以直接把它理解成 **JavaScript 版的 Python `requests` 库**——它是连接你 Vue 前端和 Django 后端的“快递员”，负责把前端的表单数据、搜索条件发给 Django，再把 Django 返回的 JSON 数据拿回来塞进 `<el-table>` 里展示。
+
 Axios 中文文档
 https://www.axios-http.cn/docs/example
 
