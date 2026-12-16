@@ -8122,6 +8122,129 @@ service.interceptors.response.use(
 Axios 中文文档
 https://www.axios-http.cn/docs/example
 
+#### **1.切换至练习的项目**
+
+为了练习Axios的使用，我们先通过 `File -> Recent Projects` 切换到之前演练 Element UI 组件语法的基础工程 my_django+vue，该工程下包含子项目目录 `vue_django_demo1`。
+
+在编辑器底部 Terminal 终端中执行切换目录与启动命令：
+
+```powershell
+cd vue_django_demo1
+npm run serve
+```
+
+
+#### 2. 新建 `AxiosView.vue` 并配置导航链接与路由映射
+
+1. **创建演示视图组件**：在 `vue_django_demo1/src/views` 目录上右键选择 `New -> Vue Component`，新建文件 `AxiosView.vue`。创建完成时的基础单文件组件结构如下：
+
+```vue
+<script>
+export default {
+  name: "AxiosView"
+}
+</script>
+
+<template>
+
+</template>
+
+<style scoped>
+
+</style>
+```
+
+2. **在根组件 `src/App.vue` 新增导航链接**：在 `<nav>` 标签末尾复制一行 `<router-link>`，修改目标路径为 `/axios`、显示文本为 `Axios`：
+```html
+<template>
+  <div id="app">
+    <nav>
+      <!-- 前三项折叠：Layout布局、布局容器、图标 -->
+      <router-link to="/button">按钮</router-link> |
+      <router-link to="/form">表单</router-link> |
+      <router-link to="/table">表格</router-link> |
+      <router-link to="/message">Message消息提示</router-link> |
+      <router-link to="/notification">Notification 通知</router-link> |
+      <router-link to="/dialog">Dialog 对话框</router-link> |
+      <router-link to="/axios">Axios</router-link> |
+    </nav>
+    <router-view/>
+  </div>
+</template>
+```
+
+3. **在 `src/router/index.js` 注册 `/axios` 路由**：向 `routes` 数组追加一条指向 `AxiosView.vue` 的懒加载路由配置：
+
+```javascript
+const routes = [
+  // ... 
+  {
+    path: '/axios',
+    name: 'axios',
+    component: () => import('@/views/AxiosView.vue')
+  }
+]
+
+const router = new VueRouter({
+  routes
+})
+
+export default router
+```
+
+保存后重新编译刷新浏览器页面，`http://localhost:8080/#/dialog` 顶部导航栏末尾已出现新的 `| Axios |` 入口。
+
+#### **3. 编写 GET / POST 演示按钮与方法骨架**
+
+最后，我们回到 `src/views/AxiosView.vue`，使用 Element UI 的 `<el-button>` 组件放置两个分别用于测试异步 `GET` 请求与 `POST` 请求的朴素主要按钮（`type="primary" plain`），并为它们绑定单击事件 `@click="getMethod"` 与 `@click="postMethod"`，同时在 `<script>` 的 `methods` 中先定义好这两个空方法骨架：
+
+```vue
+<script>
+export default {
+  name: "AxiosView",
+  methods: {
+    getMethod() {
+
+    },
+    postMethod() {
+
+    }
+  }
+}
+</script>
+
+<template>
+  <div>
+    <el-button type="primary" plain @click="getMethod">GET</el-button>
+    <el-button type="primary" plain @click="postMethod">POST</el-button>
+  </div>
+</template>
+
+<style scoped>
+
+</style>
+```
+
+至此，`AxiosView.vue` 的页面按钮、路由跳转与方法触发骨架已经准备就绪，下一步我们就可以在 `vue_2617` 工程中正式集成 `axios` 并实现具体的异步请求调用。
+
+---
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 # 前后端分离项目设计与实现
