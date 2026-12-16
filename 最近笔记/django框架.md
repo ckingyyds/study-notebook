@@ -8381,7 +8381,7 @@ axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
 
 解包之后，`resp_data` 才真正对应 `{ code: 200, msg: "获取成功", data: { ... } }`，此时再取 `resp_data.code`、`resp_data.msg`、`resp_data.data` 才能拿到对应字段。
 
- 3. 回调中 `this.$message` 报错剖析与 `let that = this` 解决方案
+ ##### 3. ==🔴回调中 `this.$message` 报错剖析与 `let that = this` 解决方案==
 
 拿到 `resp_data` 后，我们自然想根据 `resp_data.code == 200` 结合之前已经全局集成的 Element UI 消息提示组件，给用户弹出提示框：
 这是Element UI自带的:this.$message就是弹窗
@@ -8437,9 +8437,9 @@ TypeError: Cannot read properties of undefined (reading'$message')
 
 
 
-#### 三、GET 的 `params` 配置项传参与 POST 默认 JSON 请求体发送（19:58 - 26:52）
 
-##### 3.1 GET 请求的 `params` 配置项传参与 URL 编码真相
+
+##### 4. GET 请求的 `params` 配置项传参与 URL 编码真相
 
 在上面的写法中，参数是直接用问号拼接在 URL 后面的（`?city=成都`）。如果后续业务中一个查询接口要带七八个筛选条件，全部手动用 `?` 和 `&` 拼接会导致 URL 冗长且极易拼错。
 
