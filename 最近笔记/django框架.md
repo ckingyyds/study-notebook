@@ -8787,7 +8787,8 @@ flowchart LR
     D -->|"全局解包 return response.data<br/>与状态码/错误统一拦截"| E["组件 .then(response)<br/>直接接收业务数据"]
 ```
 
-##### 2.2 在响应拦截器中全局解包 `return response.data`
+ ##### ==🔴 2.在响应拦截器中全局解包 `return response.data`==
+
 
 回顾上面 `AxiosView.vue` 的 `getMethod()` 可以发现，原本拦截器直接 `return response;` 时，组件拿到的是 Axios 包装后的完整响应对象（内部包含 `status`、`headers`、以及包在 `data` 属性里的后端业务返回值），因此组件里每次都要多写一行：
 
@@ -8825,7 +8826,8 @@ instance.interceptors.response.use(function (response) {
 export default instance;
 ```
 
-##### 2.3 组件 `.then(response)` 解包前后对比验证
+ ##### ==🔴 3. 组件 `.then(response)` 解包前后对比验证`==
+
 
 我们先注释掉 `AxiosView.vue` 中 `getMethod()` 原有的 `if/else` 判断，把 `console.log(JSON.stringify(response))` 放进去测试打印结果：
 
