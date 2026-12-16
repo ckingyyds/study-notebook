@@ -8687,13 +8687,11 @@ export default instance;
 
 ---
 
-
-
 #### 9.请求拦截器执行验证与 JWT Token 三段式结构
 
 ##### 1. 为什么封装了 `instance` 之后还需要拦截器
 
-在上一节中，我们已经在 `vue_2617/src/utils/request.js` 中通过 `axios.create(...)` 创建并导出了自定义实例 `instance`，集中配置了 `baseURL: 'http://localhost:9000/'` 和 `timeout: 5000`。这样后续所有请求只需写相对路径（如 `/user?action=edit`），IP 或端口变更时也只需修改这一处配置。
+在上一节中，我们已经在 `src/utils/request.js` 中通过 `axios.create(...)` 创建并导出了自定义实例 `instance`，集中配置了 `baseURL: 'http://localhost:9000/'` 和 `timeout: 5000`。这样后续所有请求只需写相对路径（如 `/user?action=edit`），IP 或端口变更时也只需修改这一处配置。
 
 但在真实的前后端分离项目中，除了地址前缀和超时时间，我们还有一个高频痛点：**身份凭证（Token）的统一携带**。
 
@@ -8701,10 +8699,10 @@ export default instance;
 - 后续前端每次发送 HTTP 请求访问受保护接口时，都必须携带该 `token`；一旦漏带，后端校验不通过就会判定为非法请求并直接拦截。
 - 如果没有拦截器，项目里几十个接口每次请求都要手动拼接或添加 `token`，不仅繁琐，而且只要忘写一处请求就会失败。
 
-`axios` 实例自带两个拦截器——**请求拦截器（`interceptors.request`）**与**响应拦截器（`interceptors.response`）**。凡是通过 `instance` 发出的请求，在真正发送给后端之前，**必定先经过请求拦截器**，我们刚好可以在这里对请求参数、请求头做统一注入。
+`axios` 实例自带两个拦截器——**请求拦截器（`interceptors.request`）与**响应拦截器（`interceptors.response`）**。凡是通过 `instance` 发出的请求，在真正发送给后端之前，**必定先经过请求拦截器**，我们刚好可以在这里对请求参数、请求头做统一注入。
 
 ##### 1.2 JWT Token 三段式结构解析
-
+也就是Token是由三部分组成的
 我们在 `src/utils/request.js` 第 14 行记下了 Token 的典型三段式结构注释：`xxxx.yyyy.zzzz`。一个标准的 JWT Token 由两个点 `.` 分隔为三个部分：
 
 | 组成部分 | 英文名称 | 典型承载内容 | 说明 |
