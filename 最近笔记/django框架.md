@@ -7862,9 +7862,9 @@ vue_admin_2617/
 > [!TIP]
 > **配置文件取舍原则**：根目录下的 `.eslintrc.js`、`.eslintignore`、`.env.*`、`.editorconfig`、`babel.config.js`、`jest.config.js`、`postcss.config.js` 等多属于环境变量与工程化辅助配置，前期开发无需手动改动；我们重点关注 `package.json` 以及 `src/` 目录即可。
 
-#### 1.2 `package.json` 核心脚本与依赖版本清单
+#### 2 `package.json` 核心脚本与依赖版本清单
 
-打开 `package.json`，可以看到当前模板已经预先集成好了 Vue 2、Vue Router、Vuex、Element UI 以及 Axios 等核心库（原文件第 4–27 行如下）：
+打开 `package.json`，可以看到当前模板已经预先集成好了 Vue 2、Vue Router、Vuex、Element UI 以及 Axios 等核心库
 
 ```json
   "description": "A vue admin template with Element UI & axios & iconfont & permission control & lint",
@@ -7896,28 +7896,10 @@ vue_admin_2617/
 > [!NOTE]
 > **启动脚本命令差异提示**：在基础 Vue CLI 脚手架中启动开发服务器通常使用 `npm run serve`，而在当前模板 `vue_admin_2617` 的 `scripts` 中，开发启动脚本被定义为 `"dev": "vue-cli-service serve"`，因此运行该模板时应使用 `npm run dev`（具体以对应工程 `package.json` 中的 `scripts` 键名为准）。
 
-#### 1.3 静态入口 `public` 与根组件 `src/App.vue`
 
-1. **`public/` 目录**：包含 `favicon.ico`（网站标签页图标）与 `index.html`（单页应用唯一的 HTML 出口页面）。
-2. **根组件 `src/App.vue`**：由于后台页面完全采用动态路由切换视图，根组件内部非常简洁，仅保留挂载点容器与路由视图出口 `<router-view />`，后续所有被路由匹配到的组件都会渲染在这个位置：
+#### 3 主入口 `src/main.js` 全局生态集成解析
 
-```vue
-<template>
-  <div id="app">
-    <router-view />
-  </div>
-</template>
-
-<script>
-export default {
-  name: 'App'
-}
-</script>
-```
-
-#### 1.4 主入口 `src/main.js` 全局生态集成解析
-
-在空白脚手架中，如果我们要使用 Element UI，通常需要自己去官网查阅文档、手动安装并在 `main.js` 中导入组件库及其 CSS 样式。而在 `vue_admin_2617` 的 `src/main.js` 中，这些基础设施已经全部预先装配完毕（第 1–43 行完整源码）：
+在空白脚手架中，如果我们要使用 Element UI，通常需要自己去官网查阅文档、手动安装并在 `main.js` 中导入组件库及其 CSS 样式。而在 `vue_admin_2617` 的 `src/main.js` 中，这些基础设施已经全部预先装配完
 
 ```javascript
 import Vue from 'vue'
@@ -7937,22 +7919,6 @@ import router from './router'
 import '@/icons' // icon
 import '@/permission' // permission control
 
-/**
- * If you don't want to use mock-server
- * you want to use MockJs for mock api
- * you can execute: mockXHR()
- *
- * Currently MockJs will be used in the production environment,
- * please remove it before going online ! ! !
- */
-// if (process.env.NODE_ENV === 'production') {
-//   const { mockXHR } = require('../mock')
-//   mockXHR()
-// }
-
-// set ElementUI lang to EN
-// Vue.use(ElementUI, { locale })
-// 如果想要中文版 element-ui，按如下方式声明
 Vue.use(ElementUI)
 
 Vue.config.productionTip = false
