@@ -8324,7 +8324,320 @@ npm run serve
    - 紧接着 `.finally()` 也正常触发，输出 `-----finally-------`。
 
 
+#### **6.对接在线天气接口并测试**
 
+1. 对接山河 API 在线天气接口与 JSON 响应格式
+
+因为当前尚未启动 Django 后端服务，为了看到 HTTP `200` 成功响应的真实数据结构，我们找一个免费的第三方开源接口平台——**山河 API**中的天气查询接口来联调。
+[api.shanhe.kim](https://api.shanhe.kim/)
+
+查阅接口文档后，我们将请求地址直接指向山河天气接口（携带参数 `city=成都`）：
+
+```text
+https://api.shanhe.kim/API/天气.php?city=成都
+```
+
+回到 `AxiosView.vue`，我们将 `getMethod()` 中的测试地址替换为该真实接口，并先用 `JSON.stringify(response)` 把完整响应转成字符串打印到控制台，观察返回结构：
+
+```javascript
+axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
+  .then(function (response) {
+    console.log(JSON.stringify(response));
+  })
+  ...
+```
+
+刷新页面点击 `GET` 后，`Network` 中请求状态码为 `200`，`Console` 打印出完整响应与 `-----finally-------`。从打印结果可以看到，后端返回的真实业务 JSON 是典型的三段式结构：
+
+```json
+{
+  "code": 200,
+  "msg": "获取成功",
+  "data": {
+    "city": "成都",
+    "cityEnglish": "chengdu",
+    "...": "..."
+  }
+}
+```
+
+##### 2.2 Axios 响应对象包装与 `response.data` 解包
+
+仔细观察 `Console` 中 `JSON.stringify(response)` 的最外层结构会发现：**`.then(function (response) { ... })` 拿到的 `response` 并不是后端直接返回的 `{ code, msg, data }`，而是 Axios 封装好的一层响应对象（`AxiosResponse`）**！
+
+它除了把后端返回的真实数据装在 **`response.data`** 属性里之外，同级还包裹了 `status`（HTTP 状态码）、`statusText`、`headers`、`config`、`request` 等元信息。我们平常写业务渲染时并不关心这些协议元数据，真正需要的是里面的 `response.data`。
+
+因此，在 `.then()` 中解析业务数据前，必须先解包一层 `response.data`：
+
+```javascript
+let resp_data = response.data;
+```
+
+解包之后，`resp_data` 才真正对应 `{ code: 200, msg: "获取成功", data: { ... } }`，此时再取 `resp_data.code`、`resp_data.msg`、`resp_data.data` 才能拿到对应字段。
+
+##### 2.3 回调中 `this.$message` 报错剖析与 `let that = this` 解决方案
+
+拿到 `resp_data` 后，我们自然想根据 `resp_data.code == 200` 结合之前已经全局集成的 Element UI 消息提示组件，给用户弹出提示框：
+
+```javascript
+if (resp_data.code == 200) {
+  this.$message.success(resp_data.msg)
+} else {
+  this.$message.error(resp_data.msg)
+}
+```
+
+但保存后刷新页面点击 `GET`，控制台直接报错，提示找不到 `$message`！
+
+**原因深度剖析**：  
+`this.$message` 挂载在外部的 **Vue 组件实例** 上；而在 `.then(function (response) { ... })` 中，我们使用的是 `function (response) { ... }` 这种**嵌套的普通匿名函数**。在 JavaScript 中，普通函数内部拥有自己独立的 `this` 绑定，进入回调函数后作用域已发生改变，此时的 `this` 不再指向外部 Vue 组件实例（而是 `undefined`），所以 `this.$message` 必然报错。
+
+**两种解决写法对比**：
+
+| 解决方式 | 核心写法 | 原理说明 |
+| :--- | :--- | :--- |
+| **缓存外层 `this`（本节实操方案）** | 在 `getMethod()` 顶部声明 `let that = this;`，回调内改用 `that.$message.success(...)` | 在进入回调函数前，先把正确指向 Vue 组件实例的 `this` 引用保存到局部变量 `that` 中，利用闭包供内部访问 |
+| **使用 ES6 箭头函数（拓展对比）** | `.then((response) => { this.$message.success(...) })` | 箭头函数没有自己的 `this`，会直接沿作用域链继承外层 `getMethod()` 的 `this`（即 Vue 组件实例） |
+
+我们在 `AxiosView.vue` 的 `getMethod()` 中加入 `let that = this;` 并替换成 `that.$message`，完整代码（pixel-verified）如下：
+
+```javascript
+    getMethod() {
+      let that = this;
+      axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
+          .then(function (response) {
+              // 处理成功情况  {code,message,data}
+              let resp_data = response.data;
+              if (resp_data.code == 200) {
+                  that.$message.success(resp_data.msg)
+              } else {
+                  that.$message.error(resp_data.msg)
+              }
+          })
+          .catch(function (error) {
+              // 处理错误情况
+              console.log(error);
+          })
+          .finally(function () {
+              // 总是会执行
+              console.log('-----finally-------')
+          });
+    },
+```
+
+再次刷新页面并点击 `GET` 按钮，页面顶部立即弹出绿色的 Element UI 成功提示框 **`获取成功`**，业务状态码判断与界面反馈全部打通！
+
+---
+
+#### 三、GET 的 `params` 配置项传参与 POST 默认 JSON 请求体发送（19:58 - 26:52）
+
+##### 3.1 GET 请求的 `params` 配置项传参与 URL 编码真相
+
+在上面的写法中，参数是直接用问号拼接在 URL 后面的（`?city=成都`）。如果后续业务中一个查询接口要带七八个筛选条件，全部手动用 `?` 和 `&` 拼接会导致 URL 冗长且极易拼错。
+
+Axios 为 `GET` 请求提供了更优雅的**第二参数配置项（`config`）**传参方式：只把纯路径写在第一个参数，把查询参数统一写进第二个参数对象的 `params` 属性里。我们把第一段代码注释保留对比，紧接着改写 `getMethod()`（顺便把测试城市换成 `"合肥"`）：
+
+```javascript
+      axios.get('https://api.shanhe.kim/API/天气.php', {
+        params: {
+          city: "合肥"
+        }
+      }).then(function (response) {
+        // 处理成功情况  {code,message,data}
+        let resp_data = response.data;
+        if (resp_data.code == 200) {
+          that.$message.success(resp_data.msg)
+        } else {
+          that.$message.error(resp_data.msg)
+        }
+      })
+        .catch(function (error) {
+          // 处理错误情况
+          console.log(error);
+        })
+        .finally(function () {
+          // 总是会执行
+          console.log('-----finally-------')
+        });
+```
+
+刷新页面点击 `GET`，页面依然顺利弹出 **`获取成功`**。打开 DevTools 的 `Network` 面板观察发出的请求，会发现 URL 后面被 Axios 自动拼上了 `?city=%E5%90%88%E8%82%A5`：
+
+> [!NOTE]
+> **为什么是 `%E5%90%88%E8%82%A5`？这是乱码吗？**  
+> **不是乱码！** HTTP 协议的 URL 地址栏只能安全传输 ASCII 字符，当我们传入中文参数 `"合肥"` 时，浏览器和 Axios 会自动按 UTF-8 对中文进行 **URL 百分号编码（URL Encoding）**，把 `"合肥"` 转成 `%E5%90%88%E8%82%A5`，后端收到后会自动解码还原为 `"合肥"`。
+
+##### 3.2 POST 请求发送 JSON 请求体与 `GET/DELETE` vs `POST/PUT` 传参对比
+
+接下来我们继续编写 `postMethod()`，模拟“新增用户”提交用户名和密码。需要注意：**`axios.post()` 的第二个参数不是 `config` 配置项，而是直接传递要发送的数据对象**！在 `AxiosView.vue` 中补充 `postMethod()` 完整源码：
+
+```javascript
+    postMethod() {
+      // 参数1 请求地址 参数2 需要携带的数据 json
+      let user = {
+        username: "user1",
+        password: "123456"
+      }
+      axios.post('/user', user)
+          .then(function (response) {
+            console.log("-------then-----------", response)
+          }).catch(function (error) {
+        // 处理错误情况
+        console.log(error);
+      })
+    },
+```
+
+点击页面 `POST` 按钮并在 `Network` 面板中查看 `user` 请求：
+- 请求方法已变为 `POST`（目标地址为 `http://localhost:8080/user`）。
+- 切换到 **`Payload`（载荷）** 标签页可以看到，`user` 对象已经作为请求体发了出去——**Axios 默认会自动把传入的 JS 对象序列化为 JSON 格式放在请求体（Request Payload）中发送**，对应的 Django 后端只需要通过 `request.body` 即可读取并解析这组 JSON 数据（与后端联调前的规则完全一致）。
+
+到这里，我们已经把四种常用 RESTful 请求方式的传参规律摸透了，直接按场景归类如下：
+
+| 请求方法 | Axios 方法签名 | 第二个参数含义 | 参数传输位置 | 后端（Django）典型接收方式 |
+| :--- | :--- | :--- | :--- | :--- |
+| **`GET`** | `axios.get(url, config)` | `config` 配置对象（内写 `{ params: {...} }`） | 拼接到 URL 查询字符串（Query String） | `request.GET` |
+| **`DELETE`** | `axios.delete(url, config)` | 与 `GET` 相同，传入 `{ params: {...} }` | 拼接到 URL 查询字符串（或路径参数） | `request.GET` |
+| **`POST`** | `axios.post(url, data, config)` | 直接传要提交的 `data` 数据对象 | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body` |
+| **`PUT`** | `axios.put(url, data, config)` | 与 `POST` 相同，直接传要更新的 `data` 对象 | 默认序列化为 **JSON** 放入请求体（Request Payload） | `request.body` |
+
+---
+
+#### 四、消除地址硬编码：封装 `src/utils/request.js` 创建 Axios 实例（26:53 - 40:55）
+
+##### 4.1 地址硬编码维护痛点与封装理念
+
+虽然直接用 `axios.get(...)` / `axios.post(...)` 能发请求，但设想一下工程规模扩大后的场景：如果整个项目有 50 个接口，在每个组件里都硬编码写死完整的服务前缀（比如 `https://api.shanhe.kim/...` 或者将来联调我们自己的 Django 服务 `http://localhost:8000/...`）：
+- 哪天域名改了，或者后端服务端口从 `8000` 切成了 `9000`，或者从开发环境切到生产环境 IP；
+- 我们就必须翻遍几十个组件文件、把 50 处硬编码地址逐一找出来修改，维护成本极高且极易漏改。
+
+就像在后端开发中我们会抽离 `CustomUtils`、统一响应类一样，前端工程中我们也会在 `src/utils/`（或 `http/`）目录下新建一个专门的工具模块 `src/utils/request.js`，通过 **`axios.create(...)`** 创建一个带有统一默认配置的 **Axios 实例（`instance`）**。往后所有业务请求都由这个 `instance` 来发，组件中只需写后半段资源路径（如 `/user?action=one`），前缀自动由实例拼上。
+
+##### 4.2 创建 `src/utils/request.js` 实例与 `timeout` 超时配置
+
+对照 Axios 中文文档的“Axios 实例”章节，我们在 `vue_2617/src/utils/` 目录下新建 `request.js`，先写出实例创建与默认导出代码：
+
+```javascript
+import axios from 'axios'
+
+//创建一个axios实例   对象
+const instance = axios.create({
+    // 基础请求路径 http://localhost:8000/user?action=one  http://localhost:8000/user?action=list    /user?action=one
+    baseURL: 'http://localhost:8000/',
+    // 请求超时时间
+    timeout: 5000,
+    // 设置请求头参数
+    // headers: {'X-Custom-Header': 'foobar'}
+});
+
+export default instance;
+```
+
+关键配置项解析：
+- **`baseURL`**：基础请求前缀（如 `'http://localhost:8000/'`）。只要后面发起请求时传入相对路径（例如 `/user?action=edit`），Axios 就会自动将 `baseURL` 与相对路径拼接为完整 URL；注意这里即使存在跨模块请求（如 `/user`、`/dept`、`/role`），它们公共的协议 + 域名 + 端口都可以统一收口在 `baseURL`。
+- **`timeout`**：请求超时时间，**单位是毫秒（ms）**，`5000` 即 `5` 秒（`1000` 为 `1` 秒）。如果设得太小（如 `1000`），当后端接口稍慢（超过 1 秒未返回响应）时，前端就会直接中断等待并抛出超时错误进入 `.catch()`；一般建议设置为 `3000`～`5000` 毫秒。
+- **`headers`**：统一自定义请求头参数（当前暂不需要自定义，先保留注释）。
+- **`export default instance;`**：使用 ES6 默认导出语法把实例暴露出去，供其他 Vue 组件或接口模块按需导入。
+
+##### 4.3 演示组件接入 `instance.put`、ESLint 变量检查与 `baseURL` 端口切换验证
+
+接下来我们回到 `src/views/AxiosView.vue`，把刚封装的实例用起来：
+1. 在 `<script>` 顶部导入我们封装的实例（其中 `@` 是 Vue CLI 配置的路径别名，指向 `src/` 目录）：
+   ```javascript
+   import instance from "@/utils/request";
+   ```
+2. 在 `<template>` 中新增一个 `PUT` 按钮：
+   ```html
+   <el-button type="primary" plain @click="putMethod">PUT</el-button>
+   ```
+3. 新增 `putMethod()` 方法，模拟编辑用户数据并调用 `instance.put('/user?action=edit', user)`（注意此处在 `.then(response => { ... })` 中使用了箭头函数）：
+
+```javascript
+    putMethod() {
+      let user = {
+        id: 1,
+        username: "user1",
+        password: "123456"
+      }
+      //
+      instance.put('/user?action=edit', user).then(response => {
+        console.log('---------------then', response)
+      }).catch(function (error) {
+        console.log(error)
+      })
+    }
+```
+
+在刷新测试过程中，我们连续遇到了两个极具代表性的现象：
+1. **ESLint “定义未使用变量”编译报错**：起初写 `.then(response => { ... })` 时还没在函数体里写 `console.log`，刷新页面立即报错无法通过编译——因为脚手架开启了严格的语法检查，声明了参数 `response` 却从未使用会直接拦截编译；加上 `console.log('---------------then', response)` 后即恢复正常。
+2. **`baseURL` 自动拼接与“一处修改、全局生效”实测**：
+   - 当 `request.js` 中 `baseURL` 为 `'http://localhost:8000/'` 时，点击 `PUT` 按钮，`Network` 中发出的请求 URL 自动变成了 **`http://localhost:8000/user?action=edit`**。
+   - 随后我们只把 `src/utils/request.js` 第 6 行的 `baseURL` 改为 `'http://localhost:9000/'`，**`AxiosView.vue` 一行代码都不动**，保存后再点击 `PUT`，`Network` 中的请求地址立即自动变成了 **`http://localhost:9000/user?action=edit`**！
+3. **初遇 CORS 跨域报错提示**：向不同端口（如从 `8080` 端口发往 `8000` / `9000` 端口）发请求时，控制台还冒出了新的异常线索——`CORS` 跨域拦截提示（即浏览器的同源策略限制，当协议、域名、端口任一不同时就会触发跨域）。这一问题将在后续联调 Django 后端时专门结合后端配置展开解决。
+
+---
+
+#### 五、在 `request.js` 中接入请求拦截器与响应拦截器骨架（40:56 - 44:29）
+
+##### 5.1 统一携带 Token 与统一处理响应的拦截器需求
+
+虽然 `instance` 已经帮我们统一管住了 `baseURL` 和 `timeout`，但在真实业务开发中还有两个重复劳动痛点没解决：
+1. **请求前重复操作（如自动携带 Token）**：前后端分离模式下，用户登录成功后会获得一个用于识别身份的 `Token`。后续每一次受保护的请求都必须带着这个 `Token`，总不能在几十个请求里每次都手动往请求头/参数里塞一遍。
+2. **响应后重复处理（如全局错误提示、统一解包）**：目前我们在每个请求后面都要自己写 `.then()` 判断状态、自己写 `.catch()` 打印或弹出错误，代码非常冗余。
+
+为此，Axios 在每个实例上都内置了两大拦截钩子——**请求拦截器（`interceptors.request`）**与**响应拦截器（`interceptors.response`）**。
+
+##### 5.2 `src/utils/request.js` 完整拦截器骨架与执行时机
+
+打开 Axios 中文文档的拦截器章节（`https://axios-http.cn/docs/interceptors`），我们将拦截器模板复制到 `src/utils/request.js` 的 `export default instance;` 之前，并将模板中的 `axios.interceptors` 全部替换为我们自己创建的实例 **`instance.interceptors`**（同时保留测试后的 `baseURL: 'http://localhost:9000/'`）。本节结束时 `src/utils/request.js` 完整像素级源码如下：
+
+```javascript
+import axios from 'axios'
+
+//创建一个axios实例   对象
+const instance = axios.create({
+    // 基础请求路径 http://localhost:8000/user?action=one  http://localhost:8000/user?action=list    /user?action=one
+    baseURL: 'http://localhost:9000/',
+    // 请求超时时间
+    timeout: 5000,
+    // 设置请求头参数
+    // headers: {'X-Custom-Header': 'foobar'}
+});
+
+
+// 添加请求拦截器
+instance.interceptors.request.use(function (config) {
+    // 在发送请求之前做些什么
+    return config;
+}, function (error) {
+    // 对请求错误做些什么
+    return Promise.reject(error);
+});
+
+// 添加响应拦截器
+instance.interceptors.response.use(function (response) {
+    // 2xx 范围内的状态码都会触发该函数。
+    // 对响应数据做点什么
+    return response;
+}, function (error) {
+    // 超出 2xx 范围内的状态码都会触发该函数。
+    // 对响应错误做点什么
+    return Promise.reject(error);
+});
+
+
+export default instance;
+```
+
+两个拦截器的执行时机与参数职责一目了然：
+- **请求拦截器 `instance.interceptors.request.use(onFulfilled, onRejected)`**：
+  - 第 1 个回调 `function (config)`：在 HTTP 请求**真正发出之前**拦截执行，参数 `config` 包含本次请求的 URL、请求头 `headers`、参数等配置（例如后续可在此统一给 `config.headers` 挂载 `Token`），处理完必须 `return config;` 放行请求。
+  - 第 2 个回调 `function (error)`：当请求配置或发送前阶段发生错误时执行统一处理，并通过 `return Promise.reject(error);` 把错误继续向下传递。
+- **响应拦截器 `instance.interceptors.response.use(onFulfilled, onRejected)`**：
+  - 第 1 个回调 `function (response)`：当后端返回结果且 HTTP 状态码在 **`2xx` 范围内**时，结果**先经过这里**，再流向组件里的 `.then(response => ...)`。后续我们正是在这里统一解包 `response.data` 并判断业务错误码。
+  - 第 2 个回调 `function (error)`：当响应状态码**超出 `2xx` 范围**（如 `404`、`500`、超时等）时触发，比组件的 `.catch()` 更早一步捕获 HTTP 层异常，实现全局统一弹错兜底。
+
+---
 
 
 
