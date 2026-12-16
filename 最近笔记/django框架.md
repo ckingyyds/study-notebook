@@ -8359,23 +8359,29 @@ axios.get('https://api.shanhe.kim/API/天气.php?city=成都')
     "...": "..."
   }
 }
+-----finally-------
 ```
 
-##### 2.2 Axios 响应对象包装与 `response.data` 解包
+2. Axios 响应对象包装与 `response.data` 解包
 
 仔细观察 `Console` 中 `JSON.stringify(response)` 的最外层结构会发现：**`.then(function (response) { ... })` 拿到的 `response` 并不是后端直接返回的 `{ code, msg, data }`，而是 Axios 封装好的一层响应对象（`AxiosResponse`）**！
 
 它除了把后端返回的真实数据装在 **`response.data`** 属性里之外，同级还包裹了 `status`（HTTP 状态码）、`statusText`、`headers`、`config`、`request` 等元信息。我们平常写业务渲染时并不关心这些协议元数据，真正需要的是里面的 `response.data`。
 
-因此，在 `.then()` 中解析业务数据前，必须先解包一层 `response.data`：
+因此，在 `.then()` 中解析业务数据前，必须先解包一层 `response.data`
 
 ```javascript
-let resp_data = response.data;
+axios.get('https://api.shanhe.kim/API/天气.php?city=成都')  
+    .then(function (response) {  
+      // 处理成功情况  
+      let resp_data = response.data;  
+      console.log(JSON.stringify(resp_data));  
+    })
 ```
 
 解包之后，`resp_data` 才真正对应 `{ code: 200, msg: "获取成功", data: { ... } }`，此时再取 `resp_data.code`、`resp_data.msg`、`resp_data.data` 才能拿到对应字段。
 
-##### 2.3 回调中 `this.$message` 报错剖析与 `let that = this` 解决方案
+ 3. 回调中 `this.$message` 报错剖析与 `let that = this` 解决方案
 
 拿到 `resp_data` 后，我们自然想根据 `resp_data.code == 200` 结合之前已经全局集成的 Element UI 消息提示组件，给用户弹出提示框：
 
