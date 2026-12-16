@@ -74,7 +74,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -153,7 +153,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/Vue2课件.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -278,7 +278,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "90d39492d96d5e33",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/12月10日_第1节_Vue后台开源模板核心架构解析与Axios演示组件准备.md",
     "最近笔记/django框架.md",

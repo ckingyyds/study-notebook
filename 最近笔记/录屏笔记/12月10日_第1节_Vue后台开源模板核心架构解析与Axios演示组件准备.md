@@ -35,8 +35,8 @@ vue_admin_2617/
 │   ├── styles/                # 全局 SCSS 样式目录
 │   ├── utils/                 # 通用工具模块（auth.js、get-page-title.js、index.js、request.js、validate.js）
 │   ├── views/                 # 业务页面视图组件目录
-│   ├── App.vue                # 根组件
-│   ├── main.js                # 应用主入口脚本
+│   ├── App.vue                # 根组件,通过动态路由匹配组件渲染页面
+│   ├── main.js                # 应用主入口文件脚本
 │   ├── permission.js          # 全局路由守卫与动态权限控制文件
 │   └── settings.js            # 系统全局标题、布局开关等设置
 ├── .editorconfig              # 编辑器代码风格统一配置
