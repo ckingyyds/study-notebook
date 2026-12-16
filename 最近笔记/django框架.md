@@ -8235,13 +8235,32 @@ export default {
 至此，`AxiosView.vue` 的页面按钮、路由跳转与方法触发骨架已经准备就绪，下一步我们就可以在 `vue_2617` 工程中正式集成 `axios` 并实现具体的异步请求调用。
 
 
+#### **4.安装导入Axios依赖**
 
+```powershell
+npm install axios
+```
 
+终端输出 `added 9 packages in 4s` 即安装完成。打开项目根目录下的 `package.json`，可以看到 `"dependencies"` 中已自动新增了 `"axios": "^1.22.0"`：
 
+```json
+  "dependencies": {
+    "axios": "^1.22.0",
+    "core-js": "^3.8.3",
+    "element-ui": "^2.15.14",
+    "vue": "^2.6.14",
+    "vue-router": "^3.5.1"
+  },
+```
 
+在导入语法上需要注意文档与工程的差异：
 
+- Axios 官方用例最顶部展示的是 CommonJS 写法：`const axios = require('axios');`（以及带类型推断的 `require('axios').default`）。
+- 而在当前 Vue CLI 工程的 ES6 模块化开发模式下，我们可以像 Python 中 `import ...` 一样，直接使用 `import ... from ...` 从已安装进 `node_modules` 的包中导入：
 
-
+```javascript
+import axios from "axios";
+```
 
 
 
