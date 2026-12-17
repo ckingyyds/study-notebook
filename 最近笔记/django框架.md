@@ -9095,11 +9095,13 @@ export default {
  
 在浏览器 `http://localhost:8080/#/user` 打开 F12 Network 面板分别点击“查询”“新增”“修改”按钮，可以看到 `user?action=list`、`user?action=add`、`user?action=edit` 均已正常发出（因本地 `9000` 端口未启动后端，请求状态显示 `net::ERR_CONNECTION_REFUSED`）。
 
-##### 4.2 痛点剖析：对照 `TableView.vue` 看清接口散落嵌套的弊端
 
-在上面只有三个测试按钮的 `UserView.vue` 里，三个请求方法摆在一起似乎一目了然。但实际业务开发中的组件不可能这么简单——我们打开之前写过的 `vue_2617/src/views/TableView.vue` 对照查看：
 
-**`vue_2617/src/views/TableView.vue`（方法结构片段，第 37–87 行）：**
+ #####  ==🔴 2. 痛点剖析：对照 `TableView.vue` 看清接口散落嵌套的弊端==
+
+在上面只有三个测试按钮的 `UserView.vue` 里，三个请求方法摆在一起似乎一目了然。但实际业务开发中的组件不可能这么简单——我们打开之前写过的 `src/views/TableView.vue` 对照查看：
+
+**`src/views/TableView.vue`（方法结构片段，第 37–87 行）：**
 
 ```javascript
   methods: {
