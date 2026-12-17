@@ -8896,6 +8896,7 @@ import { MessageBox, Message } from 'element-ui'
 import store from '@/store'
 import { getToken } from '@/utils/auth'
 
+//创建一个axios实例,只不过这次叫service,本质和之前的instancee是一样的
 // create an axios instance
 const service = axios.create({
   baseURL: "http://localhost:8000", // url = base url + request url
@@ -8906,6 +8907,7 @@ const service = axios.create({
 // request interceptor  请求拦截器
 service.interceptors.request.use(
   config => {
+  //携带Token了
     if (store.getters.token) {
       config.headers['X-Token'] = getToken()
     }
