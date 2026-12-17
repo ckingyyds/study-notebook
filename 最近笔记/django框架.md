@@ -9144,23 +9144,22 @@ export default {
 - 一旦模块代码膨胀，各个请求就会散落嵌套在组件的各个角落；
 - 后期如果后端修改了某个接口路径或参数名，我们不得不在冗长的组件代码里逐行翻找“编辑请求在哪发的”“删除请求嵌在哪一层回调里”，项目规模越大越难以维护。
 
-##### 4.3 抽离接口层：新建 `src/api/user/index.js` 与 ES6 箭头函数原理
 
-为了避免请求散落到业务组件中，我们在 `vue_2617/src/` 下新建目录 `api/user/`，并在其下创建 `index.js`，将用户模块的所有后端接口统一集中维护在此文件内。
+ #####  ==🔴 3. 抽离接口层：新建 `src/api/user/index.js` 与 ES6 箭头函数原理==
+把所有后台接口全都维护在api目录里面
+
+为了避免所有请求散落到业务组件中，我们在 `vue_2617/src/` 下新建目录 `api/user/`，并在其下创建 `index.js`，将用户模块的所有后端接口统一集中维护在此文件内。
 
 **`vue_2617/src/api/user/index.js`（抽离后完整源码）：**
 
 ```javascript
 import instance from "@/utils/request";
 
-// Promise  ()=>{}  匿名函数 findUser()
+// 返回的是一个Promise对象  ()=>{}  匿名函数 findUser()
 export const findUser = () => instance.get('/user?action=list')
 export const saveUser = (user) => instance.post('/user?action=add', user)
 export const updateUser = (user) => instance.put('/user?action=list',user)
 ```
-
-> [!NOTE]
-> **像素核对与实操提醒**：在录屏第 `35:19` 处，`updateUser` 行复制自第 4 行改写 `.put` 后，URL 参数字符串仍保留着 `'/user?action=list'`；在实际项目对接后端时，需注意将其对应修改为更新接口路径（如 `'/user?action=edit'`）。
 
 这段看似短短几行的接口层封装，包含了两个核心 JavaScript/ES6 原理：
 
@@ -9180,7 +9179,7 @@ export const updateUser = (user) => instance.put('/user?action=list',user)
    - `instance.get(...)` / `instance.post(...)` / `instance.put(...)` 的返回值本身就是一个 **Promise 对象**。
    - `findUser` 函数相当于把这个 **Promise 对象**原封不动地 `return` 给了调用方，因此外部组件调用 `findUser()` 拿到返回值后，依然可以直接链式调用 `.then(res => ...)` 来处理异步响应结果。
 
-##### 4.4 重构 `UserView.vue` 并对照开源模板 `src/api/user.js`
+ #####  ==🔴 4. 重构 `UserView.vue` 并对照开源模板 `src/api/user.js==`
 
 接口层抽离完毕后，`UserView.vue` 中再也不需要直接导入 `instance`，而是直接按需导入 API 函数即可。
 
