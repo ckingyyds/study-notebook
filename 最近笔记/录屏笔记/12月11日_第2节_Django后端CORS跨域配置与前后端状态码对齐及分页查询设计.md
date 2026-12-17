@@ -134,15 +134,9 @@ service.interceptors.response.use(
 #### **5.2 后端全局状态码常量同步修改**
 
 由于我们在后端设计了统一状态码类 `django_vue_back2617/utils/response_status.py`，此时解耦设计的优势立刻体现出来——无需逐个修改视图函数，只需把第 10 行的 `SUCCESS_CODE` 由 `200` 改为 `20000`，全局所有依赖 `ResponseResult.success()` 与 `ResponseResult.success_data()` 的接口便会同步生效：
+
 utils/response_status.py
 ```python
-"""
-@Author : 合肥一元数智科技有限公司
-@Date : 2026/12/9 14:38
-@Description : 响应业务状态码
-"""
-
-
 class ResponseStatus:
     # 成功状态码
     SUCCESS_CODE = 20000
@@ -152,13 +146,22 @@ class ResponseStatus:
 
 修改后重新刷新前端页面，Console 控制台成功打印出未报任何错误的响应 JSON：
 
+```
+通过这个钩子,加载页面打印
+created() {
+  deptList().then(res => {
+    console.log(JSON.stringify(res))
+  })
+}
+```
+
 ```text
 {"code":20000,"message":"操作成功","data":[{"id":2,"dept_name":"研发部","address":"安徽合肥","leader":"王经理"},{"id":1,"dept_name":"市场部","address":"安徽合肥","leader":"李经理"}]}
 ```
 
-##### 2.3 部门列表首屏动态渲染与拦截器协同
+#### **5.3 部门列表首屏动态渲染与拦截器协同**
 
-确认 `res.data` 已经是标准的「数组套对象」结构，且对象键名 `dept_name`、`leader`、`address` 与前端 `src/views/dept/index.vue` 中 `<el-table-column>` 的 `prop` 属性完全匹配后，我们修改 `src/views/dept/index.vue` 第 177–183 行的 `created()` 钩子：
+确认 `res.data` 已经是标准的「数组套对象」结构，且对象键名 `dept_name`、`leader`、`address` 与前端 `src/views/dept/index.vue` 中 `<el-table-column>` 的 `prop` 属性完全匹配后，我们修改 `src/views/dept/index.vue`的 `created()` 钩子：
 
 ```js
 created() {
@@ -176,16 +179,16 @@ created() {
 
 ---
 
-#### 三、前后端分离分页交互模型设计与前端 `tableDataPage` 复用封装（14:11 - 37:56）
+### 6.前端分页交互模型设计与前端 tableDataPage 复用封装
+（14:11 - 37:56）
 
-##### 3.1 前后端分页双向数据契约与交互流程
+#### **6.1 前后端分页双向数据契约与交互流程**
 
 虽然部门列表 `dept/?action=list` 已经渲染出来（且后续在用户管理模块新增用户时，仍需要用 `deptList` 获取全量部门渲染下拉选），但随着业务表数据量增长（例如部门达到几十条、用户达到上百甚至上千条），表格主视图绝对不能每次把所有数据一次性查出来返回给前端，必须配合分页组件实现按页查询。
 
-得益于前后端分离架构，前端的分页条样式、总页数计算与多余页码折叠隐藏（如 10 页时自动折叠中间页码 `7、8、9`）全部由 Element UI 的 `<el-pagination>` 组件自动完成。我们在 `dept/views.py` 第 21–28 行梳理并记录了前后端分页交互的**双向数据契约**（后续编码中实际请求键名精简为 `page` 和 `size`）：
+得益于前后端分离架构，前端的分页条样式、总页数计算与多余页码折叠隐藏（如 10 页时自动折叠中间页码 `7、8、9`）全部由 Element UI 的 `<el-pagination>` 组件自动完成。下面梳理并记录了前后端分页交互的**双向数据契约**（后续编码中实际请求键名精简为 `page` 和 `size`）：
 
-```python
-"""
+```
 部门数据分页处理
     前端  -> 后端
         current_page  当前页
@@ -193,7 +196,6 @@ created() {
     后端  -> 前端
         数据总条数  total
         table_data  当前页数据
-"""
 ```
 
 完整的前后端分页交互数据流如下所示：
@@ -230,7 +232,7 @@ sequenceDiagram
 </div>
 ```
 
-##### 3.2 新增分页请求封装 `deptPage`（`POST` JSON 传参）
+#### **6.2 新增分页请求封装 `deptPage`（`POST` JSON 传参）**
 
 在 `vue_admin_2617/src/api/dept/index.js` 中，保留原本的全量列表查询 `deptList`，新增带参分页查询函数 `deptPage`（第 1–6 行）：
 
@@ -247,7 +249,7 @@ export const deptPage = (formData) => instance.post('dept/?action=page', formDat
 1. **选用 `POST` 而非 `GET`**：后续分页接口往往还要叠加名称、地区等条件筛选参数，若全部拼接在 `GET` 查询字符串中会导致 URL 臃肿；改用 `instance.post('dept/?action=page', formData)` 后，URL 仅保留 `?action=page` 路由动作标识，参数对象 `formData` 会被 Axios 自动转为 JSON 请求体发往后端；
 2. **联调避坑——切勿遗漏修改 `?action=page`**：复制 `deptList` 行改写时，如果忘了把 URL 里的 `action=list` 改为 `action=page`，发送 `POST http://localhost:8000/dept/?action=list` 会因后端 `post()` 尚未匹配到处理逻辑而直接返回 `500 (Internal Server Error)`。
 
-##### 3.3 抽离 `methods` 中的 `tableDataPage()` 实现多场景复用
+#### **6.3 抽离 `methods` 中的 `tableDataPage()` 实现多场景复用**
 
 一开始我们将分页请求写在 `created()` 生命周期函数里，但在梳理交互时立刻发现一个架构问题：
 - `created()` 只在组件首次创建渲染时自动触发一次，**外部无法主动复用它**；
@@ -299,7 +301,7 @@ export default {
 }
 ```
 
-##### 3.4 临时设定 `total: 50` 联调验证分页传参链路
+#### **6.4 临时设定 `total: 50` 联调验证分页传参链路**
 
 在后端分页逻辑尚未完全返回真实总条数前，如果 `total` 保持默认 `0`，页面底部的 `<el-pagination>` 只会显示 1 页，无法点击翻页验证交互。因此我们先在 `data()` 中临时设置 `total: 50`（对应第 90 行）：
 1. 页面随即渲染出 `共 50 条`，默认 `5条/页` 时自动生成 10 页并折叠中间页码；
