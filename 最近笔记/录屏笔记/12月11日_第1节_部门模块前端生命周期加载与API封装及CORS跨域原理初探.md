@@ -228,9 +228,9 @@ export default {
 
 ---
 
-#### 三、封装 `src/api/dept/index.js` 与 ES6 默认导出 vs 分别导出详解（15:30 - 26:40）
+### 3.将部门模块的请求维护在api目录中方便管理调用
 
-##### 3.1 `src/utils/request.js` 全局 Axios 实例与默认导出
+#### 3.1 `src/utils/request.js` 全局 Axios 实例与默认导出
 
 为了便于后期统一维护接口地址、超时时间与拦截器，我们不直接在组件里硬编码 `axios.get(...)`，而是先利用模板内置的全局请求封装文件 `src/utils/request.js`。查看其核心结构：
 
@@ -271,9 +271,9 @@ export default service
 
 可以看到两处关键配置：
 1. `baseURL: "http://localhost:8000"`：后续发起请求时无需重复写协议和域名端口，只需传入相对资源路径（如 `'dept/?action=list'`），Axios 会自动将其拼接为 `http://localhost:8000/dept/?action=list`；
-2. 文件末尾使用了 `export default service` 将封装好的 Axios 实例作为该模块的**默认导出**。
+2. 文件末尾使用了 `export default service` 将封装好的 Axios 实例service作为该模块的**默认导出**。
 
-##### 3.2 新建 `src/api/dept/index.js` 并封装部门请求函数
+#### 3.2 新建 `src/api/dept/index.js` 并封装部门请求函数
 
 按照模块划分，我们在 `src/api/` 下新建目录 `dept`，并在其中创建 `index.js`（即 `src/api/dept/index.js`），专门统一维护部门模块的所有后端 API：
 
@@ -291,7 +291,7 @@ export const deptOne = (id)=>instance.get('dept/?action=list', {params:{id:id}})
 3. **带参 `GET` 请求的 `params` 写法**：如 `deptOne` 所示，当 `GET` 请求需要携带查询参数（如 `id`）时，可通过第二个参数配置对象 `{params:{id:id}}` 传入。（注：此处录屏演示 `deptOne` 传参结构时临时沿用了 `'dept/?action=list'` 字符串，实际与后端 `DeptView.get` 的 `if action == 'one'` 分支对接时应改为 `'dept/?action=one'`。）
 4. **`index.js` 目录简写规则**：当目录下文件命名为 `index.js` 时，外部导入只需写到目录层级 `@/api/dept`，打包工具会自动查找该目录下的 `index.js`；若命名为其他文件名（如 `dept.js`），则必须写全文件路径。
 
-##### 3.3 ES6 默认导出 `export default` vs 分别导出 `export const` 对比
+#### 3.3 ES6 默认导出 `export default` vs 分别导出 `export const` 对比
 
 随着 `src/api/dept/index.js` 中接口越来越多（列表查询、单条查询、新增、修改、删除），一个文件内需要暴露多个方法，此时必须从**默认导出**切换为**分别导出**。两者的语法与差异如下表所示：
 
@@ -305,7 +305,7 @@ export const deptOne = (id)=>instance.get('dept/?action=list', {params:{id:id}})
 
 正如我们在演示中所验证的：如果在 `dept/index.vue` 中写成 `import deptList from '@/api/dept'`，由于 `api/dept/index.js` 采用的是分别导出（没有 `export default`），必须加上花括号写成 `import {deptList} from '@/api/dept'` 才能正确引入 `deptList` 函数。
 
-##### 3.4 在 `src/views/dept/index.vue` 的 `created()` 中发起真实请求
+#### 3.4 在 `src/views/dept/index.vue` 的 `created()` 中发起真实请求
 
 完成 API 封装与导入后，我们在 `src/views/dept/index.vue` 的 `created()` 生命周期钩子中调用 `deptList()`，通过 `.then(res => ...)` 接收返回的 `Promise` 结果：
 
