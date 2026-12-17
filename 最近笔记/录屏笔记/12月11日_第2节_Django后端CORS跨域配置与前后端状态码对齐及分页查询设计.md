@@ -234,7 +234,7 @@ sequenceDiagram
 
 #### **6.2 新增分页请求封装 `deptPage`（`POST` JSON 传参）**
 
-在 `vue_admin_2617/src/api/dept/index.js` 中，保留原本的全量列表查询 `deptList`，新增带参分页查询函数 `deptPage`（第 1–6 行）：
+在 `vue_admin_2617/src/api/dept/index.js` 中，保留原本的全量列表查询 `deptList`，新增带参分页查询函数 `deptPage`
 
 ```js
 import instance from '@/utils/request'
@@ -248,6 +248,7 @@ export const deptPage = (formData) => instance.post('dept/?action=page', formDat
 这里有两个设计细节需要特别留意：
 1. **选用 `POST` 而非 `GET`**：后续分页接口往往还要叠加名称、地区等条件筛选参数，若全部拼接在 `GET` 查询字符串中会导致 URL 臃肿；改用 `instance.post('dept/?action=page', formData)` 后，URL 仅保留 `?action=page` 路由动作标识，参数对象 `formData` 会被 Axios 自动转为 JSON 请求体发往后端；
 2. **联调避坑——切勿遗漏修改 `?action=page`**：复制 `deptList` 行改写时，如果忘了把 URL 里的 `action=list` 改为 `action=page`，发送 `POST http://localhost:8000/dept/?action=list` 会因后端 `post()` 尚未匹配到处理逻辑而直接返回 `500 (Internal Server Error)`。
+3. **这里的 `formData` 只是一个随手起的普通变量名**
 
 #### **6.3 抽离 `methods` 中的 `tableDataPage()` 实现多场景复用**
 
@@ -276,12 +277,12 @@ export default {
   },
   methods: {
     handleSizeChange(val) {
-      // 改变每页展示的条目数
+      // 用户点击时改变每页展示的条目数
       this.size = val
       this.tableDataPage()
     },
     handleCurrentChange(val) {
-      // 改变当前页码
+      // 用户点击时改变当前页码
       this.currentPage = val
       this.tableDataPage()
     },
