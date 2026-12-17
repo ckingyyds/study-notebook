@@ -45,11 +45,10 @@ CORS_ALLOW_HEADERS = [
 ]
 ```
 
-##### 4.5 为何必须放行自定义请求头 `X-token`
 
 在前端项目 `vue_admin_2617/src/utils/request.js`（第 13–26 行）的请求拦截器中，已经预留了向请求头注入用户身份凭证的逻辑(注释处)：
 
-```js
+```
 // request interceptor  请求拦截器
 service.interceptors.request.use(
   config => {
@@ -67,12 +66,6 @@ service.interceptors.request.use(
 ```
 
 虽然当前登录鉴权逻辑暂时注释，但后续启用 Token / JWT 身份校验后，前端每次请求都会在 Header 中携带 `X-Token`。如果后端 `CORS_ALLOW_HEADERS` 中没有声明放行该自定义请求头，浏览器在发送 `OPTIONS` 预检请求时仍会报错拦截。由于 HTTP 请求头字段名对大小写不敏感，后端配置 `'X-token'` 即可与前端 `config.headers['X-Token']` 正常匹配。
-
-| 配置项 | 本节设定值 | 作用说明 | 避坑提醒 |
-| :--- | :--- | :--- | :--- |
-| `CORS_ALLOW_ALL_ORIGINS` | `True` | 不限制前端来源 IP 与端口，允许所有源跨域 | 开发联调放开最省心；生产环境若需收紧，可改为白名单列表 `CORS_ALLOWED_ORIGINS` |
-| `CORS_ALLOW_METHODS` | `DELETE / GET / OPTIONS / PATCH / POST / PUT` | 放行常用 REST 请求方法及浏览器预检请求 | 必须包含 `OPTIONS` 以及增删改查对应方法，缺少哪项该方法就会跨域失败 |
-| `CORS_ALLOW_HEADERS` | 默认常用头 + `'X-token'` | 允许前端在请求头中携带指定参数 | 前端请求拦截器新增任何自定义头（如 `X-Token`），此处必须同步补充声明 |
 
 ---
 
