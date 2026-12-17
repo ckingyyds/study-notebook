@@ -9192,7 +9192,7 @@ export function updateUser(data) {
    - `instance.get(...)` / `instance.post(...)` / `instance.put(...)` 的返回值本身就是一个 **Promise 对象**。
    - `findUser` 函数相当于把这个 **Promise 对象**原封不动地 `return` 给了调用方，因此外部组件调用 `findUser()` 拿到返回值后，依然可以直接链式调用 `.then(res => ...)` 来处理异步响应结果。
 
- #####  ==🔴 4. 重构 `UserView.vue` 并对照开源模板 `src/api/user.js`
+ #####   ==🔴4. 重构 `UserView.vue` 并对照开源模板 `src/api/user.js`==
 
 接口层抽离完毕后，`UserView.vue` 中再也不需要直接导入 `instance`，而是直接按需导入 API 函数即可。
 
