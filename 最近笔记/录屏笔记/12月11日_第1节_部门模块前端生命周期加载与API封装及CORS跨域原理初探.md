@@ -1,43 +1,10 @@
-### 第1节：部门模块前端生命周期加载、API 封装与 CORS 跨域原理初探
+ 第1节：部门模块前端生命周期加载、API 封装与 CORS 跨域原理初探
 
 > **本节核心摘要**：本节我们围绕前后端分离架构下的**部门管理模块首屏数据联调**展开实践。我们首先恢复侧边栏 Logo 并在开发期将系统管理路由临时挂载至静态路由 `constantRoutes`，同时把表格字段与后端接口对齐为 `dept_name`、`leader`、`address`；接着基于 Vue 2 八大生命周期钩子选定最早可安全访问 `data` 的 `created()` 自动发请求；随后封装 `src/api/dept/index.js` 并厘清 ES6 默认导出与分别导出的差异；最后通过浏览器联调依次定位了 `ERR_CONNECTION_REFUSED` 与 `CORS policy` 跨域拦截，深入剖析同源策略三要素与 `OPTIONS` 预检流程，并在后端虚拟环境中完成 `django-cors-headers` 的安装与模块注册。
 
-| 阶段 | 时间范围 | 核心推进任务 | 涉及关键文件 / 工具 / 概念 |
-| :--- | :--- | :--- | :--- |
-| 一 | 00:00 - 08:36 | 恢复侧边栏 Logo、临时挂载开发期静态菜单、对齐部门表格字段与分页状态 | `src/settings.js`、`src/permission.js`、`src/router/index.js`、`src/views/dept/index.vue` |
-| 二 | 08:37 - 15:29 | 对比 Vue 8 大生命周期钩子，选定 `created()` 并完成控制台自动触发验证 | Vue 生命周期钩子、`created()` vs `beforeCreate()` |
-| 三 | 15:30 - 26:40 | 封装部门 API 模块，对比 `export default` 与 `export const` 并在组件中调用 | `src/utils/request.js`、`src/api/dept/index.js`、Promise 对象 |
-| 四 | 26:41 - 44:14 | 前后端联调排错、剖析同源策略与 `OPTIONS` 预检、安装配置 `django-cors-headers` | `ERR_CONNECTION_REFUSED`、CORS、`django_vue_back2617/settings.py` |
-| 五 | 总结复盘 | 本节高频避坑速查与知识点自测 | 避坑对照表、5 道自测题及参考要点 |
-
 ---
 
-#### 一、恢复侧边栏 Logo、开发期静态菜单挂载与部门页面字段适配（00:00 - 08:36）
-
-##### 1.1 恢复全局侧边栏 Logo 与标题显示
-
-启动前端项目并访问 `http://localhost:9528/#/dashboard` 时，页面初始只显示占位内容 `name:`，左侧边栏顶部的 Logo 与系统名称处于隐藏状态。我们打开全局配置 `src/settings.js`，将 `sidebarLogo` 重新改为 `true`：
-
-```js
-module.exports = {
-  title: '合肥一元数智',
-  /**
-   * @type {boolean} true | false
-   * @description Whether fix the header
-   */
-  fixedHeader: false,
-
-  /**
-   * @type {boolean} true | false
-   * @description Whether show the logo in sidebar
-   * 关闭开启Logo
-   */
-  sidebarLogo: true
-  //  第三方服务器的地址
-}
-```
-
-保存后刷新浏览器，左侧边栏顶部即显示出系统 Logo 与标题 `合肥一元数智`。首页（`dashboard`）后续会进一步改造为折线图、柱状图、饼图等数据可视化面板，本节我们暂保留占位内容，优先打通系统管理中的**部门管理**模块。
+## 一、开发期静态菜单挂载与部门页面字段适配（00:00 - 08:36）
 
 ##### 1.2 开发期静态菜单挂载：`constantRoutes` 与 `asyncRoutes` 的临时切换
 
