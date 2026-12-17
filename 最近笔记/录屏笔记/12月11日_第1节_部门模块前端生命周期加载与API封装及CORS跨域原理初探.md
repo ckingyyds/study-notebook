@@ -55,8 +55,8 @@ export const constantRoutes = [
 
 > **开发期避坑提示**：系统管理模块并非所有登录用户都能查看。后续一旦开发完用户登录认证并重新开启 `src/permission.js` 路由守卫，**必须将 `/system` 从 `constantRoutes` 中移除**，回归 `asyncRoutes` 按角色权限动态加载，否则未授权角色也能直接看到系统管理菜单。
 
-
-## 部门页面字段适配
+## 部门前后端设计
+### 部门页面字段适配
 ##### 1.3 部门管理页面字段适配与分页、表单初始结构
 
 点击左侧菜单中的**部门管理**，路由跳转到 `http://localhost:9528/#/system/dept`，对应组件为 `src/views/dept/index.vue`。
@@ -119,7 +119,7 @@ export const constantRoutes = [
 </template>
 ```
 
-对应的 `<script>` 中，`data()` 与 `methods` 维护了分页参数、表格数据源、表单校验规则及事件回调。需要注意的是，分页组件 `:page-sizes="[5, 10, 20, 30, 40]"` 的第一项是 `5`，因此 `data()` 中的默认 `size` 也必须设置为 `5`，`currentPage` 默认 `1`，`total` 默认 `0`：
+对应的 `<script>` 中，`data()` 与 `methods` 维护了分页参数、表格数据源、表单校验规则及事件回调。需要注意的是，分页组件 `:page-sizes="[5, 10, 20, 30, 40]"` 的第一项是 `5`，因此 `data()` 中的默认 `size` 也必须设置为 `5`，`currentPage` 当前页默认 `1`，`total` 默认 `0`：
 
 ```js
 export default {
@@ -171,14 +171,13 @@ export default {
 }
 ```
 
-| 表格/分页/表单关键属性 | 调整前 / 易错写法 | 核对后取值 / 说明 | 原因剖析 |
-| :--- | :--- | :--- | :--- |
-| 部门名称列 `prop` | `name` | `dept_name` | 需与后端序列化返回的部门名称字段名一致 |
-| 部门经理列 `prop` | `manage` | `leader` | 不修改会导致后端返回的 `leader` 数据无法填充单元格 |
-| 部门地址列 `prop` | `address` | `address` | 与后端字段保持一致，无需改动 |
-| 操作列作用域传参 | — | `handleEdit(scope.$index, scope.row)` / `handleDelete(scope.$index, scope.row)` | 传递当前行索引与整行数据对象，供后续编辑回显与删除使用 |
-| 分页默认值 | `size` 与下拉选项不一致 | `currentPage: 1`、`size: 5`、`total: 0` | `size: 5` 需与 `:page-sizes="[5, 10, 20, 30, 40]"` 首项保持一致 |
-| 表单校验提醒 | — | `this.$refs.formData.validate(...)` 与 `this.$notify.warning(...)` | 提交前校验规则，未通过时给出右上角通知提示 |
+| 表格/分页/表单关键属性 | 调整前 / 易错写法      | 核对后取值 / 说明                                                                      | 原因剖析                                                    |
+| :----------- | :-------------- | :------------------------------------------------------------------------------ | :------------------------------------------------------ |
+| 部门名称列 `prop` | `name`          | `dept_name`                                                                     | 需与后端序列化返回的部门名称字段名一致                                     |
+| 部门经理列 `prop` | `manage`        | `leader`                                                                        | 不修改会导致后端返回的 `leader` 数据无法填充单元格                          |
+| 操作列作用域传参     | —               | `handleEdit(scope.$index, scope.row)` / `handleDelete(scope.$index, scope.row)` | 传递当前行索引与整行数据对象，供后续编辑回显与删除使用                             |
+| 分页默认值        | `size` 与下拉选项不一致 | `currentPage: 1`、`size: 5`、`total: 0`                                           | `size: 5` 需与 `:page-sizes="[5, 10, 20, 30, 40]"` 首项保持一致 |
+| 表单校验提醒       | —               | `this.$refs.formData.validate(...)` 与 `this.$notify.warning(...)`               | 提交前校验规则，未通过时给出右上角通知提示                                   |
 
 ---
 
