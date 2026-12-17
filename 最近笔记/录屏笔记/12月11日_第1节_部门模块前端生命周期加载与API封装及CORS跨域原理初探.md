@@ -229,6 +229,8 @@ export default {
 #### **2.4 正式写钩子**
 
 等我们配置完下节的API后再写
+[[#3.4 在 src/views/dept/index.vue 的 created() 中发起真实请求]]
+
 
 ---
 
@@ -299,7 +301,7 @@ export const deptOne = (id)=>instance.get('dept/?action=one', {params:{id:id}})
 
 随着 `src/api/dept/index.js` 中接口越来越多（列表查询、单条查询、新增、修改、删除），一个文件内需要暴露多个方法，此时必须从**默认导出**切换为**分别导出**。两者的语法与差异如下表所示：
 
-| 对比维度        | 默认导出（`export default`）例:src/utils/request.js          | 分别导出 / 按需导出（`export const`）li                                               |
+| 对比维度        | 默认导出（`export default`）例:src/utils/request.js          | 分别导出 / 按需导出（`export const`）例:src/api/dept/index.js                          |
 | :---------- | :---------------------------------------------------- | :-------------------------------------------------------------------------- |
 | **导出写法**    | `export default service`                              | `export const deptList = () => ...`<br>`export const deptOne = (id) => ...` |
 | **单文件数量限制** | **只能有 1 个**（若出现多个 `export default` 会直接报错）             | **可以有多个**（一个模块导出多个 API 函数）                                                  |
@@ -333,11 +335,13 @@ export default {
 }
 ```
 
+ **`index.js` 目录简写规则**：当目录下文件命名为 `index.js` 时，外部导入只需写到目录层级 `@/api/dept`，打包工具会自动查找该目录下的 `index.js`；若命名为其他文件名（如 `dept.js`），则必须写全文件路径。
+
 后续只要后端成功返回数据，我们就可以从 `res` 中提取出部门列表并赋值给 `this.tableData`，从而自动驱动 `<el-table>` 渲染出表格行。
 
 ---
 
-#### 四、联调排错：从 `Connection Refused` 到浏览器同源策略与 `django-cors-headers` 安装（26:41 - 44:14）
+### 4.联调排错：从 `Connection Refused` 到浏览器同源策略与 `django-cors-headers` 安装（26:41 - 44:14）
 
 ##### 4.1 阶段一报错：`ERR_CONNECTION_REFUSED`（后端服务尚未启动）
 
