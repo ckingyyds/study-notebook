@@ -341,10 +341,10 @@ export default {
 
 ---
 
-### 4.排错和django-cors-headers 安装
+### 4.排错和解决前后端跨域问题
 联调排错：从 `Connection Refused` 到浏览器同源策略与 `django-cors-headers` 安装（26:41 - 44:14）
 
-#### **4.1 阶段一报错：`ERR_CONNECTION_REFUSED`（后端服务尚未启动）**
+#### **4.1 阶段一报错：后端服务尚未启动**
 
 重新运行前端开发服务（`npm run dev` 启动在 `http://localhost:9528/`）并切换到`部门管理`页面时，浏览器顶部弹出红色 `Network Error` 提示，同时在 Chrome `Network` 与 `Console` 面板中观测到如下报错：
 
@@ -387,7 +387,7 @@ class DeptView(View):
             return self.dept_list(request)
 ```
 
-#### **4.2 阶段二报错：`has been blocked by CORS policy` 与后端返回 200 的反差**
+#### **4.2 阶段二报错：跨域问题**
 
 后端启动后，我们再次在前端从`角色管理`切换回`部门管理`。这一次不再是 `ERR_CONNECTION_REFUSED`，但页面依然弹出 `Network Error`，`Network` 面板状态显示 `CORS error`，`Console` 面板输出完整错误：
 
@@ -407,24 +407,23 @@ Uncaught (in promise) Error: Network Error                                 creat
 这揭示了一个非常关键的现象：**不是后端没响应，而是浏览器拦截了响应结果**！原因在于前端页面运行在 Webpack/Vue CLI 启动的本地 Web 容器 `http://localhost:9528` 上，而后端接口运行在 `http://localhost:8000` 上。由于响应头中缺少 `Access-Control-Allow-Origin`，浏览器出于安全策略将该跨域响应拦截了。
 
 #### **4.3 浏览器同源策略三要素与 `OPTIONS` 预检请求原理**
-
 为了彻底厘清这一机制，我们在 `src/views/dept/index.vue` 中记录了同源策略与解决思路的核心笔记：
 
 ```js
-/*
- * 发送请求时 浏览器抛出错误信息 has been blocked by CORS policy:
- * No 'Access-Control-Allow-Origin' header is present on the requested resource.
- * 请求跨域   违背了浏览器的安全策略
+
+发送请求时 浏览器抛出错误信息 has been blocked by CORS policy:
+ No 'Access-Control-Allow-Origin' header is present on the requested resource.
+ 请求跨域   违背了浏览器的安全策略
  * 同源策略   http://ip:port     http://192.168.1.23:9090
  * 1.请求协议  https://192.168.1.23:9090
  * 2.IP地址   http://192.168.1.24:9090
  * 3.端口号   http://192.168.1.23:8000
- * 以上三点只要有其中之一不同  测违背浏览器的同源策略
+以上三点只要有其中之一不同  则违背浏览器的同源策略
  * 前端  设置代理服务器
  * 后端  设置允许跨域请求  options请求 预检请求  200 get  post
  */
 ```
-*(注：上述原注释中第 173 行“测违背”为输入法笔误，实际含义为“**则违背**浏览器的同源策略”。)*
+
 
 1. **同源策略判定三要素**：浏览器通过对比发起页面与目标接口 URL 的**请求协议**（如 `http` vs `https`）、**IP 地址/域名**（如 `192.168.1.23` vs `192.168.1.24`）和**端口号**（如 `9528` vs `8000`）来判断是否同源。**三者只要有任意一项不同，即构成跨域请求**，默认会被浏览器的同源策略拦截。本次联调中，协议均为 `http`、主机均为 `localhost`，但端口号 `9528 ≠ 8000`，因此触发跨域。
 2. **两条解决路径**：
