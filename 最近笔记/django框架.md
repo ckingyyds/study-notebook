@@ -9159,6 +9159,19 @@ import instance from "@/utils/request";
 export const findUser = () => instance.get('/user?action=list')
 export const saveUser = (user) => instance.post('/user?action=add', user)
 export const updateUser = (user) => instance.put('/user?action=list',user)
+
+
+
+下面这种写法也是对的,而且我觉得更好理解
+export function findUser() {  
+    return request.get('/user?action=list')  
+}  
+export function saveUser(data) {  
+    return request.post('/user?action=add', data)  
+}  
+export function updateUser(data) {  
+    return request.put('/user?action=edit', data)  
+}
 ```
 
 这段看似短短几行的接口层封装，包含了两个核心 JavaScript/ES6 原理：
@@ -9193,6 +9206,7 @@ export default {
   name: "UserView",
   methods: {
     selectUser() {
+//api中的箭头函数,findUser指的就是instance.get('/user?action=list')
       findUser().then((res) => {
 
       })
