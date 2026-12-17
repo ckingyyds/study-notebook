@@ -69,9 +69,9 @@ service.interceptors.request.use(
 
 ---
 
-### 5.前后端业务状态码对齐并成功渲染前端部门列表
-（07:21 - 14:10）
-#### 2.1 现象排查：HTTP 返回 `200`，前端却弹出错误提示
+### 5.前后端业务状态码对齐并渲染前端部门列表
+
+#### **5.1 现象排查：HTTP 返回 `200`，前端却弹出错误提示**
 
 重启 Django 服务并刷新前端页面 `http://localhost:9528/#/system/dept` 后，打开浏览器开发者工具 **Network** 面板观察请求状态：
 - 请求 `dept/?action=list` 的 HTTP Status 已经显示为 `200`，说明 CORS 跨域问题彻底解决；
@@ -92,7 +92,7 @@ service.interceptors.request.use(
 
 我们定位到前端 `vue_admin_2617/src/utils/request.js`（第 28–56 行）的全局响应拦截器：
 
-```js
+```
 // response interceptor  响应拦截器
 service.interceptors.response.use(
   response => {
@@ -131,10 +131,10 @@ service.interceptors.response.use(
 1. **业务成功码判定标准为 `20000`**：只要 `res.code !== 20000`，拦截器就会认为业务失败并统一弹窗报错（于是出现提示文本为 `"操作成功"` 却标红报错的滑稽现象）；
 2. **全局自动解包 `response.data`**：在 `else` 分支中返回的是 `res`（即 `response.data`），而非原始 Axios 的 `response` 对象，因此后续组件内调用 `.then(res => ...)` 拿到的直接就是后端返回的 `{code, message, data}` JSON 对象，无需再多写一层 `res.data.data`。
 
-##### 2.2 后端全局状态码常量同步修改
+#### **5.2 后端全局状态码常量同步修改**
 
 由于我们在后端设计了统一状态码类 `django_vue_back2617/utils/response_status.py`，此时解耦设计的优势立刻体现出来——无需逐个修改视图函数，只需把第 10 行的 `SUCCESS_CODE` 由 `200` 改为 `20000`，全局所有依赖 `ResponseResult.success()` 与 `ResponseResult.success_data()` 的接口便会同步生效：
-
+utils/response_status.py
 ```python
 """
 @Author : 合肥一元数智科技有限公司
