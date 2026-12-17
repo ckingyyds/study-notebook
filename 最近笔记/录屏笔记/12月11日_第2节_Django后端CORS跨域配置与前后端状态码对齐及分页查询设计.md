@@ -180,7 +180,7 @@ created() {
 ---
 
 ### 6.前端分页交互模型设计与前端 tableDataPage 复用封装
-（14:11 - 37:56）
+
 
 #### **6.1 前后端分页双向数据契约与交互流程**
 
@@ -324,7 +324,7 @@ export default {
 ---
 
 ### 7.后端 `POST` 二次分发与 Django `Paginator` 分页器初步接入
-（37:57 - 44:52）
+
 
 #### 7.1 `DeptView.post()` 按 `action` 做二次分发
 
@@ -362,8 +362,8 @@ from django.core.paginator import Paginator
     def dept_page(self, request):
         # 获取请求参数
         dict_param = CustomerUtils.get_params(request)
-        size = dict_param.get('size', 5)
-        page = dict_param.get('page', 1)
+        size = dict_param.get('size', 5) #一页多少条
+        page = dict_param.get('page', 1) #现在第几页
 
         depts = Department.objects.all().values("id", "dept_name", "address", "leader")
         # 如何实现分页查询
@@ -378,7 +378,7 @@ from django.core.paginator import Paginator
 
 关键源码解析如下：
 1. **参数默认值兜底**：`dict_param.get('size', 5)` 与 `dict_param.get('page', 1)` 分别指定默认值 `5` 和 `1`。即使前端或接口调试工具未传 `page` / `size`，后端也不会取到 `None` 进而导致 `Paginator` 报错，保证了接口健壮性。
-2. **构建分页器对象**：`Paginator(object_list, per_page)` 的前两个核心参数分别对应待分页的查询集 `depts` 与每页展示条数 `size`（其余可选参数为 `orphans=0`、`allow_empty_first_page=True`、`error_messages=None`）。
+2. **构建分页器对象**：`Paginator(object_list, per_page)` 的前两个核心参数分别对应哪些数据需要分页 `depts` 与每页展示条数 `size`（其余可选参数为 `orphans=0`、`allow_empty_first_page=True`、`error_messages=None`）。
 3. **获取数据总条数**：通过 `paginator.count` 属性即可直接拿到待分页数据集的总记录数 `total`。
 4. **后续待补全步骤（本节结尾口述预告）**：要获取当前页的数据列表，**不能直接从 `paginator` 上读取**，必须先调用 `paginator.page(page)` 拿到当前页对应的 `Page` 对象，再通过该 `Page` 对象的 `.object_list`（转为列表）提取出当前页数据，最终组装 `{total, tableData}` 随 `ResponseResult.success_data(...)` 返回前端（具体编码与联调将于下一节继续完成）。
 
