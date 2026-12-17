@@ -451,12 +451,12 @@ sequenceDiagram
     end
 ```
 
-#### **4.4 后端安装 `django-cors-headers` 与 `settings.py` 模块注册**
+#### **4.4 解决跨域：后端安装 `django-cors-headers` 与 `settings.py` 模块注册**
 
 Django 生态中已经提供了成熟的第三方跨域中间件包 `django-cors-headers`，无需我们手动编写底层中间件。我们在 PyCharm 后端项目的虚拟环境 `(django_vue_back)` 终端中执行安装命令：
 
 ```powershell
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip install django-cors-headers
+pip install django-cors-headers
 ```
 
 终端输出成功安装信息（版本 `4.9.0`）：
@@ -501,9 +501,9 @@ MIDDLEWARE = [
     # "django.contrib.messages.middleware.MessageMiddleware",
     # "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # 注册跨域中间件
+    'corsheaders.middleware.CorsMiddleware'
 ]
 ```
 
-> **衔接提示**：由于本节在编写 `# 注册跨域中间件` 占位注释后结束，接下来只需在 `MIDDLEWARE` 中取消注释/填入 `'corsheaders.middleware.CorsMiddleware'`（通常置于 `CommonMiddleware` 之前）并配置允许跨域的源参数（如开发期允许全部源或指定 `http://localhost:9528`），重启后端即可彻底解决 `CORS error` 并拿到部门列表 JSON 数据。
 
 ---
