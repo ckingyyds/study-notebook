@@ -279,11 +279,13 @@ export default {
     handleSizeChange(val) {
       // 用户点击时改变每页展示的条目数
       this.size = val
+      //每改变一次也要重新请求,所以也调用一次
       this.tableDataPage()
     },
     handleCurrentChange(val) {
       // 用户点击时改变当前页码
       this.currentPage = val
+      //每改变一次也要重新请求,所以也调用一次
       this.tableDataPage()
     },
     ...
@@ -321,9 +323,10 @@ export default {
 
 ---
 
-#### 四、后端 `POST` 二次分发与 Django `Paginator` 分页器初步接入（37:57 - 44:52）
+### 7.后端 `POST` 二次分发与 Django `Paginator` 分页器初步接入
+（37:57 - 44:52）
 
-##### 4.1 `DeptView.post()` 按 `action` 做二次分发
+#### 7.1 `DeptView.post()` 按 `action` 做二次分发
 
 在 `django_vue_back2617/dept/views.py` 中，此前 `DeptView.post()` 仅用于处理部门新增操作。为了同时承接分页查询的 `POST /dept/?action=page` 请求，我们模仿 `get()` 方法的模式，在 `post()` 中读取 URL 查询参数 `action` 做二次分发：
 
@@ -342,7 +345,7 @@ export default {
 
 由于分页逻辑需要依次处理取参、构建分页器、统计总数和提取当前页数据，代码行数较多，若直接堆在 `post()` 里会使视图分发函数变得臃肿；因此单独抽离为 `self.dept_page(request)` 成员方法，保持路由分发与业务逻辑解耦。
 
-##### 4.2 初步验证链路与 `Paginator` 分页器核心接入
+#### 7.2 初步验证链路与 `Paginator` 分页器核心接入
 
 在正式写分页逻辑前，我们先在 `dept_page` 中编写了最小验证桩代码（调用 `CustomerUtils.get_params(request)` 并 `print(dict_param)`，直接返回 `ResponseResult.success()`），配合上一节的前端联调确认后端能正确解析出 `{'page': ..., 'size': ...}`。
 
