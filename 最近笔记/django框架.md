@@ -10225,21 +10225,23 @@ from django.core.paginator import Paginator
 
 ```python
     # 部门分页查询
-    def dept_page(self, request):
-        # 获取请求参数
-        dict_param = CustomerUtils.get_params(request)
-        size = dict_param.get('size', 5) #一页多少条
-        page = dict_param.get('page', 1) #现在第几页
+def dept_page(self, request):
+    # 获取请求参数
+    dict_param = CustomerUtils.get_params(request)
+    size = dict_param.get('size', 5)
+    page = dict_param.get('page', 1)
 
-        depts = Department.objects.all().values("id", "dept_name", "address", "leader")
-        # 如何实现分页查询
-        paginator = Paginator(depts, size)
-        # 获取数据总条数
-        total = paginator.count
-        # 获取当前页数据  获取当前页对象
+    depts = Department.objects.all().values("id", "dept_name", "address", "leader")
+    # 如何实现分页查询
+    paginator = Paginator(depts, size)
+    # 获取数据总条数
+    total = paginator.count
+    # 获取当前页数据  获取当前页对象
+    current_page_obj = paginator.page(page)
+    dept_page = list(current_page_obj.object_list)
+    print(dept_page, total)
 
-
-        return CustomerUtils.response_json_data(ResponseResult.success())
+    return CustomerUtils.response_json_data(ResponseResult.success())
 ```
 
 关键源码解析如下：
