@@ -10248,7 +10248,8 @@ def dept_page(self, request):
 1. **参数默认值兜底**：`dict_param.get('size', 5)` 与 `dict_param.get('page', 1)` 分别指定默认值 `5` 和 `1`。即使前端或接口调试工具未传 `page` / `size`，后端也不会取到 `None` 进而导致 `Paginator` 报错，保证了接口健壮性。
 2. **构建分页器对象**：`Paginator(object_list, per_page)` 的前两个核心参数分别对应哪些数据需要分页 `depts` 与每页展示条数 `size`（其余可选参数为 `orphans=0`、`allow_empty_first_page=True`、`error_messages=None`）。
 3. **获取数据总条数**：通过 `paginator.count` 属性即可直接拿到待分页数据集的总记录数 `total`。
-4. **后续待补全步骤（本节结尾口述预告）**：要获取当前页的数据列表，**不能直接从 `paginator` 上读取**，必须先调用 `paginator.page(page)` 拿到当前页对应的 `Page` 对象，再通过该 `Page` 对象的 `.object_list`（转为列表）提取出当前页数据，最终组装 `{total, tableData}` 随 `ResponseResult.success_data(...)` 返回前端（具体编码与联调将于下一节继续完成）。
+4. **获取当前页的数据列表**：**不能直接从 `paginator` 上读取**，最初调试时，我们直接把 `current_page_obj.object_list` 赋值给 `dept_page` 并打印查看类型，发现它返回的是一个 Django `QuerySet` 对象（`<QuerySet [{'id': 2, ...}, {'id': 1, ...}]>`），而 `json.dumps(...)` 无法直接对 `QuerySet` 进行 JSON 序列化。因此必须显式使用 `list(...)` 将其转换为标准 Python 列表。
+5. 必须先调用 `paginator.page(page)` 拿到当前页对应的 `Page` 对象，再通过该 `Page` 对象的 `.object_list`（转为列表）提取出当前页数据，最终组装 `{total, tableData}` 随 `ResponseResult.success_data(...)` 返回前端
 
 ---
 
