@@ -226,6 +226,10 @@ export default {
 
 这证明组件创建时 `created()` 确实会自动执行（而在切到其他路由时该组件即被销毁，下次再切回部门管理时又会重新创建并触发 `created()`）。
 
+#### **2.4 正式写钩子**
+
+等我们配置完下节的API后再写
+
 ---
 
 ### 3.将部门模块的请求维护在api目录中方便管理调用
@@ -280,7 +284,7 @@ export default service
 ```js
 import instance from '@/utils/request'
 
-//部门列表查询 Promise
+//部门列表查询 instance.get返回Promise类型对象
 export const deptList = ()=>instance.get('dept/?action=list')
 export const deptOne = (id)=>instance.get('dept/?action=one', {params:{id:id}})
 ```
@@ -295,13 +299,13 @@ export const deptOne = (id)=>instance.get('dept/?action=one', {params:{id:id}})
 
 随着 `src/api/dept/index.js` 中接口越来越多（列表查询、单条查询、新增、修改、删除），一个文件内需要暴露多个方法，此时必须从**默认导出**切换为**分别导出**。两者的语法与差异如下表所示：
 
-| 对比维度 | 默认导出（`export default`） | 分别导出 / 按需导出（`export const`） |
-| :--- | :--- | :--- |
-| **导出写法** | `export default service` | `export const deptList = () => ...`<br>`export const deptOne = (id) => ...` |
-| **单文件数量限制** | **只能有 1 个**（若出现多个 `export default` 会直接报错） | **可以有多个**（一个模块导出多个 API 函数） |
-| **导入写法** | `import instance from '@/utils/request'`（**不加 `{}`**） | `import {deptList} from '@/api/dept'`（**必须加 `{}`**） |
-| **导入命名自由度** | 可随意自定义接收变量名（如 `instance`） | 必须与导出名称严格一致（改名需用 `as`） |
-| **常见踩坑** | 误给默认导出加 `{}` 会导致解构失败拿到 `undefined` | 忘记加 `{}`（如 `import deptList from '@/api/dept'`），模块无默认导出会报错或取不到函数 |
+| 对比维度        | 默认导出（`export default`）例:src/utils/request.js          | 分别导出 / 按需导出（`export const`）li                                               |
+| :---------- | :---------------------------------------------------- | :-------------------------------------------------------------------------- |
+| **导出写法**    | `export default service`                              | `export const deptList = () => ...`<br>`export const deptOne = (id) => ...` |
+| **单文件数量限制** | **只能有 1 个**（若出现多个 `export default` 会直接报错）             | **可以有多个**（一个模块导出多个 API 函数）                                                  |
+| **导入写法**    | `import instance from '@/utils/request'`（**不加 `{}`**） | `import {deptList} from '@/api/dept'`（**必须加 `{}`**）                         |
+| **导入命名自由度** | 可随意自定义接收变量名（如 `instance`）                             | 必须与导出名称严格一致（改名需用 `as`）                                                      |
+| **常见踩坑**    | 误给默认导出加 `{}` 会导致解构失败拿到 `undefined`                    | 忘记加 `{}`（如 `import deptList from '@/api/dept'`），模块无默认导出会报错或取不到函数            |
 
 正如我们在演示中所验证的：如果在 `dept/index.vue` 中写成 `import deptList from '@/api/dept'`，由于 `api/dept/index.js` 采用的是分别导出（没有 `export default`），必须加上花括号写成 `import {deptList} from '@/api/dept'` 才能正确引入 `deptList` 函数。
 
