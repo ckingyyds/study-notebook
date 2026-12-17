@@ -192,7 +192,7 @@ created() {
 部门数据分页处理
     前端  传向-> 后端
         current_page  当前页
-        limit         每页展示的条目数
+        size        每页展示的条目数
     后端  传向-> 前端
         数据总条数  total
         table_data  当前页数据
@@ -217,7 +217,7 @@ sequenceDiagram
 
 在前端 `src/views/dept/index.vue`（第 43–53 行与第 88–91 行）中，分页组件已绑定好对应的状态字段与变更回调：
 
-```html
+```
 <div class="paginator">
   <el-pagination
     @size-change="handleSizeChange"
