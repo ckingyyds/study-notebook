@@ -9199,30 +9199,32 @@ export function updateUser(data) {
 **`vue_2617/src/views/UserView.vue`（重构终版完整源码）：**
 
 ```vue
-<script>
-import {findUser,saveUser,updateUser} from "@/api/user";
-
-export default {
-  name: "UserView",
-  methods: {
-    selectUser() {
-//api中的箭头函数,findUser指的就是instance.get('/user?action=list')
-      findUser().then((res) => {
-
-      })
-    },
-    addUser() {
-      saveUser({}).then(res => {
-
-      })
-    },
-    editUser() {
-      updateUser({}).then(res => {
-
-      })
-    }
-  }
-}
+<script>  
+import { findUser, saveUser, updateUser } from "@/api/user";  
+  
+export default {  
+  name: "UserView",  
+  methods: {  
+    selectUser() {  
+      //api中的箭头函数,findUser指的就是instance.get('/user?action=list')  
+      // 直接调用函数，不要写 .get('/user?action=list')      findUser().then((response) => {  
+        console.log('--------userSelect----------', response)  
+      })  
+    },  
+    addUser() {  
+      let user = { username: 'user1', password: '123' } // 传给后端的数据，看你 api/user.js 需要什么参数  
+      saveUser(user).then((response) => {  
+        console.log('--------userAdd----------', response)  
+      })  
+    },  
+    editUser() {  
+      let user = { id: 1, username: 'user1', password: '123456' }  
+      updateUser(user).then((response) => {  
+        console.log('--------userEdit----------', response)  
+      })  
+    }  
+  }  
+}  
 </script>
 
 <template>
