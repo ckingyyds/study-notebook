@@ -70,7 +70,7 @@ export const constantRoutes = [
       <el-table
         :data="tableData"
         style="..."
-      >
+      > 
         <el-table-column
           prop="dept_name"
           label="部门名称"
