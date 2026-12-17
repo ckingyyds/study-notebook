@@ -1,4 +1,4 @@
-### 第2节：Django 后端 CORS 跨域配置、前后端状态码对齐与分页查询设计
+ 第2节：Django 后端 CORS 跨域配置、前后端状态码对齐与分页查询设计
 
 > **本节核心摘要**：面对前端请求后端接口触发浏览器同源策略拦截的问题，我们在 Django 后端接入 `django-cors-headers` 并完善源、方法与自定义请求头（`X-token`）三项跨域核心参数；随后针对跨域打通但界面弹出错误提示的异常，排查前端 `request.js` 响应拦截器，将后端 `ResponseStatus.SUCCESS_CODE` 从 `200` 对齐为 `20000` 打通部门列表首屏渲染；在此基础上设计前后端分页双向数据契约，封装 `deptPage` 接口与可复用的 `tableDataPage()` 方法，完成 `POST /dept/?action=page` 传参联调，并在后端 `DeptView.post()` 中按 `action` 二次分发，初步接入 Django 内置 `Paginator` 分页器。
 
@@ -11,54 +11,10 @@
 
 ---
 
-#### 一、完善 Django `django-cors-headers` 跨域三项核心参数配置（00:00 - 07:20）
 
-##### 1.1 需求背景与中间件选型原理
-
-上一步我们在前端页面尝试向后端 `http://localhost:8000/dept/?action=list` 发起异步请求时，浏览器抛出了跨域错误（CORS policy 拦截）。只要协议、IP 地址或端口号三者之一不同，就会触发浏览器的同源策略保护。
-
-由于项目后续的所有业务接口都需要支持前后端跨域访问，我们不可能在每个视图方法里手动拼接跨域响应头。因此，我们在后端引入第三方模块 `django-cors-headers`，通过全局中间件统一拦截请求与预检请求（`OPTIONS`），并自动附带允许跨域的响应头。
-
-安装完第三方模块 `django-cors-headers` 后，整个接入分为两步：
-1. 在 `INSTALLED_APPS` 中注册 `"corsheaders"`，在 `MIDDLEWARE` 中注册 `"corsheaders.middleware.CorsMiddleware"`；
-2. 在 `settings.py` 末尾追加精细化跨域放行参数（允许的源、允许的请求方法、允许携带的请求头）。
-
-##### 1.2 `settings.py` 完整跨域原版配置
-
-在 `django_vue_back2617/django_vue_back2617/settings.py` 中，应用与中间件注册配置如下（第 35–58 行）：
-
-```python
-INSTALLED_APPS = [
-    # "django.contrib.admin",
-    # "django.contrib.auth",
-    # "django.contrib.contenttypes",
-    # "django.contrib.sessions",
-    # "django.contrib.messages",
-    # "django.contrib.staticfiles",
-    "dept",
-    # 注册跨域模块
-    "corsheaders"
-]
-
-# 设置跨域中间件
-MIDDLEWARE = [
-    # "django.middleware.security.SecurityMiddleware",
-    # "django.contrib.sessions.middleware.SessionMiddleware",
-    # "django.middleware.common.CommonMiddleware",
-    # "django.middleware.csrf.CsrfViewMiddleware",
-    # "django.contrib.auth.middleware.AuthenticationMiddleware",
-    # "django.contrib.messages.middleware.MessageMiddleware",
-    # "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # 注册跨域中间件
-    "corsheaders.middleware.CorsMiddleware",
-]
-```
-
-> [!IMPORTANT]
-> **中间件顺序规范**：本节工程中 `MIDDLEWARE` 上方默认中间件均处于注释状态，因此 `"corsheaders.middleware.CorsMiddleware"` 虽写在列表第 57 行，实际是唯一生效的中间件；但在启用了 `CommonMiddleware` 等内置中间件的常规 Django 项目中，**必须将 `"corsheaders.middleware.CorsMiddleware"` 置于 `MIDDLEWARE` 靠前位置（尤其是 `django.middleware.common.CommonMiddleware` 之前）**，否则遇到重定向或异常提前返回时可能遗漏跨域响应头。
-
+接上回
 在 `settings.py` 文件末尾（第 132–157 行），我们需要配置三项核心参数，且参数前缀（配置键名）严格固定、不可随意改动，因为 `django-cors-headers` 底层会按固定键名加载这些配置：
-
+不用记,只要知道要配置就行
 ```python
 # 允许所有的来源跨域  ip
 CORS_ALLOW_ALL_ORIGINS = True
@@ -88,7 +44,7 @@ CORS_ALLOW_HEADERS = [
 ]
 ```
 
-##### 1.3 为何必须放行自定义请求头 `X-token`
+##### 4.5 为何必须放行自定义请求头 `X-token`
 
 在前端项目 `vue_admin_2617/src/utils/request.js`（第 13–26 行）的请求拦截器中，已经预留了向请求头注入用户身份凭证的逻辑：
 

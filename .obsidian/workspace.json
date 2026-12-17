@@ -59,18 +59,18 @@
             }
           },
           {
-            "id": "46787d37adb40009",
+            "id": "e5bb77ec3d485375",
             "type": "leaf",
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
+                "file": "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
                 "mode": "source",
                 "source": false,
                 "backlinks": false
               },
               "icon": "lucide-file",
-              "title": "12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探"
+              "title": "12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计"
             }
           },
           {
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
+                "file": "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,14 +295,14 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "46787d37adb40009",
+  "active": "e5bb77ec3d485375",
   "lastOpenFiles": [
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
+    "前后端不要慌.md",
     "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
     "最近笔记/assets/image91.png",
-    "前后端不要慌.md",
     "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
-    "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
     "最近笔记/录屏笔记/12月11日_第4节_部门编辑数据回显与重名异常防护及删除二次确认闭环实战.md",
     "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
     "最近笔记/录屏笔记/12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解.md",

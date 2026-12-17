@@ -476,7 +476,7 @@ Successfully installed django-cors-headers-4.9.0
 # 'corsheaders.middleware.CorsMiddleware',
 ```
 
-随后我们在 `INSTALLED_APPS` 中注册了 `"corsheaders"` 模块（让 Django 识别该第三方应用），并在 `MIDDLEWARE` 列表末尾预留了 `# 注册跨域中间件` 注释位，以便下节继续填入 `'corsheaders.middleware.CorsMiddleware'` 与跨域白名单配置：
+随后我们在 `INSTALLED_APPS` 中注册了 `"corsheaders"` 模块（让 Django 识别该第三方应用），并在 `MIDDLEWARE` 列表末尾预填入 `'corsheaders.middleware.CorsMiddleware'` 与跨域白名单配置：
 
 ```python
 INSTALLED_APPS = [
