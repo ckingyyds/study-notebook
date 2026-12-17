@@ -8849,7 +8849,7 @@ export default instance;
 | 组件接收到的 `response` | Axios 完整响应对象（数据包裹在 `response.data` 内） | 后端返回的业务 JSON 本体（如 `{ code, msg, data }`） |
 | 组件取值写法 | `let resp_data = response.data;`<br>`if (resp_data.code == 200) { that.$message.success(resp_data.msg) }` | `if (response.code == 200) { that.$message.success(response.msg) }` |
 
-**`vue_2617/src/views/AxiosView.vue`（改造后 `getMethod` 完整源码）：**
+**`src/views/AxiosView.vue`（改造后 `getMethod` 完整源码）：**
 
 ```javascript
     getMethod() {
@@ -8884,11 +8884,11 @@ export default instance;
 
 ---
 
-#### **11.回归前后端后端开源模板：逐段拆解生产级 `utils/request.js`（14:16 - 18:22）**
+#### **11.回归前后端后端开源模板：逐段拆解生产级 `utils/request.js`**
 
 打通了拦截器和全局解包原理后，我们切回开源后台模板工程 `vue_admin_2617`，打开 `src/utils/request.js`，逐段查看真实生产级项目是如何基于拦截器做统一处理的。
 
-**`vue_admin_2617/src/utils/request.js`（完整 69 行源码还原）：**
+**`vue_admin_2617/src/utils/request.js`：**
 
 ```javascript
 import axios from 'axios'
