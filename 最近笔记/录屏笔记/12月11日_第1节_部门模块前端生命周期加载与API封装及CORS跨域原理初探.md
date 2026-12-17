@@ -341,9 +341,10 @@ export default {
 
 ---
 
-### 4.联调排错：从 `Connection Refused` 到浏览器同源策略与 `django-cors-headers` 安装（26:41 - 44:14）
+### 4.排错和django-cors-headers 安装
+联调排错：从 `Connection Refused` 到浏览器同源策略与 `django-cors-headers` 安装（26:41 - 44:14）
 
-##### 4.1 阶段一报错：`ERR_CONNECTION_REFUSED`（后端服务尚未启动）
+#### **4.1 阶段一报错：`ERR_CONNECTION_REFUSED`（后端服务尚未启动）**
 
 重新运行前端开发服务（`npm run dev` 启动在 `http://localhost:9528/`）并切换到`部门管理`页面时，浏览器顶部弹出红色 `Network Error` 提示，同时在 Chrome `Network` 与 `Console` 面板中观测到如下报错：
 
@@ -355,12 +356,12 @@ export default {
   Uncaught (in promise) Error: Network Error                                 createError.js:16
   ```
 
-其中 `errError: Network Error` 正是 `src/utils/request.js` 第 59 行响应拦截器 `onRejected` 中 `console.log('err' + error)` 打印的调试信息，页面上方的红色提示框则由第 60–64 行的 `Message(...)` 触发。出现 `ERR_CONNECTION_REFUSED`（连接被拒绝）的原因非常直接：前端向 `http://localhost:8000` 发起请求，但 `8000` 端口上的 Django 后端服务此时尚未启动。
+出现 `ERR_CONNECTION_REFUSED`（连接被拒绝）的原因非常直接：前端向 `http://localhost:8000` 发起请求，但 `8000` 端口上的 Django 后端服务此时尚未启动。
 
 于是我们切换到 PyCharm 后端工程（`django_vue_back2617`），在已激活的 Conda 虚拟环境 `(django_vue_back)` 中执行启动命令：
 
-```powershell
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py runserver
+```bash
+python manage.py runserver
 ```
 
 终端显示 Django 5.2.20 已在 `http://127.0.0.1:8000/`（与 `localhost:8000` 等价）启动成功：
@@ -386,7 +387,7 @@ class DeptView(View):
             return self.dept_list(request)
 ```
 
-##### 4.2 阶段二报错：`has been blocked by CORS policy` 与后端返回 200 的反差
+#### **4.2 阶段二报错：`has been blocked by CORS policy` 与后端返回 200 的反差**
 
 后端启动后，我们再次在前端从`角色管理`切换回`部门管理`。这一次不再是 `ERR_CONNECTION_REFUSED`，但页面依然弹出 `Network Error`，`Network` 面板状态显示 `CORS error`，`Console` 面板输出完整错误：
 
@@ -402,10 +403,10 @@ Uncaught (in promise) Error: Network Error                                 creat
 ```text
 [11/Dec/2026 14:10:24] "GET /dept/?action=list HTTP/1.1" 200 296
 ```
-
+ 
 这揭示了一个非常关键的现象：**不是后端没响应，而是浏览器拦截了响应结果**！原因在于前端页面运行在 Webpack/Vue CLI 启动的本地 Web 容器 `http://localhost:9528` 上，而后端接口运行在 `http://localhost:8000` 上。由于响应头中缺少 `Access-Control-Allow-Origin`，浏览器出于安全策略将该跨域响应拦截了。
 
-##### 4.3 浏览器同源策略三要素与 `OPTIONS` 预检请求原理
+#### **4.3 浏览器同源策略三要素与 `OPTIONS` 预检请求原理**
 
 为了彻底厘清这一机制，我们在 `src/views/dept/index.vue` 中记录了同源策略与解决思路的核心笔记：
 
@@ -451,7 +452,7 @@ sequenceDiagram
     end
 ```
 
-##### 4.4 后端安装 `django-cors-headers` 与 `settings.py` 模块注册
+#### **4.4 后端安装 `django-cors-headers` 与 `settings.py` 模块注册**
 
 Django 生态中已经提供了成熟的第三方跨域中间件包 `django-cors-headers`，无需我们手动编写底层中间件。我们在 PyCharm 后端项目的虚拟环境 `(django_vue_back)` 终端中执行安装命令：
 
