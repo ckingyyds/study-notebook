@@ -8966,17 +8966,17 @@ export default service
 
 *(注：第 43 行在录屏窗口右边缘截取至 `'Confirm logo`，结合开源后台模板代码结构推知完整标题字符串为 `'Confirm logout'` 及后续配置对象参数 `{`。)*
 
-##### 3.1 生产级源码逐段解析
 
 1. **实例命名与基础配置（第 7–11 行）**：
    模板把 Axios 实例命名为 `service`（与我们练习项目里的 `instance` 只是变量名不同，本质完全一样），配置了后端基础接口地址 `baseURL: "http://localhost:8000"` 与超时时间 `timeout: 5000`。
 2. **请求拦截器动态携带 Token（第 14–26 行）**：
    每次发请求前，判断全局状态 `store.getters.token` 是否存在；若存在，则动态向请求头添加属性 `config.headers['X-Token'] = getToken()`，最后 `return config`。
-3. **响应拦截器全局解包与业务状态码拦截（第 29–57 行）**：
+3. **响应拦截器全局解包与业务状态码拦截（第 29–66 行）**：
+   你可以把它想象成公司前台的“统一拆快递员”：后端发回来的任何数据，在送到具体 `.vue` 页面之前，都必须先经过它拆箱、安检。
    -它内部只分**左右两大块**（两个箭头函数）：**函数 1 处理“网络通了（HTTP 2xx）”的情况，函数 2 处理“网络崩了（HTTP 报错）”的情况**。
 第一块：`response => { ... }`（服务器正常回复了，检查业务对不对）
 只要 Django 正常返回了 HTTP `200`，代码就会走进这里，按顺序干 4 件事：
-**剥掉 Axios 的外壳**：
+==🟡**剥掉 Axios 的外壳**：==
 
 ```
     const res = response.data
@@ -8984,7 +8984,7 @@ export default service
   
     Axios 原本返回的是一个大对象（包含请求头、状态码等），`.data` 才是你 Django 真正返回的 `{code, message, data}` JSON 数据。
     
- **检查业务状态码（最核心的一步）**：
+ ==🟡**检查业务状态码（最核心的一步）**：==
     
 ```javascript
     if (res.code !== 20000) { ... }
@@ -8993,57 +8993,50 @@ export default service
 **不等于成功码（业务失败）**：
 
 - **自动弹红框**：调用 Element UI 的 `Message(...)` 把后端给的 `res.message` 弹出来，停留 `5 * 1000`（5 秒），不用你在每个页面手写报错弹窗。
-    
 - **拦截异常 Token（50008 / 50012 / 50014）**：如果后端提示“Token 非法 / 账号在别处登录 / Token 过期”，就用 `MessageBox.confirm` 弹一个确认框让用户重新登录；用户点确定后，调用 Vuex 里的 `user/resetToken` 清空本地旧 Token，再用 `location.reload()` 刷新页面，把用户踢回登录页。
-    
 - **`return Promise.reject(...)`**：主动把这次请求标记为“失败”，**阻断它继续进入页面的 `.then()`**（防止页面把报错当成正常数据去渲染表格），而是直接丢进 `.catch()`。
             
-**业务成功，放行数据**：
-    
-    JavaScript
-    
-    ```javascript
+==🟡**业务成功，放行数据**：==
+
+```javascript
     } else {
       return res
     }
-    ```
+```
     
     如果 `code` 校验通过，就把剥好壳的 `res` 直接交给 `.vue` 页面。所以以后你在页面里写 `.then(res => { ... })`，拿到的直接就是 `{code, message, data}`，不用再写 `res.data.data` 拆两层了。
     
 
-### 第二块：`error => { ... }`（压根没通，或服务器炸了）
+第二块：`error => { ... }`（压根没通，或服务器炸了）
 
 当出现**断网、请求超时、跨域被拦（你之前遇到的 `Network Error`）、后端 404 或 500 崩溃**时，压根进不去第一块，而是直接跳进这里：
 
 1. 在控制台打印 `console.log('err' + error)` 方便你排查。
-    
 2. 自动弹一个 5 秒的红色 `Message` 提示框，把 `error.message` 显示给用户。
-    
 3. `return Promise.reject(error)` 把错误继续往下抛，这样具体页面里的 `.catch()` 或 `.finally()`（比如用来关闭按钮加载动画）依然能正常执行。
     
 
-### 对接你自己的 Django 后端时，必须改/注意的 3 个地方
+**对接你自己的 Django 后端时，必须改/注意的 3 个地方**
 
 这段代码是模板自带的默认配置，直接拿来连你的 Django 后端会踩到一个大坑，提前对照改好：
-
 - **1. 必改坑：`20000` 改成 `200`** 开源模板默认把 `20000` 当成功码，而你之前在 Django 的 `ResponseStatus` 里定的是 **`SUCCESS_CODE = 200`**。如果不把 `if (res.code !== 20000)` 改成 **`if (res.code !== 200)`**，哪怕 Django 每次都正常返回 `code: 200`，前端也会全当成报错狂弹红框。
-    
 - **2. 为什么这里写 `Message(...)` 而不是 `this.$message`？** 因为 `request.js` 是一个**纯 JS 工具文件**，不是 `.vue` 组件，里面没有 Vue 实例的 `this`。所以必须在文件顶部手动引入 `import { MessageBox, Message } from 'element-ui'` 后直接当函数调用（效果和 `this.$message` 完全一样）。
-    
 - **3. 实例变量名要上下对齐** 模板里创建 Axios 实例时起名叫 `const service = axios.create(...)`，所以这里写 `service.interceptors.response.use`；如果你文件上面起名叫 `instance`，这里记得保持同一个名字。
-1. **HTTP 请求失败兜底处理（第 58–66 行）**：
-   若服务端响应超时或状态码超出 `2xx` 范围，进入第二个参数 `error => { ... }` 回调，同样使用 `Message` 弹出错误提示。
+
 
 > [!IMPORTANT]
 > **全局拦截带来的调用简化**：由于开源模板已经在响应拦截器里把**业务错误状态码**与 **HTTP 层响应错误**统一做了全局弹窗提示，我们在具体业务组件中发送请求时，只需链式编写 `.then(...)` 处理正常业务分支即可，连 `.catch(...)` 都不必在每个请求里重复编写。
 
 ---
 
-#### 四、前端 API 接口层抽离：从组件散落调用到 `src/api` 模块化管理（18:23 - 38:53）
+#### 12.前端 API 接口层抽离：从组件散落调用到 `src/api` 模块化管理
 
-理解了 `src/utils/request.js` 对异步请求的底层封装后，我们接下来看开源模板里与请求紧密配合的另一个核心目录——`src/api/`（**API = Application Interface，应用接口层**）。为了把为什么需要这一层彻底讲透，我们先切回练习项目 `vue_2617` 走一遍演进过程。
+理解了 `src/utils/request.js` 对异步请求的底层封装后，我们接下来看开源模板里与请求紧密配合的另一个核心目录——`src/api/`（**API = Application Interface，应用接口层**）。为了把为什么需要这一层彻底讲透，我们先切回练习项目 my_django+vue 走一遍演进过程。
 
-##### 4.1 过渡演示：在 `UserView.vue` 中直接调用 `instance`
+
+ ##### ==🔴 1 过渡演示：在 `UserView.vue` 中直接调用 `instance==
+
+
 
 我们先在 `vue_2617/src/views/` 下新建 `UserView.vue`，并在 `vue_2617/src/router/index.js` 中注册路由：
 
