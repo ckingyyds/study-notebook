@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,10 +295,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "95ddbba86abe67d5",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月10日_第3节_Axios拦截器统一解包与API接口层模块化抽离及模板全局配置详解.md",
+    "最近笔记/django框架.md",
     "前后端不要慌.md",
     "最近笔记/录屏笔记/12月10日_第2节_Axios异步请求基础与实例封装及拦截器配置详解.md",
     "最近笔记/assets/image90.png",

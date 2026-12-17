@@ -187,7 +187,7 @@ let resp_data = response.data;
 而实际上，业务组件几乎每次都不关心 `status`、`headers` 等 HTTP 壳子，真正关心的是后端返回的业务 JSON 数据（即 `response.data`）。如果我们把这层解包操作直接提到全局响应拦截器里统一做掉，所有组件调用处就能省去重复编写 `.data` 的麻烦。
 
 **`vue_2617/src/utils/request.js`（响应拦截器全局解包版，第 14–35 行）：**
-
+将数据从响应拦截器处处理好了返回
 ```javascript
 // 添加请求拦截器  token  识别用户身份的标识    xxxx.yyyy.zzzz
 instance.interceptors.request.use(function (config) {
@@ -231,39 +231,38 @@ export default instance;
 
 **解包前 vs 解包后组件调用代码对比：**
 
-| 对比维度 | 解包前（拦截器 `return response`） | 解包后（拦截器 `return response.data`） |
-| :--- | :--- | :--- |
-| 组件接收到的 `response` | Axios 完整响应对象（数据包裹在 `response.data` 内） | 后端返回的业务 JSON 本体（如 `{ code, msg, data }`） |
-| 组件取值写法 | `let resp_data = response.data;`<br>`if (resp_data.code == 200) { that.$message.success(resp_data.msg) }` | `if (response.code == 200) { that.$message.success(response.msg) }` |
+| 对比维度              | 解包前（拦截器 `return response`）                                                                                | 解包后（拦截器 `return response.data`）                                     |
+| :---------------- | :-------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------ |
+| 组件接收到的 `response` | Axios 完整响应对象（数据包裹在 `response.data` 内）                                                                     | 后端返回的业务 JSON 本体（如 `{ code, msg, data }`）                            |
+| 组件取值写法            | `let resp_data = response.data;`<br>`if (resp_data.code == 200) { that.$message.success(resp_data.msg) }` | `if (response.code == 200) { that.$message.success(response.msg) }` |
 
 **`vue_2617/src/views/AxiosView.vue`（改造后 `getMethod` 完整源码）：**
 
 ```javascript
-    getMethod() {
-      let that = this;
-      // axios.get('https://api.shanhe.kim/API/天气.php?city=...')
-      instance.get('https://api.shanhe.kim/API/天气.php', {
-        params: {
-          city: "合肥"
-        }
-      }).then(function (response) {
-        // 处理成功情况  data  {code,message,data}
-        console.log(JSON.stringify(response))
-        if (response.code == 200) {
-          that.$message.success(response.msg)
-        } else {
-          that.$message.error(response.msg)
-        }
-      })
-        .catch(function (error) {
-          // 处理错误情况
-          console.log(error);
-        })
-        .finally(function () {
-          // 总是会执行
-          console.log('-----finally-------')
-        });
-    },
+    getMethod() {  
+  let that = this;  
+  // axios.get('https://api.shanhe.kim/API/天气.php?city=...')  
+  instance.get('https://api.shanhe.kim/API/天气.php', {  
+    params: {  
+      city: "合肥"  
+    }  
+  }).then(function (response) {  
+    // 处理成功情况  data  {code,message,data}    console.log(JSON.stringify(response))  
+    if (response.code == 200) {  
+      that.$message.success(response.msg)  
+    } else {  
+      that.$message.error(response.msg)  
+    }  
+  })  
+    .catch(function (error) {  
+      // 处理错误情况  
+      console.log(error);  
+    })  
+    .finally(function () {  
+      // 总是会执行  
+      console.log('-----finally-------')  
+    });  
+},
 ```
 
 > [!WARNING]
@@ -271,7 +270,7 @@ export default instance;
 
 ---
 
-#### 三、回归后台开源模板：逐段拆解生产级 `utils/request.js`（14:16 - 18:22）
+#### 三、回归前后端后端开源模板：逐段拆解生产级 `utils/request.js`（14:16 - 18:22）
 
 打通了拦截器和全局解包原理后，我们切回开源后台模板工程 `vue_admin_2617`，打开 `src/utils/request.js`，逐段查看真实生产级项目是如何基于拦截器做统一处理的。
 

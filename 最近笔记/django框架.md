@@ -8798,8 +8798,8 @@ let resp_data = response.data;
 
 而实际上，业务组件几乎每次都不关心 `status`、`headers` 等 HTTP 壳子，真正关心的是后端返回的业务 JSON 数据（即 `response.data`）。如果我们把这层解包操作直接提到全局响应拦截器里统一做掉，所有组件调用处就能省去重复编写 `.data` 的麻烦。
 
-**`vue_2617/src/utils/request.js`（响应拦截器全局解包版，第 14–35 行）：**
-
+**`vue_2617/src/utils/request.js`**
+将数据从响应拦截器处处理好了返回
 ```javascript
 // 添加请求拦截器  token  识别用户身份的标识    xxxx.yyyy.zzzz
 instance.interceptors.request.use(function (config) {
@@ -8884,7 +8884,7 @@ export default instance;
 
 ---
 
-#### 三、回归后台开源模板：逐段拆解生产级 `utils/request.js`（14:16 - 18:22）
+#### **11.回归前后端后端开源模板：逐段拆解生产级 `utils/request.js`（14:16 - 18:22）**
 
 打通了拦截器和全局解包原理后，我们切回开源后台模板工程 `vue_admin_2617`，打开 `src/utils/request.js`，逐段查看真实生产级项目是如何基于拦截器做统一处理的。
 
