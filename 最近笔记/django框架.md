@@ -8973,10 +8973,65 @@ export default service
 2. **请求拦截器动态携带 Token（第 14–26 行）**：
    每次发请求前，判断全局状态 `store.getters.token` 是否存在；若存在，则动态向请求头添加属性 `config.headers['X-Token'] = getToken()`，最后 `return config`。
 3. **响应拦截器全局解包与业务状态码拦截（第 29–57 行）**：
-   - 先通过 `const res = response.data` 拆出一层业务数据；若校验通过（`res.code === 20000`），走到 `else` 分支直接 `return res` 返回给调用方。
-   - **非 `20000` 统一弹错**：只要业务状态码不等于 `20000`，即判定为业务失败，直接调用 Element UI 的 `Message` 弹窗提示 `res.message || 'Error'`（`type: 'error'`，持续 `5 * 1000` 即 5 秒）。
-   - **Token 异常专门拦截与重登跳转**：若状态码属于 `50008`（非法 Token）、`50012`（其他客户端登录）或 `50014`（Token 已过期），则弹出 `MessageBox.confirm` 确认框提示重新登录，确认后派发 `store.dispatch('user/resetToken')` 清空凭证并 `location.reload()` 刷新跳转。
-4. **HTTP 请求失败兜底处理（第 58–66 行）**：
+   -它内部只分**左右两大块**（两个箭头函数）：**函数 1 处理“网络通了（HTTP 2xx）”的情况，函数 2 处理“网络崩了（HTTP 报错）”的情况**。
+第一块：`response => { ... }`（服务器正常回复了，检查业务对不对）
+只要 Django 正常返回了 HTTP `200`，代码就会走进这里，按顺序干 4 件事：
+**剥掉 Axios 的外壳**：
+
+```
+    const res = response.data
+```
+  
+    Axios 原本返回的是一个大对象（包含请求头、状态码等），`.data` 才是你 Django 真正返回的 `{code, message, data}` JSON 数据。
+    
+ **检查业务状态码（最核心的一步）**：
+    
+```javascript
+    if (res.code !== 20000) { ... }
+```
+    
+**不等于成功码（业务失败）**：
+
+- **自动弹红框**：调用 Element UI 的 `Message(...)` 把后端给的 `res.message` 弹出来，停留 `5 * 1000`（5 秒），不用你在每个页面手写报错弹窗。
+    
+- **拦截异常 Token（50008 / 50012 / 50014）**：如果后端提示“Token 非法 / 账号在别处登录 / Token 过期”，就用 `MessageBox.confirm` 弹一个确认框让用户重新登录；用户点确定后，调用 Vuex 里的 `user/resetToken` 清空本地旧 Token，再用 `location.reload()` 刷新页面，把用户踢回登录页。
+    
+- **`return Promise.reject(...)`**：主动把这次请求标记为“失败”，**阻断它继续进入页面的 `.then()`**（防止页面把报错当成正常数据去渲染表格），而是直接丢进 `.catch()`。
+            
+**业务成功，放行数据**：
+    
+    JavaScript
+    
+    ```javascript
+    } else {
+      return res
+    }
+    ```
+    
+    如果 `code` 校验通过，就把剥好壳的 `res` 直接交给 `.vue` 页面。所以以后你在页面里写 `.then(res => { ... })`，拿到的直接就是 `{code, message, data}`，不用再写 `res.data.data` 拆两层了。
+    
+
+### 第二块：`error => { ... }`（压根没通，或服务器炸了）
+
+当出现**断网、请求超时、跨域被拦（你之前遇到的 `Network Error`）、后端 404 或 500 崩溃**时，压根进不去第一块，而是直接跳进这里：
+
+1. 在控制台打印 `console.log('err' + error)` 方便你排查。
+    
+2. 自动弹一个 5 秒的红色 `Message` 提示框，把 `error.message` 显示给用户。
+    
+3. `return Promise.reject(error)` 把错误继续往下抛，这样具体页面里的 `.catch()` 或 `.finally()`（比如用来关闭按钮加载动画）依然能正常执行。
+    
+
+### 对接你自己的 Django 后端时，必须改/注意的 3 个地方
+
+这段代码是模板自带的默认配置，直接拿来连你的 Django 后端会踩到一个大坑，提前对照改好：
+
+- **1. 必改坑：`20000` 改成 `200`** 开源模板默认把 `20000` 当成功码，而你之前在 Django 的 `ResponseStatus` 里定的是 **`SUCCESS_CODE = 200`**。如果不把 `if (res.code !== 20000)` 改成 **`if (res.code !== 200)`**，哪怕 Django 每次都正常返回 `code: 200`，前端也会全当成报错狂弹红框。
+    
+- **2. 为什么这里写 `Message(...)` 而不是 `this.$message`？** 因为 `request.js` 是一个**纯 JS 工具文件**，不是 `.vue` 组件，里面没有 Vue 实例的 `this`。所以必须在文件顶部手动引入 `import { MessageBox, Message } from 'element-ui'` 后直接当函数调用（效果和 `this.$message` 完全一样）。
+    
+- **3. 实例变量名要上下对齐** 模板里创建 Axios 实例时起名叫 `const service = axios.create(...)`，所以这里写 `service.interceptors.response.use`；如果你文件上面起名叫 `instance`，这里记得保持同一个名字。
+1. **HTTP 请求失败兜底处理（第 58–66 行）**：
    若服务端响应超时或状态码超出 `2xx` 范围，进入第二个参数 `error => { ... }` 回调，同样使用 `Message` 弹出错误提示。
 
 > [!IMPORTANT]
