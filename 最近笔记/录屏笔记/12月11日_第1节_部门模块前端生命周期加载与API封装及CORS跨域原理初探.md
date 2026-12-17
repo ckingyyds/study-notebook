@@ -421,7 +421,7 @@ Uncaught (in promise) Error: Network Error                                 creat
 以上三点只要有其中之一不同  则违背浏览器的同源策略
  * 前端  设置代理服务器
  * 后端  设置允许跨域请求  options请求 预检请求  200 get  post
- */
+
 ```
 
 
@@ -507,38 +507,3 @@ MIDDLEWARE = [
 > **衔接提示**：由于本节在编写 `# 注册跨域中间件` 占位注释后结束，接下来只需在 `MIDDLEWARE` 中取消注释/填入 `'corsheaders.middleware.CorsMiddleware'`（通常置于 `CommonMiddleware` 之前）并配置允许跨域的源参数（如开发期允许全部源或指定 `http://localhost:9528`），重启后端即可彻底解决 `CORS error` 并拿到部门列表 JSON 数据。
 
 ---
-
-#### 五、本节常见避坑速查与复习自测
-
-##### 5.1 本节常见避坑速查表
-
-| 高频问题现象 | 根因定位 | 正确排查与解决方式 |
-| :--- | :--- | :--- |
-| 表格表头显示正常，但接口有数据时单元格内容为空 | `<el-table-column>` 的 `prop` 与后端返回字段名不一致（例如写了 `manage` 而非 `leader`） | 核对后端模型与序列化字段名，将 `prop` 改为 `dept_name`、`leader`、`address` |
-| 将异步请求写在 `beforeCreate()` 中，给 `this.tableData` 赋值失效或报错 | `beforeCreate` 阶段 `data()` 数据代理尚未初始化完成 | 将首屏数据请求迁移至 `created()`（或 `mounted()`）中 |
-| 导入 `deptList` 时控制台报错或得到 `undefined` | `src/api/dept/index.js` 使用 `export const` 分别导出，却用了无 `{}` 的默认导入写法 | 改用解构导入 `import {deptList} from '@/api/dept'` |
-| 控制台报 `net::ERR_CONNECTION_REFUSED` 且伴随 `Network Error` | `request.js` 配置了 `baseURL: "http://localhost:8000"`，但 Django 后端服务未启动 | 在后端虚拟环境中执行 `python manage.py runserver` 启动 `8000` 端口服务 |
-| 后端终端日志已返回 `200`，但浏览器却报 `blocked by CORS policy` / `CORS error` | 前端 `9528` 与后端 `8000` 端口不同触发跨域，响应头缺少 `Access-Control-Allow-Origin` | 后端安装 `django-cors-headers`，在 `INSTALLED_APPS` 注册 `"corsheaders"` 并配置 `CorsMiddleware` |
-| 后期开启登录鉴权后，普通用户仍能看到“系统管理”菜单 | 开发期将 `/system` 路由放入了 `constantRoutes` 忘记删除 | 启用 `src/permission.js` 守卫时，务必把 `/system` 从 `constantRoutes` 移除，保留在 `asyncRoutes` 中 |
-
-##### 5.2 复习自测题（含参考要点）
-
-##### 1. 为什么在开发阶段要把 `/system` 路由放入 `constantRoutes`，而在上线或开启用户认证后必须移出？
-- **参考要点**：目前 `src/permission.js` 中的全局路由守卫 `router.beforeEach` 被注释关闭，无法通过登录态动态挂载 `asyncRoutes`。将 `/system` 放入静态路由 `constantRoutes` 可保证左侧边栏在无登录态时直接渲染出管理菜单便于调试；开启登录认证后若不移出，所有用户（包括无权限角色）都会无条件看到系统管理菜单，造成越权访问隐患。
-
-##### 2. Vue 2 有 8 个生命周期函数，为什么最终选择 `created()` 而不是 `beforeCreate()` 或 `updated()` 来自动加载部门列表？
-- **参考要点**：后 4 个钩子（`beforeUpdate`、`updated`、`beforeDestroy`、`destroyed`）均属条件触发，不会在组件初次进入时自动加载首屏数据（且在 `updated` 中请求并更新数据易导致死循环）；前 4 个虽自动执行，但 `beforeCreate()` 时 `data` 数据代理尚未初始化，无法访问 `this.tableData`。`created()` 是最早可安全读写 `data` 与调用 `methods` 的生命周期钩子。
-
-##### 3. `src/api/dept/index.js` 中 `import instance from '@/utils/request'` 没加花括号，而在 `src/views/dept/index.vue` 中 `import {deptList} from '@/api/dept'` 必须加花括号且可省略 `index.js`，原因分别是什么？
-- **参考要点**：
-  1. `src/utils/request.js` 使用 `export default service`（默认导出），一个文件只能有一个默认导出，导入时不加 `{}` 且可自定义接收变量名（如 `instance`）；
-  2. `src/api/dept/index.js` 使用 `export const deptList = ...`（分别导出），可导出多个命名成员，导入时必须使用 `{}` 按精确名称解构；
-  3. 目录下的文件命名为 `index.js` 时，导入路径写到父目录 `@/api/dept` 即可自动索引到 `index.js`。
-
-##### 4. 为什么启动 Django 后端后，后端终端打印了 `"GET /dept/?action=list HTTP/1.1" 200 296`，浏览器前端依然弹出 `Network Error`？
-- **参考要点**：前端页面运行在 `http://localhost:9528`，后端运行在 `http://localhost:8000`，二者协议与主机相同但**端口号不同**，违反了浏览器的同源策略。请求虽已到达后端并处理返回 `200`，但因响应头缺少 `Access-Control-Allow-Origin`，浏览器安全机制主动拦截了该响应并抛出 CORS 错误（进而触发 Axios 拦截器弹出 `Network Error`）。
-
-##### 5. 在 Django 中为什么选择使用第三方中间件 `django-cors-headers` 而不是在每个视图方法中单独处理跨域？
-- **参考要点**：
-  1. 中间件位于所有 HTTP 请求进入视图之前、响应返回之前，能够统一截获浏览器在跨域时先行发送的 `OPTIONS` 预检请求并返回放行头；
-  2. 整个后端包含部门、用户、角色等大量业务接口，若在每个视图方法内手动编写跨域响应头会造成严重的代码重复；通过 `settings.py` 注册 `"corsheaders"` 应用及 `CorsMiddleware` 中间件即可全局统一生效。
