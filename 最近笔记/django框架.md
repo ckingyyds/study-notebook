@@ -9192,7 +9192,7 @@ export function updateUser(data) {
    - `instance.get(...)` / `instance.post(...)` / `instance.put(...)` 的返回值本身就是一个 **Promise 对象**。
    - `findUser` 函数相当于把这个 **Promise 对象**原封不动地 `return` 给了调用方，因此外部组件调用 `findUser()` 拿到返回值后，依然可以直接链式调用 `.then(res => ...)` 来处理异步响应结果。
 
- #####  ==🔴 4. 重构 `UserView.vue` 并对照开源模板 `src/api/user.js==`
+ #####  ==🔴 4. 重构 `UserView.vue` 并对照开源模板 `src/api/user.js`
 
 接口层抽离完毕后，`UserView.vue` 中再也不需要直接导入 `instance`，而是直接按需导入 API 函数即可。
 
@@ -9284,15 +9284,17 @@ export function logout() {
 
 ---
 
-#### 五、开源模板剩余核心目录拼图与全局配置 `src/settings.js`（38:54 - 44:18）
+#### **13.开源模板剩余核心目录拼图与全局配置 `src/settings.js`**
 
 搞定了 `utils/request.js` 与 `api/` 后，我们把开源后台模板 `vue_admin_2617/src/` 下剩余的几个核心目录和文件逐一拼齐：
 
-##### 5.1 剩余核心目录职责梳理
+ #####  ==🔴1. 剩余核心目录职责梳理==
+
 
 1. **`src/store/`（含 `index.js`、`getters.js`、`modules/`）**：
    集成了 Vuex 全局状态管理。例如用户登录成功后后端返回的 `token` 以及当前用户信息，后续多个组件都需要读取和共享，就统一存放在 `store` 中管理。
 2. **`src/layout/`（含 `index.vue`、`mixin/`、`components/`）**：
+    后台基本布局
    负责搭建整个后台管理系统的 T 字型页面骨架，并做了细粒度组件拆分。展开 `layout/components/` 可以看到 `Sidebar`（左侧菜单栏）、`Navbar.vue`（顶部导航栏）、`TagsView`（多标签页栏）、`AppMain.vue`（主体内容展示区）以及 `index.js`。
 3. **`src/styles/`**：
    模板内置的全局 CSS / SCSS 样式文件，通常直接沿用即可。
@@ -9318,7 +9320,8 @@ export function logout() {
 6. **`src/permission.js`（呼应前节）**：
    全局权限校验入口，内部引入了 `NProgress` 页面进度条与白名单 `const whiteList = ['/login', '/404']`，通过 `router.beforeEach(...)` 路由守卫实现未登录拦截以及后续动态菜单、动态路由控制。
 
-##### 5.2 全局配置文件 `src/settings.js` 源码与运行效果演示
+ #####  ==🔴2 .全局配置文件 `src/settings.js` 源码与运行效果演示==
+
 
 最后我们重点查看 `vue_admin_2617/src/settings.js`，这是一个专为项目全局易变参数抽离出来的配置文件。
 
@@ -9367,7 +9370,7 @@ module.exports = {
 | `src/main.js` & `src/App.vue` | 应用入口与根组件 | 挂载 Vue 实例、加载全局插件与权限配置 |
 
 ---
-
+终于结束了
 
 
 # 前后端分离项目设计与实现
