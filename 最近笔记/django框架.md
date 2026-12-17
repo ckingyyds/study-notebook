@@ -10027,12 +10027,15 @@ created() {
 确认 `res.data` 已经是标准的「数组套对象」结构，且对象键名 `dept_name`、`leader`、`address` 与前端 `src/views/dept/index.vue` 中 `<el-table-column>` 的 `prop` 属性完全匹配后，我们修改 `src/views/dept/index.vue`的 `created()` 钩子：
 
 ```js
-created() {
-  deptList().then(res => {
-    if (res.code === 20000) {
-      this.tableData = res.data
-    }
-  })
+created() {  
+    // console.log('------------部门列表请求已发送--------------')  
+    deptList().then(res => {  
+      // console.log(JSON.stringify(res))  
+      if (res.code === 20000) {  
+        this.tableData = res.data  
+      }  
+    })  
+  }  
 }
 ```
 
