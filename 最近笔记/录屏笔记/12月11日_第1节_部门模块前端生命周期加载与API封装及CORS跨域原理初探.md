@@ -120,7 +120,7 @@ export const constantRoutes = [
 
 对应的 `<script>` 中，`data()` 与 `methods` 维护了分页参数、表格数据源、表单校验规则及事件回调。需要注意的是，分页组件 `:page-sizes="[5, 10, 20, 30, 40]"` 的第一项是 `5`，因此 `data()` 中的默认 `size` 也必须设置为 `5`，`currentPage` 当前页默认 `1`，`total` 默认 `0`：
 
-```js
+```
 export default {
   name: 'index',
   data() {
@@ -240,7 +240,7 @@ export default {
 
 为了便于后期统一维护接口地址、超时时间与拦截器，我们不直接在组件里硬编码 `axios.get(...)`，而是先利用模板内置的全局请求封装文件 `src/utils/request.js`。查看其核心结构：
 
-```js
+```
 import axios from 'axios'
 import { MessageBox, Message } from 'element-ui'
 import store from '@/store'
