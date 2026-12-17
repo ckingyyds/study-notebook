@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 4
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,12 +295,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "8bf32b9858a0c2f5",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "笔记大全(备份)/其他技术/git简单使用.md",
     "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
     "前后端不要慌.md",
     "最近笔记/django框架.md",
+    "笔记大全(备份)/其他技术/git简单使用.md",
     "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
     "最近笔记/assets/image91.png",
     "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
