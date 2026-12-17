@@ -9034,13 +9034,12 @@ export default service
 理解了 `src/utils/request.js` 对异步请求的底层封装后，我们接下来看开源模板里与请求紧密配合的另一个核心目录——`src/api/`（**API = Application Interface，应用接口层**）。为了把为什么需要这一层彻底讲透，我们先切回练习项目 my_django+vue 走一遍演进过程。
 
 
- ##### ==🔴 1 过渡演示：在 `UserView.vue` 中直接调用 `instance==
+ #####  ==🔴1 过渡演示：在 `UserView.vue` 中直接调用 instance==
 
 
+我们先在 `my_django+vue/src/views/` 下新建 `UserView.vue`，并在 `src/router/index.js` 中注册路由：
 
-我们先在 `vue_2617/src/views/` 下新建 `UserView.vue`，并在 `vue_2617/src/router/index.js` 中注册路由：
-
-**`vue_2617/src/router/index.js`（新增 `/user` 路由片段，第 59–63 行）：**
+**`src/router/index.js`（新增 `/user` 路由片段，第 59–63 行）：**
 
 ```javascript
     {
@@ -9068,12 +9067,12 @@ export default {
     },
     addUser() {
       instance.post('/user?action=add').then((response) => {
-        console.log('--------userSelect----------',response)
+        console.log('--------userAdd----------',response)
       })
     },
     editUser() {
       instance.put('/user?action=edit').then((response) => {
-        console.log('--------userSelect----------',response)
+        console.log('--------userEdit----------',response)
       })
     }
   }
@@ -9082,9 +9081,9 @@ export default {
 
 <template>
   <div>
-    <el-button type="primary" plain @click="selectUser">查询</el-button>
-    <el-button type="primary" plain @click="addUser">新增</el-button>
-    <el-button type="primary" plain @click="editUser">修改</el-button>
+    <el-button type="primary" plain @click="selectUser">查询用户</el-button>
+    <el-button type="primary" plain @click="addUser">新增用户</el-button>
+    <el-button type="primary" plain @click="editUser">修改用户</el-button>
   </div>
 </template>
 
@@ -9093,7 +9092,7 @@ export default {
 </style>
 ```
 
-*(注：演示中通过复制 `selectUser` 编写 `addUser` 与 `editUser`，因此三处 `console.log` 字符串均保留为 `'--------userSelect----------'`。)*  
+ 
 在浏览器 `http://localhost:8080/#/user` 打开 F12 Network 面板分别点击“查询”“新增”“修改”按钮，可以看到 `user?action=list`、`user?action=add`、`user?action=edit` 均已正常发出（因本地 `9000` 端口未启动后端，请求状态显示 `net::ERR_CONNECTION_REFUSED`）。
 
 ##### 4.2 痛点剖析：对照 `TableView.vue` 看清接口散落嵌套的弊端
