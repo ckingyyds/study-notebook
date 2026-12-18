@@ -1364,7 +1364,7 @@ export default {
   <div>
   <!--html本来就有一个属性是maxlength,用:绑定的话就可以被data里的变量控制了,限制输入字数数量-->
     <textarea v-model="content" :maxlength="max" placeholder='请输入内容' style="height: 150px;width: 250px;"></textarea>
-    <p>已输入{{content.length}}字,还可输入{{ max - content.length }}字(上线{{max}}字)</p>
+    <p>已输入{{content.length}}字,还可输入{{ max - content.length }}字(上限{{max}}字)</p>
   </div>
 </template>
 
