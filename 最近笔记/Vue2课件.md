@@ -458,7 +458,7 @@ export default {
 ```vue
 <template>
   <div>
-<!--:class是绑定属性,用三元运算符,如果满足如果满足设置class = active--,也可以写成这样:   :class="{active:currentIndex==index}">
+<!--:class是绑定属性,用三元运算符,如果满足设置class = active--,也可以写成这样:   :class="{active:currentIndex==index}">
 <!--change(index),点击后向change()里面传入index,将currentIndex赋值为index,也就是点击后设置成class = active-->
     <div
       v-for="(item, index) in movies"
