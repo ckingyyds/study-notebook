@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 3
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -170,7 +170,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
+                "file": "最近笔记/Vue2课件.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -295,9 +295,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "b21e7108bb04c56c",
+  "active": "90d39492d96d5e33",
   "lastOpenFiles": [
     "最近笔记/django框架.md",
+    "最近笔记/Vue2课件.md",
     "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
     "前后端不要慌.md",
     "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
@@ -319,7 +320,6 @@
     "最近笔记/assets/image83.png",
     "最近笔记/assets/image84.png",
     "未命名.md",
-    "最近笔记/Vue2课件.md",
     "最近笔记/录屏笔记/12月09日_第3节_部门模块Model迁移与CBV二次分发增删改查接口及前端模板导读.md",
     "最近笔记/录屏笔记/12月09日_第2节_CBV接口测试与全局统一JSON响应工具类封装详解.md",
     "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
