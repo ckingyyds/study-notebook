@@ -106,7 +106,7 @@
             }
           }
         ],
-        "currentTab": 5
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -168,7 +168,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -184,7 +185,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "考前25分速刷笔记_前端_Linux_Django.md",
+                "file": "Antigravity转的试卷.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -309,13 +310,13 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "2d69b6dc5cbf204a",
+  "active": "b78592578c408f0b",
   "lastOpenFiles": [
     "考前精简综合复习笔记.md",
+    "考前25分速刷笔记_前端_Linux_Django.md",
     "笔记大全(备份)/数据库/oracle最终整合版.md",
     "Antigravity转的试卷.md",
     "笔记大全(备份)/数据库/MySQL(自学)_整合版.md",
-    "考前25分速刷笔记_前端_Linux_Django.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
     "最近笔记/录屏笔记/12月14日_第2节_角色模块前端分页增删改查全闭环与用户搜索架构设计.md",
