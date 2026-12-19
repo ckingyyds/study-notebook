@@ -74,6 +74,21 @@
               "icon": "lucide-file",
               "title": "Antigravity转的试卷"
             }
+          },
+          {
+            "id": "3e1974e4a07c90a4",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "笔记大全(备份)/数据库/oracle最终整合版.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "icon": "lucide-file",
+              "title": "oracle最终整合版"
+            }
           }
         ],
         "currentTab": 2
@@ -138,8 +153,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -282,9 +296,10 @@
   },
   "active": "b01fd8d0ac2c5544",
   "lastOpenFiles": [
+    "笔记大全(备份)/数据库/oracle最终整合版.md",
+    "考前精简综合复习笔记.md",
     "考前25分速刷笔记_前端_Linux_Django.md",
     "Antigravity转的试卷.md",
-    "考前精简综合复习笔记.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
     "最近笔记/录屏笔记/12月14日_第2节_角色模块前端分页增删改查全闭环与用户搜索架构设计.md",
@@ -318,7 +333,6 @@
     "最近笔记/录屏笔记/12月09日_第1节_前后端分离架构与Django项目搭建及CBV类视图详解.md",
     "最近笔记/录屏笔记/12月08日_ElementUI消息通知与Dialog弹窗及删除二次确认完整代码详解.md",
     "最近笔记/录屏笔记/12月08日_ElementUI表格与分页器及后台经典布局完整代码详解.md",
-    "最近笔记/录屏笔记/20261203 django补充笔记.md",
     "最近笔记/录屏笔记/20261202 django补充笔记.md~RF1fe150e.TMP",
     "最近笔记/录屏笔记",
     "最近笔记/20261201 django补充笔记.md~RF39f839a.TMP",
