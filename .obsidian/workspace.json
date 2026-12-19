@@ -82,7 +82,7 @@
               "type": "markdown",
               "state": {
                 "file": "笔记大全(备份)/数据库/oracle最终整合版.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -91,7 +91,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 4
       }
     ],
     "direction": "vertical"
@@ -169,7 +169,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "考前精简综合复习笔记.md",
+                "file": "笔记大全(备份)/数据库/oracle最终整合版.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -294,12 +294,12 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "b01fd8d0ac2c5544",
+  "active": "3e1974e4a07c90a4",
   "lastOpenFiles": [
     "Antigravity转的试卷.md",
+    "考前精简综合复习笔记.md",
     "笔记大全(备份)/数据库/oracle最终整合版.md",
     "笔记大全(备份)/数据库/MySQL(自学)_整合版.md",
-    "考前精简综合复习笔记.md",
     "考前25分速刷笔记_前端_Linux_Django.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
