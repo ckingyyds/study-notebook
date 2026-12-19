@@ -10211,11 +10211,9 @@ export default {
 
 由于分页逻辑需要依次处理取参、构建分页器、统计总数和提取当前页数据，代码行数较多，若直接堆在 `post()` 里会使视图分发函数变得臃肿；因此单独抽离为 `self.dept_page(request)` 成员方法，保持路由分发与业务逻辑解耦。
 
-#### 7.2 初步验证链路与 `Paginator` 分页器核心接入
+#### 7.2  `Paginator` 分页器核心接入
 
-在正式写分页逻辑前，我们先在 `dept_page` 中编写了最小验证桩代码（调用 `CustomerUtils.get_params(request)` 并 `print(dict_param)`，直接返回 `ResponseResult.success()`），配合上一节的前端联调确认后端能正确解析出 `{'page': ..., 'size': ...}`。
-
-确认通路后，我们在 `dept/views.py` 第 6 行导入 Django 内置分页组件 `Paginator`：
+我们在 `dept/views.py` 第 6 行导入 Django 内置分页组件 `Paginator`：
 
 ```python
 from django.core.paginator import Paginator
@@ -10254,6 +10252,697 @@ def dept_page(self, request):
 ---
 
 
+### 8.Navicat批量造数与前端 ES6 解构渲染
+
+
+
+#### **8.1 Navicat 批量构造 11 条测试数据**
+
+此时 `kgc2617.department` 表中只有 2 条初始数据（`id=1` `市场部`、`id=2` `研发部`），而默认每页展示 `5` 条，无法看出多页翻页效果。我们打开 Navicat 新建查询，准备批量插入 11 条测试部门数据（`研发2部` ~ `研发12部`）。
+
+首次执行省略了时间字段的 `INSERT` 语句时，MySQL 直接报错：
+
+```text
+> 1364 - Field 'created_time' doesn't have a default value
+```
+
+这是因为表结构中 `created_time` 和 `updated_time` 为必填字段且数据库层面未设置默认值。我们从原表数据拷贝一条完整 `INSERT` 语句作为模板，补齐 `created_time` 与 `updated_time` 后再次执行：
+
+```sql
+INSERT INTO `kgc2617`.`department`(`dept_name`, `address`, `leader`, `create_time`, `update_time`)
+VALUES ('研发2部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发3部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发4部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发5部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发6部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发7部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发8部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发9部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发10部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发11部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09'),
+('研发12部', '安徽合肥', '王经理', '2026-12-09', '2026-12-09')
+```
+
+执行结果显示 `> Affected rows: 11`，表内总记录数达到 `13` 条。随后在前端触发刷新，PyCharm 终端成功打印出总条数 `13` 与第 1 页的 5 条列表数据（`id` 为 `14`、`13`、`12`、`11`、`10`）。
+
+#### **8.2 后端组装分页字典返回与前端 ES6 解构渲染**
+
+确定数据无误后，我们在 `DeptView.dept_page` 中去掉调试 `print`，通过 `ResponseResult.success_data(...)` 组装嵌套字典 `{'table_data': dept_page, 'total': total}` 返回给前端：
+
+```python
+# 部门分页查询
+def dept_page(self, request):
+    # 获取请求参数
+    dict_param = CustomerUtils.get_params(request)
+    size = dict_param.get('size', 5)
+    page = dict_param.get('page', 1)
+
+    depts = Department.objects.all().values("id", "dept_name", "address", "leader")
+    # 如何实现分页查询
+    paginator = Paginator(depts, size)
+    # 获取数据总条数
+    total = paginator.count
+    # 获取当前页数据  获取当前页对象
+    current_page_obj = paginator.page(page)
+    dept_page = list(current_page_obj.object_list)
+    # {code,message,data:{table_data,total}}
+    return CustomerUtils.response_json_data(ResponseResult.success_data({'table_data': dept_page, 'total': total}))
+```
+
+前端浏览器控制台收到如下 JSON 响应：
+有code有message有data
+```jso
+{"code":20000,"message":"操作成功","data":{"table_data":[{"id":14,"dept_name":"研发12部","address":"安徽合肥","leader":"王经理"},{"id":13,"dept_name":"研发11部","address":"安徽合肥","leader":"王经理"},{"id":12,"dept_name":"研发10部","address":"安徽合肥","leader":"王经理"},{"id":11,"dept_name":"研发9部","address":"安徽合肥","leader":"王经理"},{"id":10,"dept_name":"研发8部","address":"安徽合肥","leader":"王经理"}],"total":13}}
+```
+
+随后我们在 `src/views/dept/index.vue` 的 `tableDataPage()` 方法中，使用 **ES6 对象解构赋值** `let {total, table_data} = res.data` 一次性取出总条数和当前页列表并绑定到组件状态：
+
+```javascript
+tableDataPage() {
+  // 异步请求 获取分页数据 currentPage size {code,message,data:{total,tableData}}
+  deptPage({page: this.currentPage, size: this.size}).then(res => {
+    if (res.code === 20000) {
+      let {total, table_data} = res.data
+      this.total = total
+      this.tableData = table_data
+    }
+  })
+}
+```
+
+刷新页面后，表格正确渲染第 1 页 5 条数据，底部分页器显示 `共 13 条` 与 `1 2 3` 页码，点击第 2 页显示 5 条、点击第 3 页显示剩余 3 条，翻页链路初步跑通。
+
+#### **8.3 切换每页条数触发 `EmptyPage` 页码越界报错与双思路修复**
+
+在测试切换每页展示条数时，我们发现一个隐藏 Bug：当停留在**第 2 页**（或第 3 页）时，将每页条数从 `5条/页` 或 `10条/页` 切换为 `20条/页`（或 `30条/页`），前端页面没有更新，PyCharm 后端控制台直接抛出 500 异常：
+
+```text
+File "E:\PycharmProjects\python2617\django_vue_back2617\dept\views.py", line 88, in dept_page
+  current_page_obj = paginator.page(page)
+File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\core\paginator.py", line 89, in page
+  number = self.validate_number(number)
+File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\core\paginator.py", line 71, in validate_number
+  raise EmptyPage(self.error_messages["no_results"])
+django.core.paginator.EmptyPage: That page contains no results
+[11/Dec/2026 15:44:02] "POST /dept/?action=page HTTP/1.1" 500 91681
+```
+
+- **报错成因**：总数据只有 13 条，每页展示 20 条时总共只有 1 页；但切换 `size` 时前端没有重置 `this.currentPage`，仍然带着 `page = 2`（或 `3`）请求后端，导致 `paginator.page(page)` 校验页码越界而抛出 `EmptyPage`。
+- **修复方案对比**：
+
+| 解决思路             | 实现方式                                                                                                            | 优缺点与适用场景                                             |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- |
+| **前端重置页码（本节采用）** | 在 `handleSizeChange(val)` 中先执行 `this.currentPage = 1`，再更新 `this.size = val` 并请求分页接口                             | 实现简洁直观；每次切换每页展示条数都自动回到第 1 页，符合常见后台管理交互习惯             |
+| **后端异常兜底捕获**     | 在 `paginator.page(page)` 外层 `try ... except EmptyPage`（及 `PageNotAnInteger`），越界时回退到第 1 页或 `paginator.num_pages` | 即使遇到绕过前端的非法请求参数（如直接传 `page=999`）也能保证接口不报 500，程序健壮性更强 |
+|                  | current_page_obj = paginator.page(page)改成paginator.get_page(page)                                               |                                                      |
+|                  |                                                                                                                 |                                                      |
+
+我们在 `src/views/dept/index.vue` 中补充 `this.currentPage = 1` 修复该问题：
+当每页条数改变时
+```javascript
+handleSizeChange(val) {
+  // 改变每页展示的条目数
+  this.currentPage = 1
+  this.size = val
+  this.tableDataPage()
+},
+```
+
+---
+
+### 9.抽离后端通用分页工具方法 `CustomerUtils.response_page_data`
+
+#### **9.1 抽取通用分页静态方法的设计动机**
+
+`DeptView.dept_page` 虽然已经调通，但后续用户管理、角色管理等所有业务模块都需要分页查询。每个视图中“解析 `size`/`page` -> 构建 `Paginator` -> 取 `total` -> 取当前页 `object_list` -> 组装统一返回格式”这段代码完全一致，唯一变化的是外部传入的数据集 `data`。因此我们把整套分页处理抽离到 `utils/customer_utils.py` 中，新增静态方法 `response_page_data(request, data)`。
+
+#### **9.2 联调踩坑实录：2 个必须避开的细节错误**
+
+在将 `response_page_data` 接入并重启服务联调时，我们先后踩到了 2 个典型细节坑：
+
+| 踩坑现象                                                                               | 错误代码写法                                                                            | 根因剖析                                                                                                                                                             | 修复方式                                                                                                     |
+| :--------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| **坑 ①：前端弹出红框 `Error`，后端返回 200 但大小仅 `15` 字节，Network Response 显示 `codemessagedata`** | `return HttpResponse(page_result, content_type="application/json;charset=utf-8")` | `ResponseResult.success_data(...)` 返回的是 Python `dict` 而非 JSON 字符串。直接把 `dict` 传给 `HttpResponse`，Django 会遍历字典键并拼接为 `"codemessagedata"`（15 字符），前端 Axios 无法按 JSON 解析 | 调用 `json.dumps(page_result)` 序列化后再传入 `HttpResponse`（或复用 `CustomerUtils.response_json_data(page_result)`） |
+| **坑 ②：分页条显示 `共 13 条` 且页码按钮 `1 2 3` 正常，但表格内部显示 `暂无数据`**                             | `ResponseResult.success_data({'total': total, 'page_data': page_data})`           | 工具类中把当前页列表键名写成了 `'page_data'`，而前端 `tableDataPage()` 中 ES6 解构的是 `let {total, table_data} = res.data`，导致 `table_data` 取值为 `undefined`                              | 将后端字典键名统一修正为 `'table_data'`，与前端解构字段名严格保持一致                                                               |
+
+#### **9.3 `utils/customer_utils.py` 与 `DeptView.dept_page` 最终源码**
+
+修复上述两处问题后，`utils/customer_utils.py` 完整源码如下：
+
+```python
+import json
+from django.http import HttpResponse
+from django.core.paginator import Paginator
+from utils.response_result import ResponseResult
+
+
+class CustomerUtils:
+    @staticmethod
+    def response_json_data(data):
+        json_data = json.dumps(data)
+        return HttpResponse(json_data, content_type="application/json;charset=utf-8")
+
+    @staticmethod
+    def response_page_data(request, data):
+        dict_param = CustomerUtils.get_params(request)
+        size = dict_param.get('size', 5)
+        page = dict_param.get('page', 1)
+
+        paginator = Paginator(data, size)
+        # 获取数据总条数
+        total = paginator.count
+        # 获取当前页数据  获取当前页对象
+        current_page_obj = paginator.page(page)
+        page_data = list(current_page_obj.object_list)
+
+        page_result = ResponseResult.success_data({'total': total, 'table_data': page_data})
+
+        return HttpResponse(json.dumps(page_result), content_type="application/json;charset=utf-8")
+
+    @staticmethod
+    def get_params(request):
+        json_param = request.body.decode('utf-8')
+        return json.loads(json_param)
+```
+
+封装完成后，`dept/views.py` 中的 `DeptView.dept_page` 直接精简至 **2 行核心代码**：
+
+```python
+# 部门分页查询
+def dept_page(self, request):
+    depts = Department.objects.all().values("id", "dept_name", "address", "leader")
+    return CustomerUtils.response_page_data(request, depts)
+```
+
+重新刷新浏览器测试第 1/2/3 页切换及条数切换，数据渲染完全正常。
+
+---
+
+### 10.新增与编辑共用 `el-dialog` 弹窗改造及表单字段统一
+（28:47 - 37:07）
+
+#### **10.1 弹窗复用与表单字段统一改造**
+
+新增和编辑的dialog弹窗实际上是同一个,title默认是新增,点击编辑按钮调用edit函数,title变成编辑
+
+由于部门的「新增」和「编辑」界面所包含的输入项完全相同（部门名称、部门经理、部门地址），我们在 `src/views/dept/index.vue` 中只维护一套 `<el-dialog>` 弹窗，通过 `:title="title"` 动态切换标题（默认 `'新增'`，**点击编辑按钮触发 `handleEdit` 时title改为 `'编辑'`**），并通过 `:visible.sync="dialogFormVisible"` 控制显隐。
+
+原有模板和 `data()` 中存在遗留字段名（如 `'name'`、`'manage'` 以及 `<el-form-item>` 的 `prop="manager"`），为与后端 `Department` 模型字段及查询返回的键名严格对齐，我们将 `<el-form-item>` 的 `prop`、`<el-input>` 的 `v-model`、`data().form` 以及 `data().rules` 全部统一修改为 `dept_name`、`leader`、`address`：
+
+```html
+<!-- 弹窗 -->
+<div>
+  <el-dialog :title="title" :visible.sync="dialogFormVisible" @close="clearInfo">
+    <el-form :model="form" :rules="rules" ref="formData">
+      <el-form-item label="部门名称" :label-width="formLabelWidth" prop="dept_name">
+        <el-input v-model="form.dept_name" autocomplete="off"></el-input>
+      </el-form-item>
+      <el-form-item label="部门经理" :label-width="formLabelWidth" prop="leader">
+        <el-input v-model="form.leader" autocomplete="off"></el-input>
+      </el-form-item>
+      <el-form-item label="部门地址" :label-width="formLabelWidth" prop="address">
+        <el-input v-model="form.address" autocomplete="off"></el-input>
+      </el-form-item>
+    </el-form>
+    <div slot="footer" class="dialog-footer">
+      <el-button @click="dialogFormVisible = false">取 消</el-button>
+      <el-button type="primary" @click="submitForm">确 定</el-button>
+    </div>
+  </el-dialog>
+</div>
+```
+
+对应的 `data()` 中 `form` 与 `rules` 配置如下：
+
+```javascript
+form: {
+  'dept_name': '',
+  'address': '',
+  'leader': ''
+},
+rules: {
+  dept_name: [
+    {required: true, message: '请输入部门名称', trigger: 'blur'}
+  ],
+  address: [
+    {required: true, message: '请输入部门地址', trigger: 'blur'}
+  ],
+  leader: [
+    {required: true, message: '请输入部门经理', trigger: 'blur'}
+  ]
+}
+```
+
+#### 10.2 共用 `submitForm` 如何区分新增与编辑（`if (this.form.id)` 判定逻辑）
+
+点击弹窗右下角「确定」按钮时，新增和编辑都会回调同一个 `submitForm()` 方法。在 `this.$refs.formData.validate` 校验所有必填项通过后，如何判断当前应该发起新增请求还是编辑请求？
+
+- **判定依据**：新增时 `this.form` 来自初始 `data()`，对象中**没有 `id` 属性**；而点击某一行「编辑」时，我们会先根据该行 `id` 从后端查回最新部门详情（包含 `id` 字段）并赋值给 `this.form` 做数据回显，此时 `this.form` 中就**携带了 `id`**。
+- **前端分支与前后端分工**：因此我们在验证通过后使用 `if (this.form.id)` 来做分支分发（当然也可以不在前端判断，而统一提交给后端，由后端根据请求数据里是否带 `id` 来决定走更新还是新增——前后端选一端判定即可）。
+
+先用 `console.log` 验证分支可正确走通新增分支，未填完整直接点击确定时会触发 `this.$notify.warning('请填写完整的表单数据')` 提醒(编辑不会打印)：
+
+然后正常填写去看控制台打印
+```javascript
+submitForm() {
+  this.$refs.formData.validate(val => {
+    if (val) {
+      // 新增  编辑
+      if (this.form.id) {
+        console.log('------编辑---------')
+      } else {
+        // 后续在此调用新增接口 deptAdd
+        console.log('------新增---------')
+      }
+    } else {
+      this.$notify.warning('请填写完整的表单数据')
+    }
+  })
+},
+```
+
+---
+
+### 11.部门新增前后端联调、弹窗关闭重载与 `IntegrityError` 唯一约束防护
+#### **11.1 维护前端 API 模块 `src/api/dept/index.js`**
+
+在 `src/api/dept/index.js` 中新增部门添加接口 `deptAdd`，发送 `POST` 请求到 `'dept/?action=add'` 并传递表单数据 `formData`；：
+
+```javascript
+import instance from '@/utils/request'
+
+// 部门列表查询 Promise
+export const deptList = () => instance.get('dept/?action=list')
+export const deptOne = (id) => instance.get('dept/?action=one', {params: {id: id}})
+export const deptPage = (formData) => instance.post('dept/?action=page', formData)
+
+//新添加的
+export const deptAdd = (formData) => instance.post('dept/?action=add', formData)
+```
+
+#### **11.2 前端 `deptAdd(this.form)` 联调与 `onClose` 回调关闭弹窗重载**
+
+在 `src/views/dept/index.vue` 中按需导入 `deptAdd`（末尾还补入了 `deptOne`）：
+
+```javascript
+import {deptPage, deptAdd, deptOne} from '@/api/dept'
+```
+
+在 `submitForm()` 的 `else` 分支调用 `deptAdd(this.form)`。当 `response.code === 20000` 时，通过 `this.$message` 弹出成功提示，并利用配置项中的 `onClose` 回调函数，在提示消息自动关闭时同步完成「关闭弹窗（`this.dialogFormVisible = false`）」和「数据重载（`this.tableDataPage()`）」：
+
+```javascript
+submitForm() {
+  this.$refs.formData.validate(val => {
+    if (val) {
+      if (this.form.id) {
+        console.log('------编辑---------')
+      } else {
+        deptAdd(this.form).then(response => {
+          if (response.code === 20000) {
+            this.$message({
+              type: 'success',
+              //提示信息
+              message: response.message,
+              //关闭弹窗重载表格数据
+              onClose: () => {
+                // 关闭弹窗
+                this.dialogFormVisible = false
+                // 数据重载
+                this.tableDataPage()
+              }
+            })
+          }
+        })
+      }
+    } else {
+      this.$notify.warning('请填写完整的表单数据')
+    }
+  })
+},
+```
+
+实际输入部门名称 `教学部`、部门经理 `王经理`、部门地址 `安徽合肥` 点击确定后，页面弹出“操作成功”，提示消失后弹窗自动关闭且表格重载，总条数由 `13` 条变为 `14` 条，首行展示新增的 `教学部`。
+
+#### **11.3 重复新增排查实况与 `IntegrityError` 唯一约束防护**
+
+因为数据库表对部门名称 `dept_name` 建有唯一约束，我们再次尝试提交一个名为 `教学部` 的部门来测试异常分支，联调中依次遇到两次 500 报错：
+
+1. **首次报错排查实况（旧页面未刷新）**：第一次点击确定后页面弹出 `Request failed with status code 500`，查看 PyCharm 终端日志为：
+   ```text
+   TypeError: Department() got unexpected keyword arguments: 'name', 'manage'
+   [11/Dec/2026 16:13:54] "POST /dept/?action=add HTTP/1.1" 500 84472
+   ```
+   我们回到 `src/views/dept/index.vue` 逐一核对 `submitForm`、`data().form` 以及 `<el-dialog>` 模板中的字段，确认均已改为 `dept_name`、`leader`、`address`，判断是浏览器页面未及时刷新仍携带旧版表单键名所致。刷新浏览器页面重新测试后，该问题消失。
+
+2. **真实唯一约束报错（`IntegrityError`）**：刷新后再次提交重复的 `教学部`，前端依旧弹出 `Request failed with status code 500`，此时 PyCharm 终端打印出预期的数据库唯一索引冲突异常：
+   ```text
+   pymysql.err.IntegrityError: (1062, "Duplicate entry '教学部' for key 'dept_name'")
+   ...
+   django.db.utils.IntegrityError: (1062, "Duplicate entry '教学部' for key 'dept_name'")
+   [11/Dec/2026 16:15:42] "POST /dept/?action=add HTTP/1.1" 500 223024
+   ```
+
+为了避免重复部门名触发后端 500 崩溃，我们在 `dept/views.py` 顶部导入 `IntegrityError`（`from django.db import IntegrityError`），并在 `DeptView.post` 的 `action == 'add'` 分支中使用 `try ... except IntegrityError as e:` 捕获唯一约束冲突，调用 `ResponseResult.failure(message="部门名称重复")` 向前端返回清晰可读的业务失败提示：
+
+```python
+from django.db import IntegrityError
+
+
+class DeptView(View):
+    ...
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'add':
+            # 新增数据  json
+            dict_dept = CustomerUtils.get_params(request)
+            try:
+                Department(**dict_dept).save()
+                return CustomerUtils.response_json_data(ResponseResult.success())
+            except IntegrityError as e:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="部门名称重复"))
+        elif action == 'page':
+            return self.dept_page(request)
+```
+
+保存并重启服务后再次测试：
+- 提交重复的 `教学部`：前端优雅弹出 `"部门名称重复"` 提示，不再报 500；
+- 改为 `教学2部` 提交：弹出“操作成功”，提示结束后弹窗关闭并自动重载表格，总条数变为 `15` 条，首行出现 `教学2部`。
+
+
+---
+### 12.部门编辑数据实时回显与 `form.id` 分发闭环
+
+#### **12.1 编辑实现:在 `handleEdit` 中调用 `deptOne(row.id)`**
+
+部门新增全流程闭环后，我们顺势为「编辑回显」做好接口接入铺垫：在修正 `src/api/dept/index.js` 中 `deptOne` 的路径为 `'dept/?action=one'` 并导入后，于 `src/views/dept/index.vue` 的 `handleEdit(index, row)` 中携带当前行 `row.id` 发起单条查询请求，先打印响应结果以备后续解析回显：
+
+```javascript
+handleEdit(index, row) {
+  this.title = '编辑'
+  this.dialogFormVisible = true
+  // 发送异步请求 获取部门信息
+  deptOne(row.id).then(response => {
+    console.log(JSON.stringify(response))
+  })
+},
+```
+
+#### **12.2 编辑回显机制剖析**
+
+当我们点击表格操作列的“编辑”按钮时，弹窗打开前必须先从后端拉取该行最新的部门详情并填充到表单输入框中，避免直接依赖列表旧数据或让用户面对空白表单。
+
+在前面我们已经编写好后端单条查询接口 `DeptView.dept_one(self, request)` 以及前端 API `deptOne(id)`，本节直接串联这套链路：
+
+1. **打开编辑弹窗并携带行主键**：在 `handleEdit(index, row)` 中将弹窗标题 `this.title` 设为 `'编辑'`、打开弹窗 `this.dialogFormVisible = true`，同时把当前行数据 `row.id` 传给 `deptOne(row.id)` 发起异步请求（`GET dept/?action=one&id=...`）。
+2. **观察后端真实返回结构**：打开 Chrome DevTools 的 Console 面板先打印 `JSON.stringify(response)`，实测点击“研发10部”的编辑按钮后，控制台输出如下 JSON：
+   ```json
+   {"code":20000,"message":"操作成功","data":{"id":12,"dept_name":"研发10部","address":"安徽合肥","leader":"王经理"}}
+   ```
+3. **一次性双向绑定回显**：因为后端返回的 `response.data` 本身就是一个对象，且键名 `dept_name`、`address`、`leader` 与表单 `v-model` 绑定的 `this.form` 属性完全对齐，因此直接执行 `this.form = response.data` 即可瞬间完成表单回显。
+4. **自然触发 `if (this.form.id)` 编辑分支**：更关键的是，后端返回的 `response.data` 中还包含主键字段 `"id": 12`。把它赋给 `this.form` 后，`this.form.id` 便有了真值；后续用户在弹窗中点击“确定”执行 `submitForm()` 时，校验逻辑中的 `if (this.form.id)` 就会自动命中编辑分支，而新增时 `this.form` 不带 `id` 则继续走 `else` 分支。
+
+#### **12.3 `handleEdit(index, row)` 回显原版源码**
+
+在 `src/views/dept/index.vue` 的 `methods` 中核对并完善 `handleEdit(index, row)`（注意回调参数名与实际源码保持一致为 `response`）：
+
+```javascript
+      handleEdit(index, row) {
+        this.title = '编辑'
+        this.dialogFormVisible = true
+        // 发送异步请求 获取部门信息
+        deptOne(row.id).then(response => {
+          this.form = response.data
+        })
+      },
+```
+
+实际回到浏览器刷新页面，点击第一行“教学2部”的“编辑”按钮，可以看到弹窗表单中已经自动回显出 `教学2部`、`王经理`、`安徽合肥`。
+
+
+---
+
+### 13.部门编辑提交（`PUT`）与后端更新重名 `IntegrityError` 异常防护
+
+#### **13.1 API 层封装 `deptEdit`（`PUT`）与 `deptRemove`（`DELETE`）**
+
+确认 `this.form` 已经携带着 `id` 后，我们在前端 API 层补充编辑与删除请求方法。打开 `src/api/dept/index.js`：
+
+1. **编辑请求 `deptEdit`**：后端在 `DeptView` 中为 `PUT` 请求单独定义了 `put(self, request)` 方法，且整个视图只有一个修改入口，因此前端发送 `instance.put('dept/', formData)` 时**无需**在 URL 上拼接 `?action=` 参数，直接把表单对象 `formData` 放在请求体即可。
+2. **删除请求 `deptRemove`**：顺手把紧接着要用的删除接口也一起写上。后端 `delete(self, request)` 通过 `request.GET.get('id')` 取值，同样无需 `?action=`，直接仿照 `deptOne` 的写法调用 `instance.delete('dept/', {params: {id: id}})`。
+
+src/api/dept/index.js
+```javascript
+import instance from '@/utils/request'
+
+//部门列表查询 Promise
+export const deptList = () => instance.get('dept/?action=list')
+export const deptOne = (id) => instance.get('dept/?action=one', {params: {id: id}})
+export const deptPage = (formData) => instance.post('dept/?action=page', formData)
+
+export const deptAdd = (formData) => instance.post('dept/?action=add', formData)
+export const deptEdit = (formData) => instance.put('dept/', formData)
+export const deptRemove = (id) => instance.delete('dept/', {params: {id: id}})
+```
+
+#### **13.2 前端 `submitForm()` 补齐编辑提交分支**
+
+回到 `src/views/dept/index.vue`，先在 `<script>` 顶部导入 `deptEdit`（随后第 3 步中调用 `deptRemove` 时也会从 `'@/api/dept'` 一并导入），再在 `submitForm()` 的 `if (this.form.id)` 分支中调用 `deptEdit(this.form)`。当 `response.code === 20000` 时，利用 `this.$message` 弹出成功提示，并在 `onClose` 回调中关闭弹窗（`this.dialogFormVisible = false`）并调用 `this.tableDataPage()` 重载表格数据：
+
+```javascript
+import {deptPage, deptAdd, deptOne, deptEdit, deptRemove} from '@/api/dept'
+```
+
+`src/views/dept/index.vue` 中 `submitForm()` 与分页联动方法完整源码如下：
+
+```javascript
+      submitForm() {
+        this.$refs.formData.validate(val => {
+          if (val) {
+            //新增   编辑
+            if (this.form.id) {
+              deptEdit(this.form).then(response => {
+                if (response.code === 20000) {
+                  this.$message({
+                    type: 'success',
+                    message: response.message,
+                    onClose: () => {
+                      // 关闭弹窗
+                      this.dialogFormVisible = false
+                      //    数据重载
+                      this.tableDataPage()
+                    }
+                  })
+                }
+              })
+            } else {
+              deptAdd(this.form).then(response => {
+                if (response.code === 20000) {
+                  this.$message({
+                    type: 'success',
+                    message: response.message,
+                    onClose: () => {
+                      // 关闭弹窗
+                      this.dialogFormVisible = false
+                      //    数据重载
+                      this.tableDataPage()
+                    }
+                  })
+                }
+              })
+            }
+          } else {
+            this.$notify.warning('请填写完整的表单数据')
+          }
+        })
+      },
+      handleSizeChange(val) {
+        // 改变每页显示的条目数
+        this.currentPage = 1
+        this.size = val
+        this.tableDataPage()
+      },
+      handleCurrentChange(val) {
+        // 改变当前页码
+        this.currentPage = val
+        this.tableDataPage()
+      },
+```
+
+#### **13.3 实测重名异常暴露与 `DeptView.put` 异常捕获修复**
+
+代码保存后我们进行前后端联调测试：
+
+1. **正常修改验证**：编辑第 1 行“教学2部”，将部门名称改为“教学3部”并点击“确定”。页面顶部弹出绿色提示 `操作成功`，提示结束后弹窗自动关闭，表格重载显示“教学3部”，总条数仍为 `共 15 条`。
+2. **触发重名 `500` 异常**：再次点击“教学3部”的“编辑”，将其修改为列表中已存在的部门名称“教学部”并点击“确定”。前端请求拦截器弹出红色报错提示：
+   `Request failed with status code 500`
+   同时 PyCharm 控制台抛出如下底层异常原文：
+   ```text
+   pymysql.err.IntegrityError: (1062, "Duplicate entry '教学部' for key 'dept_name'")
+   ```
+3. **原因分析与后端修复**：数据表 `dept_name` 字段设置了唯一约束（Unique Key），当我们把当前行更新为另一个已存在的部门名称时，ORM 执行 `Department.objects.filter(id=dict_param['id']).update(**dict_param)` 会直接撞上数据库唯一键冲突。而在之前的 `post` 新增逻辑中，我们已经包裹了 `try ... except IntegrityError as e:`，但 `put` 方法漏掉了这一层防护。
+4. **补充异常捕获并返回友好提示**：在 `DeptView.put(self, request)` 中用 `try ... except IntegrityError as e:` 包裹更新语句（先试验过 `message=str(e)`，随后统一改成中文友好提示 `ResponseResult.failure(message="部门名重复")`）。再次在浏览器把“教学3部”改为“教学部”并点确定，前端顶部顺利弹出红色提示 `部门名重复`；改为不存在的“教学4部”后点击确定，提示 `操作成功` 并刷新列表为“教学4部”。
+
+以下是本节核对并修复后的 `dept/views.py` 完整核心源码（严格还原第 4 节录屏中展示的 `DeptView` 类主体第 34 行及第 45–83 行代码；文件顶部导入语句、第 35–44 行 `get` 方法及第 84 行起 `dept_page` 方法体沿用前序小节实现，本节录屏未滚动展开）：
+
+```python
+# ...（文件顶部模型、工具类与 IntegrityError 导入语句沿用前序小节）
+class DeptView(View):
+    # ...（get 分发方法沿用前序小节实现）
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'add':
+            # 新增数据  json
+            dict_dept = CustomerUtils.get_params(request)
+            try:
+                Department(**dict_dept).save()
+                return CustomerUtils.response_json_data(ResponseResult.success())
+            except IntegrityError as e:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="部门名称重复"))
+        elif action == 'page':
+            return self.dept_page(request)
+
+    def put(self, request):
+        dict_param = CustomerUtils.get_params(request)
+        try:
+            Department.objects.filter(id=dict_param['id']).update(**dict_param)
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except IntegrityError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="部门名重复"))
+
+    def delete(self, request):
+        id = request.GET.get('id')
+        Department.objects.filter(id=id).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+
+    # 查询一个部门信息
+    def dept_one(self, request):
+        id = request.GET.get('id')
+        dept = Department.objects.filter(id=id).values("id", "dept_name", "address", "leader").first()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(dept))
+
+    # 查询部门列表
+    def dept_list(self, request):
+        depts = list(Department.objects.all().values("id", "dept_name", "address", "leader"))
+        return CustomerUtils.response_json_data(ResponseResult.success_data(depts))
+
+    # 部门分页查询
+    def dept_page(self, request):
+        # ...（dept_page 分页实现沿用前序小节代码，本节未作改动）
+```
+
+#### **13.4 请求方式与异常处理对照表**
+
+| 业务动作 | 前端 API 方法与路径 | 请求参数位置 | 后端对应方法 | 重名异常防护策略 |
+| :--- | :--- | :--- | :--- | :--- |
+| 新增部门 | `instance.post('dept/?action=add', formData)` | URL 查询参数 `action` + JSON 请求体 | `DeptView.post`（`action == 'add'`） | `try ... except IntegrityError:` 返回 `"部门名称重复"` |
+| 编辑部门 | `instance.put('dept/', formData)` | JSON 请求体（含 `id`） | `DeptView.put` | `try ... except IntegrityError:` 返回 `"部门名重复"` |
+| 删除部门 | `instance.delete('dept/', {params: {id: id}})` | URL 查询参数 `id` | `DeptView.delete` | 物理删除按 `id` 精确过滤，不涉及重名冲突 |
+
+---
+
+### 14.部门删除防误删二次确认（`DELETE`）与前后端分离多表关联前瞻
+
+#### **14.1 二次确认防误删逻辑与表格重载（无需关弹窗）**
+
+删除数据属于不可逆操作，在 `src/views/dept/index.vue` 的 `handleDelete(index, row)` 中，我们先通过 Element UI 的 `this.$confirm` 弹出模态确认框，防止用户手滑误删：
+
+1. **取消分支（`.catch`）**：用户点击“取消”或关闭确认框时，不发送任何后端请求，仅在右上角通过 `this.$notify` 弹出提示 `{ type: 'info', message: '已取消删除' }`。
+2. **确认分支（`.then`）**：用户点击“确定”后，调用 `deptRemove(row.id)` 发送 `DELETE` 请求。当后端返回 `resp.code == 20000` 时，使用 `this.$message` 提示 `resp.message`（即 `'操作成功'`），并在 `onClose` 回调中直接调用 `this.tableDataPage()` 刷新当前分页表格。
+3. **细节差异**：因为删除操作交互使用的是 `this.$confirm` 确认框，而不是新增/编辑复用的 `<el-dialog>` 表单弹窗，所以 `onClose` 中**不需要**写 `this.dialogFormVisible = false`。
+
+`src/views/dept/index.vue` 中 `handleDelete(index, row)` 与 `tableDataPage()` 完整原版源码如下：
+
+```javascript
+      handleDelete(index, row) {
+        this.$confirm('此操作将永久删除数据，是否继续?', '提示', {
+          confirmButtonText: '确定',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }).then(() => {
+          // 发送删除部门信息的请求
+          deptRemove(row.id).then(resp => {
+            if (response.code == 20000) {
+              this.$message({
+                type: 'success',
+                message: response.message,
+                onClose: () => {
+                  this.tableDataPage()
+                }
+              })
+            }
+          })
+        }).catch(() => {
+          this.$notify({
+            type: 'info',
+            message: '已取消删除'
+          })
+        })
+      },
+      tableDataPage() {
+        // 异步请求 获取分页数据 currentPage size {code,message,data:{total,tableData}}
+        deptPage({page: this.currentPage, size: this.size}).then(res => {
+          if (res.code === 20000) {
+            let {total, table_data} = res.data
+            this.total = total
+            this.tableData = table_data
+          }
+        })
+      }
+```
+
+#### **14.2 删除闭环实测验证**
+
+刷新浏览器页面，定位到第 1 条数据“教学4部”（当前总计 `共 15 条`）：
+
+1. **测试防误删**：点击“删除”，弹出标题为“提示”、内容为“此操作将永久删除数据，是否继续?”的警告确认框；点击“取消”，右上角弹出灰色信息通知 `已取消删除`，列表仍保留 15 条数据。
+2. **测试确认删除**：再次点击“删除”并点击“确定”，顶部弹出绿色 `操作成功`；提示关闭后触发 `onClose` 中的 `this.tableDataPage()`，表格自动刷新，页面“教学4部”已消失，底部分页统计由 `共 15 条` 更新为 `共 14 条`。
+
+#### **14.3 部门管理全套 CRUD 交互闭环总览图**
+
+```mermaid
+flowchart TD
+    A["页面初始化或分页切换 tableDataPage()"] --> B["POST dept/?action=page 获取分页数据与 total"]
+    B --> C["渲染表格与分页条"]
+
+    C --> D["点击新增按钮 打开弹窗(无 id)"]
+    D --> G["填写表单点击确定 submitForm()"]
+
+    C --> E["点击编辑 handleEdit(index, row)"]
+    E --> E1["GET dept/?action=one 传 row.id"]
+    E1 --> E2["this.form = response.data 回显数据并写入 id"]
+    E2 --> G
+
+    G --> G1{"校验通过且判断 this.form.id"}
+    G1 -- "有 id (编辑)" --> H1["PUT dept/ 调用 deptEdit(this.form)"]
+    G1 -- "无 id (新增)" --> H2["POST dept/?action=add 调用 deptAdd(this.form)"]
+
+    H1 --> I1{"后端 DeptView.put 捕获 IntegrityError?"}
+    I1 -- "是 (重名)" --> J1["返回 failure: 部门名重复"]
+    I1 -- "否 (成功)" --> K["提示操作成功 -> onClose 关闭弹窗并重载 tableDataPage()"]
+
+    H2 --> I2{"后端 DeptView.post 捕获 IntegrityError?"}
+    I2 -- "是 (重名)" --> J2["返回 failure: 部门名称重复"]
+    I2 -- "否 (成功)" --> K
+
+    C --> F["点击删除 handleDelete(index, row)"]
+    F --> F1{"this.$confirm 二次确认"}
+    F1 -- "取消 (.catch)" --> F2["this.$notify 提示 已取消删除"]
+    F1 -- "确定 (.then)" --> F3["DELETE dept/?id=row.id 调用 deptRemove(row.id)"]
+    F3 --> F4["提示操作成功 -> onClose 直接重载 tableDataPage()"]
+```
+
+#### **14.4 后续模块规划与前后端分离多表关联查询思维转变**
+
+至此，部门管理模块（分页查询、新增、编辑回显与更新、防误删二次确认）全部闭环完成。接下来：
+
+1. **角色管理模块可复用同一套 CRUD 模式**：角色管理在表单弹窗、分页、增删改查以及重名异常处理上与部门管理高度相似，可以参照部门模块代码结构直接迁移编写。
+2. **为“用户管理”模块做前置支撑**：部门管理和角色管理都是为了后续用户管理页面能够关联选择并展示用户所属的“部门”和“角色”。
+3. **核心思维转变——抛弃单体模板惰性连表语法**：
+   - 在过去的 Django 单体（MVT 服务端渲染）项目中，我们可以直接在 HTML 模板里写类似 `user.role.name` 的点语法，依靠 Django ORM 的惰性加载在渲染模板时自动完成多表关联查询。
+   - 而在当前 **Django + Vue 前后端分离模式**下，Vue 前端拿到的只是纯 JSON 字符串解析后的普通 JS 对象，前端模板**再也无法**通过 `user.role.name` 触发数据库连表查询！
+   - **正确做法**：所有需要展示的关联数据（例如用户所属的角色名称、部门名称等），必须由**后端在查询与序列化阶段提前关联查出并组装进 JSON 响应体**，再统一返回给前端直接渲染。
+
+---
 
 
 
