@@ -66,7 +66,7 @@
               "type": "markdown",
               "state": {
                 "file": "Antigravity转的试卷.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -76,7 +76,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 3
       }
     ],
     "direction": "vertical"
@@ -155,7 +155,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "考前精简综合复习笔记.md",
+                "file": "Antigravity转的试卷.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -280,10 +280,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "b01fd8d0ac2c5544",
+  "active": "b78592578c408f0b",
   "lastOpenFiles": [
-    "Antigravity转的试卷.md",
     "考前精简综合复习笔记.md",
+    "Antigravity转的试卷.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
     "最近笔记/录屏笔记/12月14日_第2节_角色模块前端分页增删改查全闭环与用户搜索架构设计.md",
