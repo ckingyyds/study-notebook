@@ -346,9 +346,6 @@ class RolesView(View):
         return CustomerUtils.response_page_data(request, roles)
 ```
 
-> [!NOTE]
-> 在实操演示中，`post` 方法的错误提示由于输入法手误敲成了 `"角色名会标识重复"`，而 `put` 方法写成了 `"角色名或标识重复"`。上面代码已按语义统一整理为 `"角色名或标识重复"`。
-
 ---
 
 #### 四、Apifox 接口调试、datetime 序列化报错与 customizer 改造（26:41 - 42:40）
