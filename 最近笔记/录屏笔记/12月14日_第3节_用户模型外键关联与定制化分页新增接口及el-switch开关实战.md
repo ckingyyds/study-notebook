@@ -726,14 +726,13 @@ class UserView(View):
 验证完分页接口后，我们将 Apifox 的 Query 参数 `action` 改为 `add`，准备写入第三条用户记录 `user3`。直接复用上面返回对象的字段结构作为请求体模板：把 `role_name`/`dept_name` 替换为 `role_id: 1` 和 `dept_id: 1`，删掉自增主键 `id`，补充 `"password": "123456"`，并将邮箱设为 `user3@139.com`。
 
 - **关于 `email` 唯一性约束的业务扩展思考**：在后续设计中，修改密码除了支持“输入原密码改密”之外，还会实现“向绑定邮箱发送验证码改密”的场景；为了保证邮箱可以作为识别用户的有效标识，实际开发中建议给 `email` 字段也加上 `unique=True` 约束，确保账号邮箱不重复。
-- **排错实战：遗漏 JSON 逗号引发 `JSONDecodeError`**：首次构造请求体时，我们在 `"password":"123456"` 行尾漏掉了一个英文逗号 `,`：
 
 ```
 {
     "role_id":1,
     "dept_id": 1,
     "username": "user3",
-    "password":"123456"
+    "password":"123456",
     "nickname": "user3",
     "age": 30,
     "avatar": "https://wpimg.wallstcn.com/f778738c-e4f8-4870-b634-56703b4acafe.gif",
@@ -741,15 +740,7 @@ class UserView(View):
     "is_active": 1
 }
 ```
-
-发送请求后后端返回 `500`，Preview 面板直接报出 JSON 解析异常：
-
-```
-JSONDecodeError at /user/
-Expecting ',' delimiter: line 6 column 5 (char 95)
-```
-
-按照报错位置（第 6 行第 5 列前缺少分隔逗号）在 `"password":"123456"` 末尾补上 `,` 后重新发送，接口立刻返回成功响应：
+接口立刻返回成功响应：
 
 ```
 {
