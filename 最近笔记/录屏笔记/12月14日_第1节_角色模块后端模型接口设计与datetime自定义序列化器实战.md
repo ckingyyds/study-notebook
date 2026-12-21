@@ -437,7 +437,6 @@ class CustomerUtils:
 保存后回到 Apifox 复测：
 
 1. **重新发送 `one` 查询**：
-   - 小插曲：第一次点击发送时 `Params` 里忘了勾选 `id=1`，导致后端 `request.GET.get('id')` 拿到 `None`，`Role.objects.filter(id=None).values().first()` 返回 `None`，Apifox 收到 `"data": null`。
    - 勾选 `id=1` 后再次请求 `GET http://localhost:8000/role/?action=one&id=1`，返回 HTTP `200`：
 
 ```
