@@ -416,7 +416,7 @@ urlpatterns = [
    - 登录后右上角需要加载用户头像，且后续课程会接入第三方文件存储服务来管理图片、视频等资源，因此数据库中只需保存头像的资源访问地址（URL）。
    - 我们参考已有项目库中的 `avatar` 字段设计，通过 `default` 指定一个默认头像 GIF 地址，保证新增用户未显式传头像时也能正常填充与渲染。
 3. **跨表外键关联与 `on_delete` 删除保护策略**：
-   - 从 `role.models` 导入 `Role`，从 `dept.models` 导入 `Department`，使用 `models.ForeignKey` 建立用户与角色、用户与部门的**多对一（一对多）**关联。
+   - 从 `role.models` 导入 `Role`，从 `dept.models` 导入 `Department`，使用 `models.ForeignKey` 建立用户与角色、用户与部门的**多对一（一对多）关联。
    - **角色外键采用 `models.PROTECT`**：当某个角色已经被用户占用时，受保护约束阻止直接删除该角色，防止用户权限指向悬空。
    - **部门外键采用 `models.CASCADE`**：采用级联策略，当部门被删除时，关联的用户记录随部门一并级联删除。
    - **列名的自动映射**：模型属性命名为 `role` 与 `dept` 时，Django ORM 会在底层数据表中自动生成 `role_id` 与 `dept_id` 两个外键列，正好与前端 `form` 里的 `'role_id'` 和 `'dept_id'` 保持一致。
