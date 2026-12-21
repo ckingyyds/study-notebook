@@ -11959,7 +11959,7 @@ import {roleAdd, roleEdit, roleOne, rolePage, roleRemove} from '@/api/role'
 
 ---
 ## 用户管理前后端设计
-### 一、用户管理前端架构导读：多条件组合搜索与批量删除设计
+### 一、用户管理前端架构导读
 
 角色与部门模块结构高度相似，完成后我们把视线转向核心业务模块——用户管理（访问 `http://localhost:9528/#/system/user`，对应预先准备好的前端组件 `src/views/user/index.vue`）。相比部门和角色模块，用户管理在交互和后端架构设计上多出了几个关键维度。
 

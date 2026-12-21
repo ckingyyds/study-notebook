@@ -1,6 +1,6 @@
  第3节：用户模型外键关联、定制化分页新增接口与 el-switch 开关剖析
 
-### 十一、创建 user 应用与外键关联模型设计及迁移造数（00:00 - 13:27）
+### 二、创建 user 应用与外键关联模型设计及迁移造数（00:00 - 13:27）
 
 #### 补充:前端页面代码
 ```
@@ -341,7 +341,7 @@ export default {
 </style>
 ```
 
-#### 11.1 需求拆解与创建 user 应用、路由注册
+#### 2.1 需求拆解与创建 user 应用、路由注册
 
 在浏览器打开 `http://localhost:9528/#/system/user` 的“用户管理”页面，当前列表暂无数据（共 `0` 条），表格表头包含复选框、`用户名`、`昵称`、`年龄`、`邮箱`、`角色`、`部门`、`状态`与`操作`。在着手设计后端表结构之前，我们先明确两项业务边界与字段对齐原则：
 
@@ -401,7 +401,7 @@ urlpatterns = [
 
 ---
 
-#### 11.2 设计 User 模型：基础字段、默认头像与 PROTECT/CASCADE 外键
+#### 2.2 设计 User 模型：基础字段、默认头像与 PROTECT/CASCADE 外键
 
 在 `user/models.py` 中编写 `User` 模型时，注意类继承直接使用 `models.Model`（不采纳 IDE 自动提示的 `AbstractUser`）。结合前端表格字段与后续扩展需求，我们在模型中重点考量以下设计：
 
@@ -460,7 +460,7 @@ class User(models.Model):
 
 ---
 
-#### 11.3 执行数据库迁移、Navicat 验表与造测试数据
+#### 2.3 执行数据库迁移、Navicat 验表与造测试数据
 
 模型编写完成后，在终端依次执行 `user` 应用的迁移脚本生成与迁移应用：
 
@@ -495,13 +495,11 @@ python manage.py migrate user
 
 ---
 
-#### 十二、UserView 架构搭建、跨表关联字段组装与新增异常防护（13:28 - 29:45）
+### 三、UserView 架构搭建、跨表关联字段组装与新增异常防护（13:28 - 29:45）
 
-##### 12.1 UserView CBV 骨架与为什么不能直接返回 .values()
+#### 3.1 UserView CBV 骨架与为什么不能直接返回 .values()
 
 回到 `user/views.py`，我们继续采用继承自 `django.views.View` 的类视图（CBV）模式，在 `UserView` 中预置 `get`、`post`、`put`、`delete` 四个请求方法。
-
-- **为什么选择 CBV 而非纯函数视图（FBV）？**：如果使用 FBV，每增加一个操作（分页、新增、修改、删除）就得在 `urls.py` 中配置一条路由，配置非常繁琐；而使用 CBV 只需在 `urls.py` 映射一条 `path("user/", UserView.as_view())`，再在 `post` 中通过 URL 查询参数 `action = request.GET.get('action')` 区分不同业务分支（如 `'page'`、`'add'`）即可。
 
 在编写 `action == 'page'` 的初始逻辑时，如果沿用单表查询的习惯，我们可能会先写出下面这种两行代码式的写法：
 
@@ -538,7 +536,7 @@ class UserView(View):
 
 ---
 
-##### 12.2 user_page 关联字段提取与字典列表组装
+#### 3.2 user_page 关联字段提取与字典列表组装
 
 基于上述原因，我们将分页逻辑抽离到实例方法 `self.user_page(self, request)` 中。实现步骤如下：
 
@@ -587,7 +585,7 @@ class UserView(View):
 
 ---
 
-##### 12.3 新增用户接口（action == 'add'）与 IntegrityError 唯一性防护
+#### 3.3 新增用户接口（action == 'add'）与 IntegrityError 唯一性防护
 
 与查询列表时需要反向拼接名称不同，**新增用户（`action == 'add'`）**的数据流向正好相反：前端新增弹窗中通过部门下拉框、角色下拉框选中的本身就是外键 ID（`dept_id` 与 `role_id`），加上 `username`、`nickname`、`is_active`、`age`、`email` 等，所有键名都可以直接映射到 `User` 模型字段上。
 
