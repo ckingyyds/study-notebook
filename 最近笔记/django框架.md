@@ -11203,7 +11203,7 @@ python manage.py migrate role
 
 ---
 
-### 三、编写 RolesView 角色全套 CRUD 与分页接口（15:11 - 26:40）
+### 三、编写 RolesView 角色全套 CRUD 与分页接口
 
 #### 3.1 基于 Django View 分发机制构建 RolesView 骨架与辅助查询方法
 
@@ -11359,21 +11359,18 @@ from django.http import HttpResponse
 from django.core.paginator import Paginator
 from utils.response_result import ResponseResult
 
+# 自定义序列化器
+def customer_default(obj):
+    if isinstance(obj, datetime):
+        return obj.strftime('%Y-%m-%d')
+    raise TypeError(f'Type {type(obj)} not serializable')
+
 class CustomerUtils:
     @staticmethod
     def response_json_data(data):
         # 设置序列化方案 json无法实现数据序列化时 会自动调用默认的序列化器
         json_data = json.dumps(data, default=customer_default)
         return HttpResponse(json_data, content_type="application/json;charset=utf-8")
-        
-        
-	    # 自定义序列化器(可以处理时间数据)
-	def customer_default(obj):
-		#好熟悉啊isinstance,判断obj是不是datetime类型
-	    if isinstance(obj, datetime):
-	        return obj.strftime('%Y-%m-%d')
-	    #自定义抛出异常
-	    raise TypeError(f'Type {type(obj)} not serializable')
 ```
 
 保存后回到 Apifox 复测：
@@ -11508,7 +11505,7 @@ Exception Value: Object of type datetime is not JSON serializable
 
 ### 五、角色管理前端骨架搭建、避坑速查与复习自测
 
-#### 5.1 复用部门前端模板搭建角色页初始骨架
+#### 5.1 复用部门前端模板搭建角色页初始骨架（42:41 - 44:14）
 
 后端接口测通后，我们切换到前端项目 （WebStorm）。此前访问 `localhost:9528/#/system/role` 时，页面只渲染了一个占位组件 `src/views/role/index.vue`（只读查看原占位代码）：
 
