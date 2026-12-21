@@ -1,6 +1,345 @@
  第3节：用户模型外键关联、定制化分页新增接口与 el-switch 开关剖析
 
-#### 十一、创建 user 应用与外键关联模型设计及迁移造数（00:00 - 13:27）
+### 十一、创建 user 应用与外键关联模型设计及迁移造数（00:00 - 13:27）
+
+#### 补充:前端页面代码
+```
+<template>  
+  <div class="container">  
+    <!--    搜索区域-->  
+    <div class="search">  
+      <el-form :inline="true" :model="searchForm" class="demo-form-inline" ref="ruleForm">  
+        <el-form-item label="用户名" prop="username">  
+          <el-input v-model="searchForm.username" placeholder="用户名"></el-input>  
+        </el-form-item>        <el-form-item label="邮箱" prop="email">  
+          <el-input v-model="searchForm.email" placeholder="邮箱"></el-input>  
+        </el-form-item>        <el-form-item label="状态" prop="is_active">  
+          <el-select v-model="searchForm.is_active" placeholder="状态">  
+            <el-option label="正常" value="1"></el-option>  
+            <el-option label="禁用" value="0"></el-option>  
+          </el-select>        </el-form-item>        <el-form-item>          <el-button type="primary" @click="onSubmit">查询</el-button>  
+          <el-button type="primary" @click="resetForm('ruleForm')">重置</el-button>  
+        </el-form-item>      </el-form>    </div>    <div class="header">  
+      <el-button type="primary" plain size="small" @click="showAddForm">新增</el-button>  
+      <el-button type="danger" plain size="small" @click="batchDelete">批量删除</el-button>  
+    </div>    <div class="table">  
+      <el-table        :data="tableData"  
+        @selection-change="handleSelectionChange"  
+        style="width: 100%"  
+      >  
+        <el-table-column          type="selection"  
+          width="55"  
+        >  
+        </el-table-column>        <el-table-column          prop="username"  
+          label="用户名"  
+        >  
+        </el-table-column>        <el-table-column          prop="nickname"  
+          label="昵称"  
+        >  
+        </el-table-column>        <el-table-column          prop="age"  
+          label="年龄"  
+        >  
+        </el-table-column>        <el-table-column          prop="email"  
+          label="邮箱"  
+        >  
+        </el-table-column>        <el-table-column          prop="role_name"  
+          label="角色"  
+        >  
+        </el-table-column>        <el-table-column          prop="dept_name"  
+          label="部门"  
+        >  
+        </el-table-column>        <el-table-column          prop="is_active"  
+          label="状态"  
+        >  
+          <template slot-scope="scope">  
+            <el-switch              v-model="scope.row.is_active"  
+              :active-value="1"  
+              :inactive-value="0"  
+              @change="changeState(scope.row)"  
+              active-text="正常"  
+              inactive-text="禁用"  
+              active-color="#13ce66"  
+              inactive-color="#ff4949"  
+            >  
+            </el-switch>          </template>        </el-table-column>        <el-table-column label="操作" width="240">  
+          <template slot-scope="scope">  
+            <el-button              size="mini"  
+              @click="handleEdit(scope.$index, scope.row)"  
+            >编辑  
+            </el-button>  
+            <el-button              size="mini"  
+              type="danger"  
+              @click="handleDelete(scope.$index, scope.row)"  
+            >删除  
+            </el-button>  
+            <el-button              size="mini"  
+              type="warning"  
+              @click="handleResetPassword(scope.$index, scope.row)"  
+            >密码重置  
+            </el-button>  
+          </template>        </el-table-column>      </el-table>    </div>    <div class="paginator">  
+      <el-pagination        @size-change="handleSizeChange"  
+        @current-change="handleCurrentChange"  
+        :current-page="currentPage"  
+        :page-sizes="[5,10, 20, 30, 40]"  
+        :page-size=size  
+        layout="total, sizes, prev, pager, next, jumper"  
+        :total=total  
+      >  
+      </el-pagination>    </div>    <!--    弹窗-->  
+    <div>  
+      <el-dialog :title="title" :visible.sync="dialogFormVisible" @close="clearInfo">  
+        <el-form :model="form" :rules="rules" ref="formData">  
+          <el-form-item label="用户名" :label-width="formLabelWidth" prop="username">  
+            <el-input v-model="form.username" autocomplete="off"></el-input>  
+          </el-form-item>          <el-form-item label="昵称" :label-width="formLabelWidth" prop="nickname">  
+            <el-input v-model="form.nickname" autocomplete="off"></el-input>  
+          </el-form-item>  
+          <el-form-item label="状态" :label-width="formLabelWidth" prop="is_active">  
+            <el-select v-model="form.is_active" placeholder="请选择" style="width: 100%">  
+              <el-option selected label="正常" :value="1"></el-option>  
+              <el-option label="禁用" :value="0"></el-option>  
+            </el-select>          </el-form-item>  
+          <el-form-item label="邮箱" :label-width="formLabelWidth" prop="email">  
+            <el-input v-model="form.email" autocomplete="off"></el-input>  
+          </el-form-item>  
+          <el-form-item label="年龄" :label-width="formLabelWidth" prop="age">  
+            <el-input v-model="form.age" autocomplete="off"></el-input>  
+          </el-form-item>          <el-form-item label="部门" :label-width="formLabelWidth" prop="dept_id">  
+            <el-select v-model="form.dept_id" placeholder="请选择" style="width: 100%">  
+              <el-option                v-for="dept in depts"  
+                :key="dept.id"  
+                :label="dept.name"  
+                :value="dept.id"  
+              >  
+              </el-option>            </el-select>          </el-form-item>  
+          <el-form-item label="角色" :label-width="formLabelWidth" prop="role_id">  
+            <el-select v-model="form.role_id" placeholder="请选择" style="width: 100%">  
+              <el-option                v-for="role in roles"  
+                :key="role.id"  
+                :label="role.role_zh"  
+                :value="role.id"  
+              >  
+              </el-option>            </el-select>          </el-form-item>        </el-form>        <div slot="footer" class="dialog-footer">  
+          <el-button @click="dialogFormVisible = false">取 消</el-button>  
+          <el-button type="primary" @click="submitForm">确 定</el-button>  
+        </div>      </el-dialog>    </div>  </div></template>  
+  
+<script>  
+export default {  
+  name: 'index',  
+  data() {  
+    return {  
+      multipleSelection: [],  
+      roles: [],  
+      depts: [],  
+      title: '新增',  
+      dialogFormVisible: false,  
+      formLabelWidth: '80px',  
+      currentPage: 1,  
+      size: 5,  
+      total: 0,  
+      tableData: [],  
+      searchForm: {  
+        'username': '',  
+        'is_active': '',  
+        'email': ''  
+      },  
+      form: {  
+        'username': '',  
+        'nickname': '',  
+        'is_active': 1,  
+        'age': '',  
+        'email': '',  
+        'role_id': '',  
+        'dept_id': ''  
+      },  
+      rules: {  
+        username: [  
+          {required: true, message: '请输入用户名', trigger: 'blur'}  
+        ],  
+        nickname: [  
+          {required: true, message: '请输入昵称', trigger: 'blur'}  
+        ],  
+        is_active: [  
+          {required: true, message: '请选择用户状态', trigger: 'blur'}  
+        ],  
+        age: [  
+          {required: true, message: '请输入年龄', trigger: 'blur'}  
+        ],  
+        email: [  
+          {required: true, message: '请输入邮箱', trigger: 'blur'}  
+        ],  
+        role: [  
+          {required: true, message: '请选择角色', trigger: 'blur'}  
+        ],  
+        dept: [  
+          {required: true, message: '请选择部门', trigger: 'blur'}  
+        ]  
+      }  
+    }  
+  },  
+  methods: {  
+    // 改变用户状态  
+    changeState(row) {  
+      // 改变用户状态  {'id':id,'is_active':is_active}  
+    },  
+    // 重置 搜索表单数据  
+    resetForm(formName) {  
+      this.$refs[formName].resetFields()  
+      this.currentPage = 1  
+      this.tableDataPage()  
+    },  
+    // 搜索  
+    onSubmit() {  
+      this.currentPage = 1  
+      this.tableDataPage()  
+    },  
+    // 批量删除  
+    batchDelete() {  
+      if (this.multipleSelection.length == 0) {  
+        this.$notify.warning('请至少选择一条数据')  
+        return  
+      }  
+      this.$confirm('此操作将永久删除数据, 是否继续?', '提示', {  
+        confirmButtonText: '确定',  
+        cancelButtonText: '取消',  
+        type: 'warning'  
+      }).then(() => {  
+        // 发送异步请求  
+  
+      }).catch(() => {  
+        this.$notify({  
+          type: 'info',  
+          message: '已取消删除'  
+        })  
+      })  
+    },  
+    handleSelectionChange(val) {  
+      // 将选中行id 存储在multipleSelection [1,2,3]  
+      this.multipleSelection = val.map(item => item.id)  
+    },  
+    showAddForm() {  
+      //获取部门列表数据  
+  
+      // 获取角色列表数据  
+  
+      this.dialogFormVisible = true  
+    },  
+    clearInfo() {  
+      this.form = {  
+        'username': '',  
+        'nickname': '',  
+        'is_active': 1,  
+        'age': '',  
+        'email': '',  
+        'role_id': '',  
+        'dept_id': ''  
+      }  
+      this.depts = []  
+      this.roles = []  
+      // 清空校验规则  
+      this.$refs.formData.clearValidate()  
+      this.title = '新增'  
+    },  
+    submitForm() {  
+      this.$refs.formData.validate(val => {  
+        if (val) {  
+          if (this.form.id) {  
+            //编辑  
+  
+          } else {  
+            // 新增  
+  
+          }  
+        } else {  
+          this.$notify.warning('请填写完整的表单数据')  
+        }  
+      })  
+    },  
+    handleSizeChange(val) {  
+      this.size = val  
+      this.tableDataPage()  
+    },  
+    handleCurrentChange(val) {  
+      this.currentPage = val  
+      this.tableDataPage()  
+    },  
+    handleEdit(index, row) {  
+      this.title = '编辑'  
+      this.dialogFormVisible = true  
+      //获取部门列表数据  
+  
+      // 获取角色列表数据  
+  
+      // 发送异步请求 获取用户信息  
+  
+    },  
+    handleDelete(index, row) {  
+      this.$confirm('此操作将永久删除数据, 是否继续?', '提示', {  
+        confirmButtonText: '确定',  
+        cancelButtonText: '取消',  
+        type: 'warning'  
+      }).then(() => {  
+        // 发送异步请求删除数据  
+        let ids = [row.id]  
+  
+      }).catch(() => {  
+        this.$notify({  
+          type: 'info',  
+          message: '已取消删除'  
+        })  
+      })  
+  
+    },  
+  
+    handleResetPassword(index, row) {  
+      this.$confirm('此操作将永久重置用户密码, 是否继续?', '提示', {  
+        confirmButtonText: '确定',  
+        cancelButtonText: '取消',  
+        type: 'warning'  
+      }).then(() => {  
+        // 发送异步请求重置用户密码  
+  
+      }).catch(() => {  
+        this.$notify({  
+          type: 'info',  
+          message: '已取消重置'  
+        })  
+      })  
+    },  
+    tableDataPage() {  
+  
+    }  
+  },  
+  created() {  
+    this.tableDataPage()  
+  }  
+}  
+</script>  
+  
+  
+<style scoped lang="scss">  
+.container {  
+  padding: 20px;  
+  box-sizing: border-box;  
+}  
+  
+.header {  
+  margin-top: 20px;  
+  margin-bottom: 20px;  
+}  
+  
+.paginator {  
+  margin-top: 15px;  
+}  
+  
+.search {  
+  border-bottom: 1px solid #cccccc;  
+  margin-top: 10px;  
+}  
+</style>
+```
 
 ##### 11.1 需求拆解与创建 user 应用、路由注册
 
