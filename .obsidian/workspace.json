@@ -57,7 +57,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -136,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -261,11 +261,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "adc98523aca2b4f9",
   "lastOpenFiles": [
+    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
     "最近笔记/Vue2课件.md",
-    "最近笔记/django框架.md",
     "考前精简综合复习笔记.md",
     "Antigravity转的试卷.md",
     "考前25分速刷笔记_前端_Linux_Django.md",

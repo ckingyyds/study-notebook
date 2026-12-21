@@ -9427,6 +9427,11 @@ export const constantRoutes = [
 > **开发期避坑提示**：系统管理模块并非所有登录用户都能查看。后续一旦开发完用户登录认证并重新开启 `src/permission.js` 路由守卫，**必须将 `/system` 从 `constantRoutes` 中移除**，回归 `asyncRoutes` 按角色权限动态加载，否则未授权角色也能直接看到系统管理菜单。
 
 ## 部门前后端设计
+
+![image91](assets/image91.png)
+
+
+
 ### 1.部门管理页面字段适配与分页、表单初始结构
 
 点击左侧菜单中的**部门管理**，路由跳转到 `http://localhost:9528/#/system/dept`，对应组件为 `src/views/dept/index.vue`。
@@ -10947,6 +10952,7 @@ flowchart TD
 
 
 
+## 角色管理前后端设计
 
 
 
@@ -10964,9 +10970,6 @@ flowchart TD
 
 
 
-
-
-![image91](assets/image91.png)
 
 
 
