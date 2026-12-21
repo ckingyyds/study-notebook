@@ -1,15 +1,4 @@
-### 第3节：用户模型外键关联、定制化分页新增接口与 el-switch 开关剖析
-
-#### 本节推进脉络总览
-
-在完成部门管理（`dept`）与角色管理（`role`）的基础分页和增删改查后，本节正式进入系统权限核心模块——**用户管理（`user`）**。用户模块不仅需要对接后续的登录认证与头像存储扩展，还同时关联了角色表与部门表，因此在模型外键约束、跨表数据组装以及前端状态交互上都有新的工程要点。本节按实际开发推进顺序展开：
-
-1. **后端建模与造数（00:00 - 13:27）**：对照前端组件表单字段创建 `user` 应用并注册路由；设计包含默认头像、`PROTECT`/`CASCADE` 级联策略外键的 `User` 模型，完成迁移并在 Navicat 中写入 `user1`、`user2` 两条测试记录。
-2. **视图组装与异常防护（13:28 - 29:45）**：搭建 `UserView` CBV 骨架；剖析前后端分离场景下直接返回 `.values()` 的两大缺陷（外键仅剩 ID、密码泄露风险），通过遍历 `User` 对象组装含 `role_name` 与 `dept_name` 的安全字典列表交给 `CustomerUtils.response_page_data` 分页；实现 `action == 'add'` 新增接口并捕获 `IntegrityError` 处理用户名重复异常。
-3. **接口联调与唯一性思考（29:46 - 37:24）**：使用 Apifox 验证第 1 页、第 2 页分页数据及逆序排列效果；测试新增 `user3` 时排查 `JSONDecodeError` 逗号遗漏错误并验证 `total` 更新为 `3`，同时明确后续为配合邮箱验证码改密需将 `email` 设为唯一的扩展方向。
-4. **前端表格与开关控件导读（37:25 - 43:56）**：对照 `src/views/user/index.vue` 校验复选框、跨表字段列与 `<el-switch>` 嵌套结构，结合 Element UI 文档拆解 `<el-switch>` 核心属性及 `@change` 回调机制，并将后端 `is_active` 描述注释统一为 `1` 可用 / `0` 不可用。
-
----
+ 第3节：用户模型外键关联、定制化分页新增接口与 el-switch 开关剖析
 
 #### 十一、创建 user 应用与外键关联模型设计及迁移造数（00:00 - 13:27）
 
@@ -588,29 +577,3 @@ Expecting ',' delimiter: line 6 column 5 (char 95)
 
 > **学习方法提示**：使用 Element UI 等前端组件库时，遇到自定义数值映射、文本提示、颜色定制或事件回调，不需要死记硬背或凭空猜测，直接查阅官方文档的 `Attributes` 与 `Events` 参数表即可精准配置。
 
----
-
-#### 十五、本节常见避坑速查与复习自测
-
-##### 15.1 常见避坑速查表
-
-| 现象 / 报错信息 | 常见原因 | 排查与解决方案 |
-| :--- | :--- | :--- |
-| 前端用户列表直接显示外键 ID 或报无法读取 `role_name`/`dept_name` | 后端直接返回 `list(User.objects.all().values())`，字典中只有 `role_id`、`dept_id`，且暴露了 `password` | 在 `user_page` 中查询 `User.objects.all()` 对象集合，遍历每个 `user` 通过 `user.role.role_zh` 与 `user.dept.dept_name` 提取名称，组装不含 `password` 的 `user_dict` 列表 |
-| 新增重复用户名时接口直接抛出 500 数据库异常 | `User.username` 设置了 `unique=True`，未捕获唯一约束冲突异常 | 导入 `from django.db import IntegrityError`，用 `try ... except IntegrityError as e:` 包裹 `User(**user_dict).save()`，返回 `ResponseResult.failure(message="用户名重复")` |
-| Apifox 调试 `add` 接口报错 `JSONDecodeError: Expecting ',' delimiter` | JSON 请求体某一行属性末尾漏掉英文逗号（如 `"password":"123456"` 后未加 `,`） | 根据报错行号与列号检查上一行末尾是否缺少 `,`，或避免多出尾随逗号后再发送 |
-| `<el-switch>` 无法正确回显后端返回的 `1` 或 `0` | 忘记写 `:active-value="1"` 与 `:inactive-value="0"`，或漏加冒号 `:` 导致被解析成字符串而非数值 | 必须使用 `v-bind` 简写冒号传入数值 `:active-value="1"` 与 `:inactive-value="0"`，并与后端状态约定（`1`/`0`）保持一致 |
-| 删除某角色时报错或被拦截，而删除部门时关联用户也消失 | `User` 模型上两个外键策略不同：`role` 为 `PROTECT`，`dept` 为 `CASCADE` | 理解业务语义：被占用的角色应受保护禁止误删（`PROTECT`）；部门撤销时若采用级联删除（`CASCADE`）会连带删除其下属用户，操作需谨慎 |
-
----
-
-##### 15.2 复习自测题
-
-1. **为什么 `UserView.user_page` 不直接沿用 `list(User.objects.all().values())` 返回数据，而要改为遍历 `User.objects.all()` 手工组装 `user_dict`？**
-   - **参考答案**：原因有两点：（1）`User` 表通过外键关联了 `Role` 与 `Department`，`.values()` 只会返回 `role_id` 与 `dept_id`，而前后端分离架构中 Vue 无法像 Django 模板那样使用 `user.role.role_zh` 点语法跨表取值，因此必须由后端在遍历模型对象时取出 `role_name` 和 `dept_name` 一并返回；（2）`.values()` 会把 `password` 一并返回给前端，存在密码泄露隐患，手工组装字典可以精准过滤掉 `password`。
-
-2. **在 `User` 模型设计中，`role` 与 `dept` 两个 `ForeignKey` 分别使用了什么 `on_delete` 策略，各自有什么作用？模型字段叫 `role` 和 `dept`，为什么前端新增时传的是 `role_id` 和 `dept_id`？**
-   - **参考答案**：`role` 使用 `on_delete=models.PROTECT`，当角色被用户引用时保护该角色不被删除；`dept` 使用 `on_delete=models.CASCADE`，删除部门时会级联删除归属该部门的用户。在 Django ORM 中，名为 `role` 和 `dept` 的 `ForeignKey` 字段会在底层数据库表自动生成 `role_id` 与 `dept_id` 列，且支持直接通过 `User(**user_dict)` 解包 `{'role_id': ..., 'dept_id': ...}` 赋值保存。
-
-3. **Element UI 的 `<el-switch>` 中，为什么 `active-value` 和 `inactive-value` 前面必须加冒号 `:`？表格中绑定的 `@change="changeState(scope.row)"` 在什么时候触发？**
-   - **参考答案**：`active-value` 与 `inactive-value` 默认是布尔值 `true`/`false`，而后端 `is_active` 是整型数字 `1` 和 `0`；加冒号 `:`（`v-bind`）可以让 Vue 把 `"1"` 和 `"0"` 解析为数字类型而不是普通字符串，从而与 `scope.row.is_active` 精确匹配回显。`@change` 在用户点击拨动开关、状态发生改变时立即触发，并将当前行数据 `scope.row` 传递给 `changeState` 方法去请求后端更新接口。
