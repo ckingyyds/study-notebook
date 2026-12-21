@@ -214,7 +214,7 @@ urlpatterns = [
 > [!WARNING]
 > 在复制 `path("dept/", DeptView.as_view())` 这一行做修改时，千万别只改了路径 `"role/"` 却忘了把后面的 `DeptView` 改成 `RolesView`——否则请求 `/role/` 会直接路由到部门视图里，导致表字段不匹配报错。
 
-##### 2.2 设计 Role 数据模型与踩坑排查（models.E014）
+#### 2.2 设计 Role 数据模型与踩坑排查（models.E014）
 
 接下来打开 `role/models.py` 设计 `Role` 模型。字段规划如下：
 
@@ -254,7 +254,7 @@ class Role(models.Model):
         ordering = ["-id"]
 ```
 
-##### 2.3 执行迁移并在 Navicat 中录入初始角色测试数据
+#### 2.3 执行迁移并在 Navicat 中录入初始角色测试数据
 
 修正 `ordering = ["-id"]` 后，在终端依次执行生成迁移文件与执行迁移命令：
 
