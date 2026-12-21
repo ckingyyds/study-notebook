@@ -1,16 +1,3 @@
- 第1节：角色模块后端模型接口设计与 datetime 自定义序列化器实战
-
-本节推进脉络总览
-
-本节紧接部门管理模块（`dept`）的开发进度，从整体架构与通用工具类的封装思路切入，正式开启**角色管理模块（`role`）**的后端全流程开发与前端骨架搭建。推进主线严格按开发顺序展开：
-
-1. **架构与工具回顾（00:00 - 08:30）**：梳理前后端分离交互规范、`utils` 目录下的三大基础组件与 `dept` 视图逻辑，明确“部门 -> 角色 -> 用户 -> JWT 认证与动态菜单”的模块依赖链路。
-2. **模型设计与数据准备（08:31 - 15:10）**：新建 `role` 应用、注册全局配置与路由、编写 `Role` 模型（排查 `Meta.ordering` 元组语法陷阱 `models.E014`）、执行迁移并录入 3 条测试数据。
-3. **视图接口开发（15:11 - 26:40）**：对照 `DeptView` 改造出 `RolesView`，完整实现单条查询、全量列表、分页查询、新增、编辑与删除，并针对唯一字段做 `IntegrityError` 拦截。
-4. **接口联调与自定义序列化器（26:41 - 42:40）**：在 Apifox 中联调 `/role/` 接口，复现 `datetime` 无法被 `json.dumps` 序列化的 `TypeError`，在 `utils/customer_utils.py` 中编写 `customer_default` 自定义序列化器，并补齐 `response_page_data` 的 `default` 参数完成全部验证。
-5. **前端骨架起步（42:41 - 44:14）**：将部门管理页模板 `src/views/dept/index.vue` 复用拷贝至 `src/views/role/index.vue`，完成角色页的初始组件结构搭建。
-
----
 
 ### 一、前后端分离架构回顾与角色权限模块整体规划
 
@@ -478,7 +465,6 @@ class CustomerUtils:
 
 接下来测试分页查询接口：
 - 在 Apifox 的 `Body -> JSON` 中填入 `{"page": 1, "size": 1}`；
-- **注意操作细节**：如果此时只填了 Body，却忘了把请求方法从 `GET` 改成 `POST`、忘了把 `action` 从 `list` 改成 `page`，请求仍然会进入 `RolesView.get()` 返回全量列表。
 - 将方法切为 `POST`、Query 参数改为 `action = page`，发送 `POST http://localhost:8000/role/?action=page`，结果再次报错 HTTP `500`：
 
 ```
@@ -565,11 +551,11 @@ Exception Value: Object of type datetime is not JSON serializable
 
 ---
 
-#### 五、角色管理前端骨架搭建、避坑速查与复习自测（42:41 - 44:14）
+### 五、角色管理前端骨架搭建、避坑速查与复习自测（42:41 - 44:14）
 
-##### 5.1 复用部门前端模板搭建角色页初始骨架（42:41 - 44:14）
+#### 5.1 复用部门前端模板搭建角色页初始骨架（42:41 - 44:14）
 
-后端接口测通后，我们切换到前端项目 `vue_admin_2617`（WebStorm）。此前访问 `localhost:9528/#/system/role` 时，页面只渲染了一个占位组件 `src/views/role/index.vue`（只读查看原占位代码）：
+后端接口测通后，我们切换到前端项目 （WebStorm）。此前访问 `localhost:9528/#/system/role` 时，页面只渲染了一个占位组件 `src/views/role/index.vue`（只读查看原占位代码）：
 
 ```
 <script>
@@ -587,40 +573,7 @@ export default {
 </style>
 ```
 
-由于角色页面的布局结构与部门页面（新增按钮、表格展示、编辑/删除操作列、分页器、弹窗表单）完全一致，我们直接打开 `src/views/dept/index.vue`，将其全部代码复制并覆盖粘贴到 `src/views/role/index.vue` 中，作为角色页的初始开发骨架（以下为粘贴进 `src/views/role/index.vue` 的核心结构片段）：
-
-```html
-<template>
-  <div class="container">
-    <div class="header">
-      <el-button type="primary" plain size="small" @click="dialogFormVisible=true">新增</el-button>
-    </div>
-    <div class="table">
-      <el-table
-        :data="tableData"
-        style="width: 100%"
-      >
-        <el-table-column
-          prop="dept_name"
-          label="部门名称"
-        >
-        </el-table-column>
-        <el-table-column
-          prop="leader"
-          label="部门经理"
-        >
-        </el-table-column>
-        <el-table-column
-          prop="address"
-          label="部门地址"
-        >
-        </el-table-column>
-        <!-- 后续还包含操作列、el-pagination 分页器及 el-dialog 弹窗，已随部门模板一并完整拷贝 -->
-      </el-table>
-    </div>
-  </div>
-</template>
-```
+由于角色页面的布局结构与部门页面（新增按钮、表格展示、编辑/删除操作列、分页器、弹窗表单）完全一致，我们直接打开 `src/views/dept/index.vue`，将其全部代码复制并覆盖粘贴到 `src/views/role/index.vue` 中，作为角色页的初始开发骨架
 
 在 `<script>` 部分目前保留着拷贝过来的部门接口导入（后续需要新建 `@/api/role` 并替换）：
 
@@ -630,45 +583,3 @@ import {deptPage, deptAdd, deptOne, deptEdit, deptRemove} from '@/api/dept'
 
 到本节结束时，我们已经完成了 `role/index.vue` 的骨架拷贝，接下来只需要在下一节将表格列、弹窗表单字段以及请求的 API 函数全部替换为角色模块对应内容即可完成前后端联调。
 
-##### 5.2 本节常见避坑速查表
-
-| 出现阶段 | 典型错误 / 现象 | 根因分析 | 正确排查与修复方式 |
-| :--- | :--- | :--- | :--- |
-| 模型定义 (`role/models.py`) | `makemigrations` 报 `SystemCheckError: (models.E014) 'ordering' must be a tuple or list` | 写成了 `ordering = ("-id")`，单元素圆括号缺少逗号，在 Python 中会被解析为 `str` 而非 `tuple` | 改为列表 `ordering = ["-id"]` 或带逗号的元组 `("-id",)` |
-| 全局路由 (`urls.py`) | 复制 `dept/` 路由行后，访问 `/role/` 查出来的是部门数据 | 只修改了路径字符串 `"role/"`，忘记把视图类 `DeptView.as_view()` 改为 `RolesView.as_view()` | 确认导入 `from role.views import RolesView` 且路由指向 `RolesView.as_view()` |
-| 接口测试 (`role_one` / `role_list`) | Apifox 返回 500，`TypeError: Object of type datetime is not JSON serializable` | `.values()` 未排除 `create_time` / `update_time`，原生 `json.dumps` 不支持 `datetime` 对象 | 在 `utils/customer_utils.py` 中定义 `customer_default(obj)` 并配置 `json.dumps(data, default=customer_default)` |
-| 分页测试 (`role_page`) | `one` 与 `list` 已成功，但 `POST /role/?action=page` 依然报 `datetime` 序列化 `TypeError` | `CustomerUtils.response_page_data` 内部单独调用了 `json.dumps(page_result)`，没有复用 `response_json_data` | 在 `response_page_data` 的 `json.dumps(page_result, default=customer_default)` 中同样传入 `default` 参数 |
-| Apifox 参数调试 | `action=one` 返回 `"data": null`；或传分页 JSON 却返回全量列表 | 忘记勾选 `id` 参数导致 `id=None`；或改了 JSON Body 却忘了把请求方法从 `GET` 改成 `POST`、把 `action` 改成 `page` | 发送前核对 HTTP 方法、Query Params 勾选状态与 `action` 值是否和视图分发逻辑匹配 |
-| 重复数据校验 (`post` / `put`) | 新增或修改重复 `role_zh` / `role_en` 时直接 500 崩溃，或提示文案有别字 | 模型设置了 `unique=True`，未捕获 `django.db.IntegrityError` | 用 `try ... except IntegrityError` 捕获并返回 `ResponseResult.failure(message="角色名或标识重复")` |
-
-##### 5.3 复习自测题
-
-1. **问**：在 Django 模型的 `class Meta` 中，如果想按 `id` 倒序排列，为什么 `ordering = ("-id")` 会报错 `models.E014`，而 `ordering = ["-id"]` 不会？
-   <details>
-   <summary>点击查看答案</summary>
-   因为在 Python 语法中，小括号只表示分组优先级，<code>("-id")</code> 本质上是字符串 <code>str</code>，而不是单元素元组；Django 要求 <code>ordering</code> 必须是列表或元组，因此应写成 <code>["-id"]</code> 或带尾逗号的 <code>("-id",)</code>。
-   </details>
-
-2. **问**：为什么在 `dept/views.py` 中同样调用了 `CustomerUtils.response_json_data`，当时没有遇到 `datetime` 序列化报错，而 `role/views.py` 一上来就报错？
-   <details>
-   <summary>点击查看答案</summary>
-   因为 <code>dept/views.py</code> 的 <code>.values("id", "dept_name", "address", "leader")</code> 显式只查了字符串和整型字段，跳过了时间字段；而 <code>role/views.py</code> 使用了无参 <code>.values()</code>，把模型中的 <code>create_time</code> 与 <code>update_time</code>（类型为 <code>datetime</code>）一并查出，触发了原生 <code>json.dumps</code> 的 <code>TypeError</code>。
-   </details>
-
-3. **问**：`json.dumps(data, default=customer_default)` 中的 `default` 参数在什么时机触发？为什么要在 `customer_default` 末尾加上 `raise TypeError(...)`？
-   <details>
-   <summary>点击查看答案</summary>
-   只有当 <code>json.dumps</code> 遇到它原生无法序列化的类型时，才会调用 <code>default</code> 函数。末尾保留 <code>raise TypeError(f'Type {type(obj)} not serializable')</code> 可以防止传入除了 <code>datetime</code> 之外的其它不支持类型时函数默认返回 <code>None</code> 而掩盖问题。
-   </details>
-
-4. **问**：为什么在 `role_list` 中我们写的是 `list(Role.objects.all().values())`，而在 `role_page` 中却直接把 `Role.objects.all().values()` 传给了 `CustomerUtils.response_page_data`？
-   <details>
-   <summary>点击查看答案</summary>
-   因为 <code>.values()</code> 返回的是惰性的 <code>QuerySet</code>，<code>json.dumps</code> 无法直接序列化它，所以 <code>role_list</code> 需要用 <code>list(...)</code> 转为列表；而 <code>response_page_data</code> 内部会先使用 <code>Paginator(data, size)</code> 对 <code>QuerySet</code> 分页（执行数据库层面的 <code>LIMIT/OFFSET</code> 切片），最后再通过 <code>list(current_page_obj.object_list)</code> 只把当前页数据转为列表，避免一次性把整张表加载进内存。
-   </details>
-
-5. **问**：为什么在为 `response_json_data` 添加了 `default=customer_default` 之后，测试分页接口 `POST /role/?action=page` 时依然报同样的 `TypeError`？
-   <details>
-   <summary>点击查看答案</summary>
-   因为 <code>CustomerUtils.response_page_data</code> 内部在构建完 <code>page_result</code> 后，直接调用了 <code>HttpResponse(json.dumps(page_result), ...)</code>，并没有通过 <code>response_json_data</code> 返回，因此也必须同步为这处 <code>json.dumps</code> 传入 <code>default=customer_default</code>。
-   </details>
