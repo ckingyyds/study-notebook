@@ -1,4 +1,4 @@
-#### 第1节：角色模块后端模型接口设计与 datetime 自定义序列化器实战
+ 第1节：角色模块后端模型接口设计与 datetime 自定义序列化器实战
 
 本节推进脉络总览
 
@@ -12,9 +12,9 @@
 
 ---
 
-#### 一、前后端分离架构回顾与角色权限模块整体规划（00:00 - 08:30）
+### 一、前后端分离架构回顾与角色权限模块整体规划
 
-##### 1.1 前后端分离与通用工具类封装回顾（ResponseStatus / ResponseResult / CustomerUtils）
+#### 1.1 前后端分离与通用工具类封装回顾（ResponseStatus / ResponseResult / CustomerUtils）
 
 在早期的 Django 单体应用写法中，后端代码往往掺杂了 HTML 模板渲染、页面跳转和重定向逻辑，导致前后端强耦合，后续扩展功能或做多端适配时维护成本很高。切换到当前**前后端分离架构**（前端使用 `Vue` + `Element UI` 运行在 `localhost:9528`，后端使用 `Django` 提供接口服务运行在 `localhost:8000`）后，后端只负责纯粹的数据处理：
 
@@ -110,7 +110,7 @@ class CustomerUtils:
 ```
 
 **代码通俗拆解：**
-- **核心定位**：专门负责前后端之间的**“JSON 转换”与“通用分页”**——把前端发来的 JSON 请求体拆成 Python 字典，或把后端的字典转成 JSON 响应发回给前端。
+- **核心定位**：专门负责前后端之间的“JSON 转换”与“通用分页”**——把前端发来的 JSON 请求体拆成 Python 字典，或把后端的字典转成 JSON 响应发回给前端。
 - **3 个方法逐个看**：
   - `get_params(request)`（**收数据：JSON 请求体 → Python 字典**）：
     前端发 `POST` / `PUT` 请求时，传过来的 JSON 存放在 `request.body` 中，类型是二进制字节（`bytes`）。这里先用 `.decode('utf-8')` 解码成普通字符串，再用 `json.loads(...)` 反序列化成 **Python 字典**，后续视图里就能直接用 `dict_param['id']` 取值了。
@@ -123,10 +123,10 @@ class CustomerUtils:
     3. **包装并返回**：用 `ResponseResult.success_data({'total': total, 'table_data': page_data})` 拼成前端表格和分页器约定的格式，最后 `json.dumps` 转成 JSON 响应返回。
 - **两个工具类的配合关系**：在视图中通常会连起来写，例如 `CustomerUtils.response_json_data(ResponseResult.success_data(roles))`——**里层的 `ResponseResult` 负责搭好标准字典骨架，外层的 `CustomerUtils` 负责把它打包成 JSON HTTP 响应发给前端**。
 
-> [!NOTE]
+> [!info]
 > 留意 `CustomerUtils` 中**有两处**调用了 `json.dumps(...)`：一处在 `response_json_data`，另一处在 `response_page_data`。这个细节会在后文处理 `datetime` 序列化报错时起到关键作用。
 
-##### 1.2 部门接口设计回顾与系统管理（部门、角色、用户、JWT）后续路线
+#### 1.2 部门接口设计回顾与系统管理（部门、角色、用户、JWT）后续路线
 
 打开已经跑通前后端联调的 `dept/views.py`，可以看到借助 `CustomerUtils` 和 `ResponseResult`，原本冗长的分页和参数解析代码被大幅精简，比如 `dept_list` 和 `dept_page` 都只需两三行即可完成（同样先只读回顾）：
 
@@ -160,17 +160,18 @@ class CustomerUtils:
 
 ---
 
-#### 二、创建 role 应用、配置路由与设计 Role 模型迁移实战（08:31 - 15:10）
+### 二、创建 role 应用、配置路由与设计 Role 模型迁移实战
 
-##### 2.1 创建 role 应用并在 settings.py 与 urls.py 中注册路由
+#### 2.1 创建 role 应用并在 settings.py 与 urls.py 中注册路由
 
-首先在 PyCharm 终端中进入后端项目根目录 `E:\PycharmProjects\python2617\django_vue_back2617`（激活虚拟环境 `(django_vue_back)`），使用 `startapp` 创建 `role` 应用：
+首先在 PyCharm 终端中进入后端项目根目录 
+使用 `startapp` 创建 `role` 应用：
 
 ```bash
 python manage.py startapp role
 ```
 
-应用创建完成后，打开全局配置文件 `django_vue_back2617/settings.py`，在 `INSTALLED_APPS` 中将 `"role"` 注册进去：
+应用创建完成后，打开全局配置文件 `settings.py`，在 `INSTALLED_APPS` 中将 `"role"` 注册进去：
 
 ```python
 INSTALLED_APPS = [
