@@ -568,10 +568,8 @@ class UserView(View):
         user_lst = list()
         for user in users:
             user_dict = {}
-            role_name = user.role.role_zh
-            dept_name = user.dept.dept_name
-            user_dict['role_name'] = role_name
-            user_dict['dept_name'] = dept_name
+            user_dict['role_name'] = user.role.role_zh
+            user_dict['dept_name'] = user.dept.dept_name
             user_dict['id'] = user.id
             user_dict['username'] = user.username
             user_dict['nickname'] = user.nickname
@@ -587,7 +585,7 @@ class UserView(View):
 
 #### 3.3 新增用户接口（action == 'add'）与 IntegrityError 唯一性防护
 
-与查询列表时需要反向拼接名称不同，**新增用户（`action == 'add'`）**的数据流向正好相反：前端新增弹窗中通过部门下拉框、角色下拉框选中的本身就是外键 ID（`dept_id` 与 `role_id`），加上 `username`、`nickname`、`is_active`、`age`、`email` 等，所有键名都可以直接映射到 `User` 模型字段上。
+与查询列表时需要反向拼接名称不同，**新增用户（`action == 'add'`）的数据流向正好相反：前端新增弹窗中通过部门下拉框、角色下拉框选中的本身就是外键 ID（`dept_id` 与 `role_id`），加上 `username`、`nickname`、`is_active`、`age`、`email` 等，所有键名都可以直接映射到 `User` 模型字段上。
 
 因此，在 `elif action == 'add':` 分支中：
 
