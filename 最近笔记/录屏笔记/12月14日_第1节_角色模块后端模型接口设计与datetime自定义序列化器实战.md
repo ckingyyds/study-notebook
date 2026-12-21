@@ -305,6 +305,18 @@ class RolesView(View):
             return self.role_one(request)
         elif action == 'list':
             return self.role_list(request)
+            
+    def role_one(self, request):
+        id = request.GET.get('id')
+        role = Role.objects.filter(id=id).values().first()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(role))
+
+    def role_list(self, request):
+        roles = list(Role.objects.all().values())
+        return CustomerUtils.response_json_data(ResponseResult.success_data(roles))
+
+
+
 
     def post(self, request):
         action = request.GET.get('action')
@@ -318,6 +330,12 @@ class RolesView(View):
                 return CustomerUtils.response_json_data(ResponseResult.failure(message="角色名或标识重复"))
         elif action == 'page':
             return self.role_page(request)
+            
+    def role_page(self, request):
+        roles = Role.objects.all().values()
+        return CustomerUtils.response_page_data(request, roles)
+
+
 
     def put(self, request):
         dict_param = CustomerUtils.get_params(request)
@@ -332,25 +350,14 @@ class RolesView(View):
         Role.objects.filter(id=id).delete()
         return CustomerUtils.response_json_data(ResponseResult.success())
 
-    def role_one(self, request):
-        id = request.GET.get('id')
-        role = Role.objects.filter(id=id).values().first()
-        return CustomerUtils.response_json_data(ResponseResult.success_data(role))
 
-    def role_list(self, request):
-        roles = list(Role.objects.all().values())
-        return CustomerUtils.response_json_data(ResponseResult.success_data(roles))
-
-    def role_page(self, request):
-        roles = Role.objects.all().values()
-        return CustomerUtils.response_page_data(request, roles)
 ```
 
 ---
 
-#### 四、Apifox 接口调试、datetime 序列化报错与 customizer 改造（26:41 - 42:40）
+### 四、Apifox 接口调试、datetime 序列化报错与 customizer 改造（26:41 - 42:40）
 
-##### 4.1 Apifox 调试单条/列表查询触发 datetime JSON 序列化 TypeError
+#### 4.1 Apifox 调试单条/列表查询触发 datetime JSON 序列化 TypeError
 
 后端接口写完后，先不急着改前端页面，我们在终端启动 Django 开发服务器，直接用 **Apifox** 把接口测通：
 
@@ -387,7 +394,7 @@ Exception Value: Object of type datetime is not JSON serializable
 - 转成 `list(Model.objects.all())` 时：报错模型对象（如 `Department`）不可序列化；
 - 调用 `.values()` 转成字典后，虽然外层容器和字典本身都能序列化，但因为这次查出了 `create_time` 和 `update_time`，它们的值在 Python 中是 `datetime` 对象，导致 `CustomerUtils.response_json_data` 内部的 `json.dumps(data)` 抛出 `TypeError`。
 
-##### 4.2 在 utils/customer_utils.py 中实现 customer_default 自定义序列化器并复测
+#### 4.2 在 utils/customer_utils.py 中实现 customer_default 自定义序列化器并复测
 
 解决这个问题可以有两种思路：
 - **方案 A（不推荐）**：在每个视图函数查询出结果后，自己手动取出 `create_time` 和 `update_time` 并调用 `.strftime(...)` 覆盖回字典——但项目后续有十几个模块，每次查时间都要手动处理，代码既繁琐又难以统一日期格式；
@@ -465,7 +472,7 @@ class CustomerUtils:
 }
 ```
 
-##### 4.3 分页接口二次触发 TypeError：补全 response_page_data 的 default 参数与分页验证
+#### 4.3 分页接口二次触发 TypeError：补全 response_page_data 的 default 参数与分页验证
 
 接下来测试分页查询接口：
 - 在 Apifox 的 `Body -> JSON` 中填入 `{"page": 1, "size": 1}`；
