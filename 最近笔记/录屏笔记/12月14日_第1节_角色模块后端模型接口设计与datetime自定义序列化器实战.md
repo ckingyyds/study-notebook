@@ -224,19 +224,7 @@ urlpatterns = [
 - `create_time`、`update_time`：创建时间（`auto_now_add=True`）与更新时间（`auto_now=True`）；
 - `Meta` 元数据：指定数据表名 `db_table = 'role'`，并配置按主键倒序 `ordering`（新插入的角色排在最前面）。
 
-我们在最初写 `ordering` 时，顺手写成了 `ordering = ("-id")`，结果在随后执行迁移命令时立刻触发了 Django 系统检查报错：
-
-```
-SystemCheckError: System check identified some issues:
-
-ERRORS:
-role.Role: (models.E014) 'ordering' must be a tuple or list (even if you want to order by only one field).
-```
-
-**原因解析与修复**：在 Python 中，圆括号内只有一个元素且**没有加逗号**时（`("-id")`），它并不是元组（`tuple`），而是一个普通的字符串（`str`）！如果要用单元素元组必须写成 `("-id",)`，或者直接写成更不易出错的列表形式 `["-id"]`。
-
-把 `ordering` 改为 `["-id"]` 后，完整的 `role/models.py` 代码如下：
-
+models.py
 ```python
 from django.db import models
 
@@ -256,26 +244,11 @@ class Role(models.Model):
 
 #### 2.3 执行迁移并在 Navicat 中录入初始角色测试数据
 
-修正 `ordering = ["-id"]` 后，在终端依次执行生成迁移文件与执行迁移命令：
+执行生成迁移文件与执行迁移命令：
 
 ```bash
 python manage.py makemigrations role
 python manage.py migrate role
-```
-
-终端正常输出如下（成功创建 `role` 表）：
-
-```
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py makemigrations role
-Migrations for 'role':
-  role\migrations\0001_initial.py
-    + Create model Role
-
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py migrate role
-Operations to perform:
-  Apply all migrations: role
-Running migrations:
-  Applying role.0001_initial... OK
 ```
 
 打开 Navicat Premium，连接到 `kgc2617` 数据库下的 `role` 表，先手工录入 3 条模拟角色数据（同时补上 `create_time` 和 `update_time`），方便接下来的后端接口查询与分页测试：
@@ -288,7 +261,7 @@ Running migrations:
 
 ---
 
-#### 三、编写 RolesView 角色全套 CRUD 与分页接口（15:11 - 26:40）
+### 三、编写 RolesView 角色全套 CRUD 与分页接口（15:11 - 26:40）
 
 ##### 3.1 基于 Django View 分发机制构建 RolesView 骨架与辅助查询方法
 
