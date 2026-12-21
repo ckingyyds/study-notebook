@@ -56,7 +56,8 @@
               "title": "12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -135,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/Vue2课件.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -260,10 +261,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "90d39492d96d5e33",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月14日_第1节_角色模块后端模型接口设计与datetime自定义序列化器实战.md",
+    "最近笔记/Vue2课件.md",
+    "最近笔记/django框架.md",
     "考前精简综合复习笔记.md",
     "Antigravity转的试卷.md",
     "考前25分速刷笔记_前端_Linux_Django.md",
@@ -276,7 +278,6 @@
     "最近笔记/录屏笔记/12月11日_第4节_部门编辑数据回显与重名异常防护及删除二次确认闭环实战.md",
     "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
     "前后端不要慌.md",
-    "最近笔记/Vue2课件.md",
     "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
     "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
