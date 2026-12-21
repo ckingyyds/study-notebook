@@ -263,7 +263,7 @@ python manage.py migrate role
 
 ### 三、编写 RolesView 角色全套 CRUD 与分页接口（15:11 - 26:40）
 
-##### 3.1 基于 Django View 分发机制构建 RolesView 骨架与辅助查询方法
+#### 3.1 基于 Django View 分发机制构建 RolesView 骨架与辅助查询方法
 
 由于 `role` 模块和 `dept` 模块都要提供“单条查询（用于编辑回显）、全量列表（用于用户模块的下拉框渲染）、分页查询（用于管理表格展示）、新增、编辑、删除”这几个标准接口，因此我们直接参考 `dept/views.py` 的结构来改写 `role/views.py`。
 
@@ -283,7 +283,7 @@ python manage.py migrate role
 - `role_list` 需要直接放进 `ResponseResult.success_data(roles)` 交给 `json.dumps`，而 `.values()` 返回的是 Django `QuerySet`，`json.dumps` 无法直接序列化 `QuerySet`，因此必须套一层 `list(...)`；
 - `role_page` 把 `roles = Role.objects.all().values()` 直接传给 `CustomerUtils.response_page_data(request, roles)`，由工具内部先用 `Paginator` 切片当前页，再执行 `list(current_page_obj.object_list)`，这样能避免全表提前转成列表加载到内存。
 
-##### 3.2 实现角色新增、编辑、删除与唯一约束重复拦截
+#### 3.2 实现角色新增、编辑、删除与唯一约束重复拦截
 
 在新增（`post` 中的 `action == 'add'`）和编辑（`put`）时，因为模型中 `role_zh` 和 `role_en` 都设置了 `unique=True`，如果提交重复的角色名或角色标识，数据库会抛出 `django.db.IntegrityError`。我们将其捕获后，通过 `ResponseResult.failure(message=...)` 返回清晰的业务提示给前端。
 
