@@ -57,7 +57,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -136,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月14日_第3节_用户模型外键关联与定制化分页新增接口及el-switch开关实战.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -261,10 +261,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "948c97f7d425cb70",
+  "active": "d99b1fa61a2ad323",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月14日_第3节_用户模型外键关联与定制化分页新增接口及el-switch开关实战.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/12月14日_第3节_用户模型外键关联与定制化分页新增接口及el-switch开关实战.md",
     "最近笔记/录屏笔记/12月14日_第2节_角色模块前端分页增删改查全闭环与用户搜索架构设计.md",
     "前后端不要慌.md",
     "考前精简综合复习笔记.md",

@@ -341,7 +341,7 @@ export default {
 </style>
 ```
 
-##### 11.1 需求拆解与创建 user 应用、路由注册
+#### 11.1 需求拆解与创建 user 应用、路由注册
 
 在浏览器打开 `http://localhost:9528/#/system/user` 的“用户管理”页面，当前列表暂无数据（共 `0` 条），表格表头包含复选框、`用户名`、`昵称`、`年龄`、`邮箱`、`角色`、`部门`、`状态`与`操作`。在着手设计后端表结构之前，我们先明确两项业务边界与字段对齐原则：
 
@@ -401,7 +401,7 @@ urlpatterns = [
 
 ---
 
-##### 11.2 设计 User 模型：基础字段、默认头像与 PROTECT/CASCADE 外键
+#### 11.2 设计 User 模型：基础字段、默认头像与 PROTECT/CASCADE 外键
 
 在 `user/models.py` 中编写 `User` 模型时，注意类继承直接使用 `models.Model`（不采纳 IDE 自动提示的 `AbstractUser`）。结合前端表格字段与后续扩展需求，我们在模型中重点考量以下设计：
 
@@ -460,28 +460,13 @@ class User(models.Model):
 
 ---
 
-##### 11.3 执行数据库迁移、Navicat 验表与造测试数据
+#### 11.3 执行数据库迁移、Navicat 验表与造测试数据
 
 模型编写完成后，在终端依次执行 `user` 应用的迁移脚本生成与迁移应用：
 
 ```bash
 python manage.py makemigrations user
 python manage.py migrate user
-```
-
-终端输出的迁移结果如下（确认生成 `0001_initial.py` 并成功创建 `User` 表）：
-
-```
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py makemigrations user
-Migrations for 'user':
-  user\migrations\0001_initial.py
-    + Create model User
-
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py migrate user
-Operations to perform:
-  Apply all migrations: user
-Running migrations:
-  Applying user.0001_initial... OK
 ```
 
 打开 Navicat 刷新 `kgc2617` 数据库，右键 `user` 表查看“设计表”结构，可见共生成 10 个非空字段（`id` 为 `bigint(20)` 自增主键，外键自动命名为 `dept_id` 与 `role_id`，其余字段类型及长度与模型一一对应）：
