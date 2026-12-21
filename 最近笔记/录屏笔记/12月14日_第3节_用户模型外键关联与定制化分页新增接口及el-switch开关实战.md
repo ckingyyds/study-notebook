@@ -648,9 +648,9 @@ class UserView(View):
 
 ---
 
-#### 十三、Apifox 联调用户分页、新增测试与邮箱唯一扩展设计（29:46 - 37:24）
+### 四、Apifox 联调用户分页、新增测试与邮箱唯一扩展设计（29:46 - 37:24）
 
-##### 13.1 Apifox 测试分页查询接口（第 1 页与第 2 页）
+#### 4.1 Apifox 测试分页查询接口（第 1 页与第 2 页）
 
 启动 Django 开发服务器，打开 Apifox 新建接口调试 `POST http://localhost:8000/user/`：
 
@@ -721,7 +721,7 @@ class UserView(View):
 
 ---
 
-##### 13.2 Apifox 新增用户 user3、JSON 逗号排错与 email 唯一扩展
+#### 4.2 Apifox 新增用户 user3、JSON 逗号排错与 email 唯一扩展
 
 验证完分页接口后，我们将 Apifox 的 Query 参数 `action` 改为 `add`，准备写入第三条用户记录 `user3`。直接复用上面返回对象的字段结构作为请求体模板：把 `role_name`/`dept_name` 替换为 `role_id: 1` 和 `dept_id: 1`，删掉自增主键 `id`，补充 `"password": "123456"`，并将邮箱设为 `user3@139.com`。
 
