@@ -417,18 +417,21 @@ from django.http import HttpResponse
 from django.core.paginator import Paginator
 from utils.response_result import ResponseResult
 
-# 自定义序列化器
-def customer_default(obj):
-    if isinstance(obj, datetime):
-        return obj.strftime('%Y-%m-%d')
-    raise TypeError(f'Type {type(obj)} not serializable')
-
 class CustomerUtils:
     @staticmethod
     def response_json_data(data):
         # 设置序列化方案 json无法实现数据序列化时 会自动调用默认的序列化器
         json_data = json.dumps(data, default=customer_default)
         return HttpResponse(json_data, content_type="application/json;charset=utf-8")
+        
+        
+	    # 自定义序列化器(可以处理时间数据)
+	def customer_default(obj):
+		#好熟悉啊isinstance,判断obj是不是datetime类型
+	    if isinstance(obj, datetime):
+	        return obj.strftime('%Y-%m-%d')
+	    #自定义抛出异常
+	    raise TypeError(f'Type {type(obj)} not serializable')
 ```
 
 保存后回到 Apifox 复测：
