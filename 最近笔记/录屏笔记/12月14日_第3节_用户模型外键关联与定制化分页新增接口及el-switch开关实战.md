@@ -789,9 +789,9 @@ class UserView(View):
 
 ---
 
-#### 十四、用户表格结构导读与 Element UI `<el-switch>` 开关详解（37:25 - 43:56）
+### 五、用户表格结构导读与 Element UI `<el-switch>` 开关详解（37:25 - 43:56）
 
-##### 14.1 核对 views/user/index.vue 表格列与前后端字段对齐
+#### 5.1 核对 views/user/index.vue 表格列与前后端字段对齐
 
 后端分页与新增接口通过 Apifox 验证后，我们回到前端工程 `vue_admin_2617` 的 `src/views/user/index.vue` 中逐列核对表格结构（当前仅做代码导读与字段核对，暂不改动前端文件）：
 
@@ -840,7 +840,7 @@ class UserView(View):
 
 ---
 
-##### 14.2 `<el-switch>` 开关核心属性拆解与状态值 1/0 统一
+#### 5.2 `<el-switch>` 开关核心属性拆解与状态值 1/0 统一
 
 表格的“状态”列（`prop="is_active"`）并没有枯燥地打印数字 `1` 或 `0`，而是通过插槽嵌套了 Element UI 的 `<el-switch>` 开关组件：
 
