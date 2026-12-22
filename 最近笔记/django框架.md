@@ -12917,7 +12917,7 @@ class UserView(View):
 
 ### 六、用户分页前端渲染打通与 el-switch 禁用状态核验
 
-#### 16.1 状态列为何选用 `el-switch` 开关与模板结构梳理
+#### 6.1 状态列为何选用 `el-switch` 开关与模板结构梳理
 
 此时打开用户管理页 `localhost:9528/#/system/user`，顶部的搜索栏、操作按钮栏、表格表头以及底部分页条都已就位，但由于还没发送分页请求，表格仍显示 `暂无数据`、`共 0 条`。
 
@@ -12976,7 +12976,7 @@ class UserView(View):
 - `@change="changeState(scope.row)"`：绑定状态改变事件，把当前行对象传入回调方法。
 - 操作列除常规的 `编辑`、`删除` 外，还预留了用户管理特有的 `密码重置` 按钮，用于用户忘记密码时由管理员直接重置。
 
-#### 16.2 `src/api/user.js` 保留认证接口并新增 `userPage`
+#### 6.2 `src/api/user.js` 保留认证接口并新增 `userPage`
 
 接下来只要用户管理组件一加载（`created()` 生命周期触发），就应该调用 `this.tableDataPage()` 发起分页查询。我们先查看模板自带的 `src/api/user.js` 原有内容：
 
@@ -13027,7 +13027,7 @@ import instance from '@/utils/request'
 export const userPage = (formData) => instance.post('user/?action=page', formData)
 ```
 
-#### 16.3 `tableDataPage()` 对接分页并在 Navicat 核验禁用状态
+#### 6.3 `tableDataPage()` 对接分页并在 Navicat 核验禁用状态
 
 回到 `src/views/user/index.vue`，先从 `@/api/user` 导入 `userPage`，再完善 `tableDataPage()` 与 `created()`：
 
@@ -13394,18 +13394,6 @@ import {userAdd, userPage, userState} from '@/api/user'
 
 ---
 
-### 九、动态多条件组合搜索架构与分页接口演进规划
-
-#### 9.1 无条件分页只是多条件组合搜索的特例
-
-本节最后我们从架构角度明确了下一阶段的演进方向——顶部的多条件组合搜索区域（`用户名`、`邮箱`、`状态` + `查询`/`重置`）：
-
-1. **为什么搜索结果也必须带分页**：例如我们在“用户名”框里输入单个字母 `u` 做模糊匹配，命中的结果可能包含 `user1` 到 `user6` 甚至几十上百条用户，一页 `5` 条根本展示不完，因此搜索本身也必然要分页。
-2. **为什么加载列表和点击查询应该共用同一个接口**：
-   - 组件首次加载时调用 `user/?action=page`，不传任何筛选条件，后端查询全部用户并分页；
-   - 点击 `查询` 按钮时，如果用户在搜索框中什么都没填直接点查询，结果同样是“查询所有用户并分页”；
-   - 当用户填写了任意组合的 `username`、`email`、`is_active` 条件再点查询时，只是在上述分页查询的基础上动态拼装过滤条件。
-3. **演进结论**：**无条件全量分页，本质上就是多条件动态搜索在“所有筛选条件均为空”时的一种特殊形式**。下一步我们不需要另起一套独立的搜索接口，只需在后端 `UserView.user_page()` 中改造原有分页接口，按前端传入的非空条件动态拼接 ORM 过滤条件（模糊匹配与精确匹配组合），并在前端 `tableDataPage()` 中一并携带 `searchForm` 参数即可实现搜索与分页的完全统一。
 
 ---
 
