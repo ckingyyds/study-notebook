@@ -384,7 +384,18 @@ INSTALLED_APPS = [
 ]
 ```
 
-2. **搭建视图占位与配置根路由**：在 `user/views.py` 先定义空类 `UserView(View)`，随后在 `django_vue_back2617/urls.py` 中导入并绑定 `user/` 路径，后续所有与用户相关的请求均交由 `UserView` 统一分发：
+2. **搭建视图占位与配置根路由**：在 `user/views.py` 先定义空类 `UserView(View)`，
+```python
+from django.shortcuts import render  
+from django.views import View  
+from dept import models  
+  
+# Create your views here.  
+class UserView(View):  
+    pass
+```
+
+3. 随后在 `django_vue_back2617/urls.py` 中导入并绑定 `user/` 路径，后续所有与用户相关的请求均交由 `UserView` 统一分发：
 
 ```python
 from django.urls import path
@@ -514,6 +525,7 @@ class UserView(View):
     def get(self, request):
         pass
 
+#post请求作为分页查询和新增
     def post(self, request):
         action = request.GET.get('action')
         if action == 'page':
