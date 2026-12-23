@@ -1,9 +1,14 @@
  第1节：登录认证前端 Vuex 流转对接与后端 MD5 鉴权及 Token 签发设计
 
-### 七、Vuex 状态管理模块化架构、`actions`/`mutations` 异步闭环与 Cookie 持久化（09:41 - 26:00）
+### 七、Vuex 状态管理模块化架构、`actions`/`mutations` 异步闭环与 Cookie 持久化(讲什么玩意)
 
 #### 7.1 `src/store/index.js` 模块化拆分与 `namespaced` 命名空间
 
+
+> [!tip] 提示
+> src/store/（含 index.js、getters.js、modules/）： 集成了 Vuex 全局状态管理。例如用户登录成功后后端返回的 token以及当前用户信息，后续多个组件都需要读取和共享，就统一存放在store 中管理。
+
+   
 点击进入 `src/store/index.js`，可以看到模板并没有把全项目所有状态堆在同一个 `state` 对象里，而是通过 `modules` 配置项按业务领域拆分成多个子模块，再统一挂载到 `new Vuex.Store(...)` 中：
 
 ```
@@ -36,7 +41,7 @@ export default store
 #### 7.2 Vuex 核心流转机制：`Dispatch`、`Actions`、`Commit`、`Mutations` 与 `State`
 
 结合 Vuex 官方架构图，我们来明确组件与全局状态之间的数据流闭环：
-
+![image92](assets/image92.png)
 ```
 Vue Components --(Dispatch)--> Actions <--(Async)--> Backend API
       ^                           |
@@ -150,7 +155,7 @@ export function removeToken() {
 
 ---
 
-#### 三、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位（26:01 - 33:25）
+### 八、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位（26:01 - 33:25）
 
 ##### 3.1 在 `src/api/user.js` 中替换模板 `login` 接口以对齐后端约定
 
