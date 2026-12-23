@@ -49,7 +49,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月15日_第4节_PyJWT生成解析校验实战与exp过期时间戳排坑详解.md",
-                "mode": "source",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
@@ -65,7 +65,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月15日_第3节_密码重置外键保护收官与JWT无状态认证原理及工具封装.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
