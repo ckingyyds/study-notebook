@@ -33,7 +33,7 @@ export default store
 
 对应我们在组件中写的 `this.$store.dispatch('user/login', this.loginForm)`，前面的 `'user/'` 指的就是 `modules` 中注册的 `user` 模块（位于 `src/store/modules/user.js`），后面的 `'login'` 则是该模块 `actions` 中定义的 `login` 方法。这要求 `src/store/modules/user.js` 底部必须开启命名空间 `namespaced: true`，否则 `'user/login'` 这种带模块前缀的调用路径会无法识别。
 
-##### 2.2 Vuex 核心流转机制：`Dispatch`、`Actions`、`Commit`、`Mutations` 与 `State`
+#### 7.2 Vuex 核心流转机制：`Dispatch`、`Actions`、`Commit`、`Mutations` 与 `State`
 
 结合 Vuex 官方架构图，我们来明确组件与全局状态之间的数据流闭环：
 
@@ -88,7 +88,7 @@ const mutations = {
 
 > **设计细节**：这里没有直接写死一个 `state = { ... }` 字面量，而是封装了 `getDefaultState()` 工厂函数。这样在退出登录或重置 Token 时，只需 `Object.assign(state, getDefaultState())` 就能一键把状态恢复成初始值；同时 `token: getToken()` 保证了页面刷新重建 Vuex 实例时，能第一时间从本地 Cookie 中把尚未过期的 `token` 自动读回内存 `state`。
 
-##### 2.3 `actions.login` 的 Promise 异步流转与 `src/utils/auth.js` Cookie 持久化
+#### 7.3 `actions.login` 的 Promise 异步流转与 `src/utils/auth.js` Cookie 持久化
 
 接下来我们查看并整理 `src/store/modules/user.js` 中 `actions.login` 的执行步骤，按代码执行链条逐步拆解（我们在关键位置补充了注释并简化了格式）：
 
