@@ -153,6 +153,57 @@ export function removeToken() {
 - 在传统的 Cookie + Session 模式中，服务端保存 Session，浏览器用 Cookie 自动携带 `sessionid` 来维持会话；而在当前前后端分离架构中，我们使用无状态的 JWT Token 在请求头中传递身份。
 - Vuex 的 `state` 存储在内存中，一旦用户按 `F5` 刷新浏览器，内存中的 `state` 会全部清空丢失。因为我们当前开发的是 **PC 端浏览器管理后台**，所以使用 `Cookie`（当然在移动端或 H5 场景也可以改用 `localStorage` / `sessionStorage`）仅用于**前端本地数据持久化**，确保刷新页面后 `token` 不会丢失。
 
+
+#### 7.4看不懂看总结
+
+这整段教程写得确实绕，堆了一大堆概念词，但翻译成人话其实**就讲了一件事**：
+
+> **用户点“登录”拿到后端的 Token 之后，前端怎么把它分门别类存好、怎么通知页面跳转，以及怎么保证按 `F5` 刷新不掉线。**
+
+把那三小节拆开来看，其实都很直白：
+==🔴7.1 讲的啥？—— 把“全局仓库”分抽屉、贴标签==
+
+Vuex 就是前端的**全局共享仓库**（就像一个全项目都能读写的公共大字典），专门放“登录 Token、用户名、头像、角色”这种好几个页面都要用的东西。
+- **模块化拆分（`modules`）**：如果把全项目的全局数据全塞一个文件里会乱成一锅粥，所以 `src/store/index.js` 按功能拆成 5 个小抽屉：`user`（用户和登录）、`permission`（路由权限）、`app`/`settings`（界面设置）等。
+- **命名空间（`namespaced: true`）**：相当于给每个抽屉贴上标签，防止两个抽屉里的方法重名打架。
+- **对应代码**：你在登录页写 `this.$store.dispatch('user/login', this.loginForm)`，翻译过来就是——**“去找叫 `user` 的那个抽屉，触发里面的 `login` 方法。”**
+
+
+==🔴7.2 讲的啥？—— 为什么改个 Token 要绕那么大一圈？==
+
+不要被那张箭头图吓到，把 `user.js` 里的三个词当成**一家小公司里的三个角色**：
+
+- **`State`（账本）**：真正存数据的地方（`token`、`name`、`avatar`、`roles`）。
+- **`Mutations`（记账会计）**：**唯一**能拿笔改账本的人，但他只干“赋值/清空”这种瞬间完成的简单活（同步），不能出门发网络请求。比如 `SET_TOKEN` 就是把新 Token 写到账本上。
+- **`Actions`（跑腿小哥）**：专门干耗时的活（异步发 Axios 请求调后端接口）。
+为什么不让“会计”直接发网络请求？因为网络请求有快有慢，如果多个请求同时改账本，调试工具（Vue Devtools）就抓不到“账本到底是哪一刻、被谁改的”。所以规定死流程：**组件喊跑腿小哥（`dispatch` → `Actions`）去拿数据 → 小哥拿到后喊会计（`commit` → `Mutations`）把数据记到账本（`State`）里。**
+
+至于那个 `getDefaultState()` 工厂函数，也很简单：它把“空账本长什么样”包成一个函数。退出登录时调用一下 `Object.assign(state, getDefaultState())`，就能**一键把名字、头像、角色全恢复成空**，省得手写四五遍清空。
+
+  
+==🔴7.3 讲的啥？—— 3 个实操细节==
+
+这段其实就是把 `actions.login` 里的代码扒开讲了三件事：
+1. **为什么要写 `return new Promise(...)`？** 可以把它理解成**给登录页的“回执单”**。登录页在等结果：成功了才跳首页、失败了就只关掉按钮上的加载转圈。由于调 Django 接口需要时间，外面包一层 `Promise`：
+    - 等后端真返回成功、Token 也存好了，才喊 **`resolve()`**（“搞定了，登录页可以跳转首页了！”）。
+    - 如果报错了，就喊 **`reject(error)`**（“失败了，别跳，关掉 `loading` 提示错误！”）。
+        
+2. **为什么要“双份保存” Token？**
+    - `commit('SET_TOKEN', data.token)` → 存进 Vuex（**内存**），优点是读取快、页面能实时响应；缺点是用户一按 **`F5` 刷新浏览器，内存清空，数据全没**。
+    - `setToken(data.token)` → 存进 Cookie（**浏览器本地文件**），按 `F5` 刷新也不会丢。刷新页面后，`getDefaultState()` 里的 `token: getToken()` 会第一时间把 Token 从本地捡回内存，用户不用重新登录。
+        
+3. **前面不是说弃用 Session/Cookie 了吗，这里怎么又用上 Cookie 了？** 这只是**借同一个工具干了不同的事**：
+    - 以前你写传统 Django 项目用的是 **“Cookie + Session 认证模式”**（服务端存一份 Session 记录，浏览器靠 Cookie 自动带 `sessionid` 让后端查你是谁）。
+    - 现在前后端分离用 **JWT Token**，服务端不存会话；`src/utils/auth.js` 里的 `js-cookie` **只是借浏览器 Cookie 当个“小储物格”存 Token，防止刷新丢失**（换成 `localStorage` 存效果也一样），真正发请求时还是靠 Axios 请求拦截器手动从这里拿出来放进请求头里。
+        
+
+==🔴串起来看一遍：点下“登录”按钮到底发生了什么==
+1. 登录页调用 `this.$store.dispatch('user/login', 表单数据)`。
+2. `user.js` 里的 `actions.login` 去掉用户名前后空格，调 `api/user` 里的登录接口发请求给 Django。
+3. Django 校验通过，返回 `data.token`。
+4. 立刻双份保存：一份 `commit('SET_TOKEN', data.token)` 存内存，一份 `setToken(data.token)` 存 Cookie 防刷新丢失。
+5. 调用 `resolve()`，通知登录页：“妥了，可以跳首页了”。
+
 ---
 
 ### 八、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位（26:01 - 33:25）
@@ -171,7 +222,7 @@ export function login(data) {
 }
 ```
 
-而我们自己封装的用户管理接口都在文件下方，统一使用 `@/utils/request` 导出的 `instance` 实例与 `user/?action=xxx` 风格（如 `userPage`、`userState`、`userAdd`）。为了与后端路由约定保持一致，同时**避免改动 `store/modules/user.js` 里的导入和调用名**（一开始我们尝试命名为 `userLogin`，意识到改名会导致 `store/modules/user.js` 也要跟着改，于是直接保留函数名为 `login`），我们删掉模板自带的 `login` 函数，在底部新增：
+而我们自己封装的用户管理接口都在文件下方，统一使用 `@/utils/request` 导出的 `instance` 实例与 `user/?action=xxx` 风格（如 `userPage`、`userState`、`userAdd`）。为了与后端路由约定保持一致，同时**避免改动 `store/modules/user.js` 里的导入和调用名**（一开始我们尝试命名为 `userLogin`，意识到改名会导致 `store/modules/user.js` 也要跟着改，于是直接保留函数名为 `login`），我们删掉模板自带的 `login` 函数(上面那个)，在底部新增：
 
 ```javascript
 export const login = (formData) => instance.post('user/?action=login', formData)
@@ -263,7 +314,7 @@ Connection: close
 
 ---
 
-#### 四、修正 PyJWT `exp` 过期时区校验、MD5 密码比对、禁用拦截与 `payload` 组装（33:26 - 44:46）
+### 九、修正 PyJWT `exp` 过期时区校验、MD5 密码比对、禁用拦截与 `payload` 组装（33:26 - 44:46）
 
 ##### 4.1 复习 `CustomerUtils` 的 JWT 工具方法并定位 `exp` 过期校验失效根因
 
