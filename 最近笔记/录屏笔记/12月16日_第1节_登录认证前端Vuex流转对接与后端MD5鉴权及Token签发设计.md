@@ -206,9 +206,9 @@ Vuex 就是前端的**全局共享仓库**（就像一个全项目都能读写�
 
 ---
 
-### 八、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位（26:01 - 33:25）
+### 八、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位
 
-##### 3.1 在 `src/api/user.js` 中替换模板 `login` 接口以对齐后端约定
+#### 8.1 在 `src/api/user.js` 中替换模板 `login` 接口以对齐后端约定
 
 按住 `Ctrl` 点击 `user.js` 中的 `login(...)`，跳转到 `src/api/user.js`。可以看到模板原本自带了一个 `export function login(data)`，请求旧路径 `'/users/login'`：
 
@@ -234,7 +234,7 @@ export const login = (formData) => instance.post('user/?action=login', formData)
 DONE  Compiled successfully in 170ms
 ```
 
-##### 3.2 DevTools 验证跨域 `OPTIONS` 预检与 `POST 500 -> 200` 占位联调
+#### 8.2 DevTools 验证跨域 `OPTIONS` 预检与 `POST 500 -> 200` 占位联调
 
 回到浏览器 `http://localhost:9528/#/login`，打开 DevTools 的 `Network` 面板，在登录页使用用户名 `admin` 与密码 `111111` 点击“登录”，立即抓到两条同名请求 `user/?action=login`：
 
@@ -314,9 +314,9 @@ Connection: close
 
 ---
 
-### 九、修正 PyJWT `exp` 过期时区校验、MD5 密码比对、禁用拦截与 `payload` 组装（33:26 - 44:46）
+### 九、修正 PyJWT `exp` 过期时区校验、MD5 密码比对、禁用拦截与 `payload` 组装
 
-##### 4.1 复习 `CustomerUtils` 的 JWT 工具方法并定位 `exp` 过期校验失效根因
+#### 9.1 复习 `CustomerUtils` 的 JWT 工具方法并定位 `exp` 过期校验失效根因
 
 登录认证通过后需要由后端签发 Token，因此我们打开昨天在 `utils/customer_utils.py` 中封装的 JWT 工具方法，先检查 `create_token`、`parse_token` 与 `verify_token` 的实现：
 
@@ -360,7 +360,7 @@ if __name__ == '__main__':
 - 我们在中国使用的是**东八区时间（UTC+8）**，直接调用 `datetime.now()` 拿到的是本地东八区时间（比 UTC 标准时间快了整整 **8 个小时**）。
 - 当我们写 `datetime.now() + timedelta(seconds=1)` 时，PyJWT 把这个时间当成 UTC 时间去理解，相当于设置了 **“8 小时零 1 秒之后才过期”**。因此只休眠 2 秒后去校验，Token 在 PyJWT 看来依然远未过期，结果自然一直返回 `True`。
 
-##### 4.2 用 `datetime.utcnow()` 修复时区偏差并验证 1 秒过期与 7 天有效期
+#### 9.2 用 `datetime.utcnow()` 修复时区偏差并验证 1 秒过期与 7 天有效期
 
 修正方案有两种：使用 `datetime.utcnow()` 获取标准 UTC 时间，或者显式传入带 `timezone.utc` 时区的时间（如 `datetime.now(timezone.utc)`）。我们在 `utils/customer_utils.py` 第 81 行将 `datetime.now()` 改为 `datetime.utcnow()` 并先保留 `seconds=1` 运行验证：
 
@@ -404,7 +404,7 @@ Process finished with exit code 0
         "exp": datetime.utcnow() + timedelta(days=7)
 ```
 
-##### 4.3 编写 `user_login` 完整鉴权校验与 `payload` 组装
+#### 9.3 编写 `user_login` 完整鉴权校验与 `payload` 组装
 
 确认 Token 工具类无误后，我们回到 `user/views.py` 的 `user_login` 方法（第 123 行起），去掉刚才用于调试的 `print(user_dict)` 与无条件成功返回，正式编写用户鉴权逻辑。
 
