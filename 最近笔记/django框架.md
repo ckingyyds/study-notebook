@@ -15030,7 +15030,7 @@ const whiteList = ['/login', '/404'] // 不重定向的白名单
 
 打开系统时，用户不能直接进入后台页面（如 `http://localhost:9528/#/system/user`），必须先在登录页（`http://localhost:9528/#/login`）完成身份认证。
 
-我们先查看前端模板 `src/views/login/index.vue` 的既有结构：页面主体是一个关联了 `loginForm` 数据和 `loginRules` 校验规则的 `el-form` 表单，内部绑定用户名 `loginForm.username` 与密码 `loginForm.password`，点击“登录”按钮时通过 `@click.native.prevent="handleLogin"` 触发 `handleLogin` 方法（密码框还支持 `@keyup.enter.native="handleLogin"` 回车提交）：
+我们先查看前端模板 `src/views/login/index.vue` 的既有结构：页面主体是一个关联了 `loginForm` 数据和 `loginRules` 校验规则的 `el-form` 表单，内部绑定用户名 `loginForm.username` 与密码 `loginForm.password`，***点击“登录”按钮时通过 `@click.native.prevent="handleLogin"` 触发 `handleLogin` 方法（密码框还支持 `@keyup.enter.native="handleLogin"` 回车提交）：***
 
 ```
 <template>
