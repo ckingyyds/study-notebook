@@ -3,20 +3,6 @@
 
 #### 4.1 回顾 `create_token` 签名原理并补全 `parse_token`   
 
-在 `django_vue_back2617/utils/customer_utils.py` 中，上一节已经完成了 `CustomerUtils.create_token` 的封装（此处仅回顾，不作改动）：
-
-```
-    @staticmethod
-    def create_token(payload: dict):
-        # 参数1 载荷 参数2 秘钥 参数3 算法
-        token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
-        return token
-```
-
-`jwt.encode` 最终生成的 JWT 字符串由英文句号 `.` 分隔为三部分：
-- **Header（头部）**：声明令牌类型（`typ: JWT`）和签名算法（`alg: HS256`），写法基本固定，由 PyJWT 自动编码。
-- **Payload（载荷）**：业务需要携带的用户信息字典（如用户名、角色等），经 Base64Url 编码后作为第二部分。
-- **Signature（签名）**：将前两部分的 Base64Url 编码结果用 `.` 拼接，再结合服务端密钥 `settings.SECRET_KEY` 通过 `HS256`（HMAC-SHA256）计算摘要得到，用来防篡改。
 
 后端签发 Token 并交给前端保存后，后续前端携带 Token 发起请求时，我们需要从 Token 中把原始载荷字典还原出来。PyJWT 模块提供了对应的 `jwt.decode` 方法，我们在 `CustomerUtils` 中补全 `parse_token`：
 
@@ -33,7 +19,7 @@
 
 `jwt.decode` 在签名校验通过后，会将 Payload 反序列化为 Python `dict` 并赋给 `data` 返回。
 
-##### 16.2 编写异常捕获式 `verify_token` 校验真伪与有效期（02:01 - 03:55）
+#### 4.2 编写异常捕获式 `verify_token` 校验真伪与有效期
 
 PyJWT 模块本身并没有单独提供一个返回 `True` / `False` 的 `verify()` 方法；实际上，只要调用 `jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])`，它就会在内部自动校验签名是否匹配、Token 格式是否合法以及是否过期：
 - 如果 Token 合法且未过期，`jwt.decode` 正常执行完毕，不会抛出任何异常；
@@ -424,29 +410,3 @@ const whiteList = ['/login', '/404'] // 不重定向的白名单
 
 ---
 
-#### 二十、本节常见避坑速查与复习自测
-
-##### 20.1 常见避坑速查表
-
-| 踩坑点 | 典型报错 / 异常现象 | 根因分析 | 正确处理方式 |
-| --- | --- | --- | --- |
-| `jwt.decode` 算法参数名写错 | 抛出 `TypeError` 或解签失败 | `jwt.encode` 用单数 `algorithm='HS256'`，而 `jwt.decode` 要求复数 `algorithms=['HS256']` | 校验与解析统一传列表 `algorithms=['HS256']` |
-| 直接调用 `parse_token` 处理非法 Token | 接口未捕获异常直接 500 崩溃 | PyJWT 无独立布尔校验接口，`jwt.decode` 遇篡改/过期会直接抛异常 | 先调用 `try ... except Exception` 包裹的 `verify_token` 返回 `bool`，为 `True` 再解析 |
-| 篡改 Signature 或 Payload 任意字符 | 输出 `Signature verification failed` 并返回 `False` | 签名是对 `Header.Payload` 与 `SECRET_KEY` 计算的摘要，前两者任一变动都会验签失败 | 切勿在前端改动 Token 任意字符；服务端统一以 `verify_token` 拦截 |
-| 过期键名误写为 `"expr"` | `TypeError: Object of type datetime is not JSON serializable` | PyJWT 仅自动转换 `exp` / `iat` / `nbf` 等标准时间声明，`"expr"` 会被直接送入 `json.dumps` | 必须使用标准键名 `"exp"` |
-| 使用 `"exp": datetime.now() + timedelta(seconds=1)` | 超过 1 秒甚至数小时后校验仍返回 `True` | `datetime.now()` 是无时区 naive 对象，PyJWT 用 `utctimetuple()` 当作 UTC 处理，导致东八区（UTC+8）多出 8 小时 | 改用 `datetime.now(timezone.utc) + timedelta(...)` 或整数时间戳 `int(time.time()) + 1` |
-| 前端登录页点击直接跳转但没发请求 | 未向 Django 发登录请求、未保存 Token | `login/index.vue` 中写死了 `this.$router.push({ path: '/' })`，`this.$store.dispatch('user/login', ...)` 处于注释状态 | 后续接入后端登录接口时取消注释，并联动开启 `src/permission.js` 全局路由守卫 |
-
-##### 20.2 复习自测题
-
-1. **为什么 `CustomerUtils.verify_token` 需要用 `try ... except Exception` 包裹 `jwt.decode`，而不是直接调用 PyJWT 的某个内置布尔函数？**
-   - 参考答案：PyJWT 没有独立返回 `bool` 的校验函数，签名校验与过期检查全部集成在 `jwt.decode(...)` 中；一旦 Token 被篡改、格式非法或已过期，`jwt.decode` 会直接抛出异常（如 `InvalidSignatureError`、`ExpiredSignatureError`）。通过 `try ... except Exception` 捕获后即可稳定向业务层返回 `True` / `False`。
-
-2. **如果把一个已签发 Token 的第二段 Payload 末尾字符从 `9` 改成 `7`（如本节实测的 `...J9.` → `...J7.`），在开启 `print(e)` 的情况下控制台会打印什么信息？**
-   - 参考答案：控制台会打印 `Signature verification failed` 和 `False`。因为 Payload 改动后，服务端用 `settings.SECRET_KEY` 对前两段重新计算出的签名与第三段不一致，触发签名校验失败异常。
-
-3. **为什么在东八区环境下给 `"exp"` 传入 `datetime.now() + timedelta(seconds=1)` 不会在 1 秒后过期？如果想让 Token 精确在 1 秒后过期，代码应如何修改？**
-   - 参考答案：`datetime.now()` 生成的是无时区信息（naive）的本地时间，PyJWT 转换时会直接按 UTC 时间处理，导致签出的 `exp` 时间戳比真实 UTC 时间晚 8 小时。应改为 `datetime.now(timezone.utc) + timedelta(seconds=1)`，或直接传入整数 UNIX 时间戳 `int(time.time()) + 1`（或 `int((datetime.now() + timedelta(seconds=1)).timestamp())`）。
-
-4. **后续在前端接入完整登录流程时，`src/views/login/index.vue` 中的 `handleLogin()` 与 `src/permission.js` 各自承担什么职责？**
-   - 参考答案：`login/index.vue` 的 `handleLogin()` 负责表单校验通过后通过 `this.$store.dispatch('user/login', this.loginForm)` 调用后端登录接口获取并保存 Token；`src/permission.js` 的 `router.beforeEach` 守卫负责在每次路由切换时检查 Token（`getToken()`）及用户角色（`store.getters.roles`），必要时拉取用户信息并动态生成挂载可访问路由（`router.addRoutes`）。
