@@ -1,19 +1,7 @@
-### 第4节：PyJWT 生成解析校验实战与 exp 过期时间排查详解
 
-#### 本节推进脉络总览
+### 四、补全 `parse_token` 与异常捕获式 `verify_token` 工具方法
 
-本节紧接上一节在 `utils/customer_utils.py` 中写好的 `create_token` 方法，围绕 **PyJWT 完整工具链封装 → 本地 `__main__` 篡改校验自测 → `exp` 过期时间踩坑与根因定位 → 前后端认证流程衔接规划** 推进：
-
-1. **工具方法闭环（00:00 - 03:55）**：回顾 `create_token` 的三段式签名原理，补全 `parse_token` 解析载荷与异常捕获式 `verify_token` 校验方法。
-2. **本地自测与篡改验证（03:56 - 11:12）**：在 `if __name__ == '__main__':` 中生成 `student` / `user` 测试 Token，验证签名段与载荷段被篡改时 `jwt.decode` 触发 `Signature verification failed` 并返回 `False`，以及通过 `parse_token` 提取字典字段。
-3. **`exp` 过期时间踩坑实录与标准解法（11:13 - 19:01）**：完整记录设置 `"exp": datetime.now() + timedelta(...)` 后却始终返回 `True`、改名为 `"expr"` 后抛出 `TypeError: Object of type datetime is not JSON serializable`、调短为 `seconds=1` 仍未失效的排查全过程，并从 PyJWT 源码层定位 **naive 本地时间与 UTC+8 八小时时差** 根因，给出可立即落地的标准 `exp` 写法。
-4. **认证集成预习（19:02 - 21:09）**：梳理后端登录签发、前端 `src/views/login/index.vue` 与 `src/permission.js` 路由守卫在后续认证模块中的衔接方式。
-
----
-
-#### 十六、补全 `parse_token` 与异常捕获式 `verify_token` 工具方法（00:00 - 03:55）
-
-##### 16.1 回顾 `create_token` 签名原理并补全 `parse_token`（00:00 - 02:00）
+#### 4.1 回顾 `create_token` 签名原理并补全 `parse_token` 
 
 在 `django_vue_back2617/utils/customer_utils.py` 中，上一节已经完成了 `CustomerUtils.create_token` 的封装（此处仅回顾，不作改动）：
 
