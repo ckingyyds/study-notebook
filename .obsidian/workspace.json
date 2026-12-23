@@ -57,7 +57,7 @@
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -136,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -261,10 +261,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "825199f7affbf700",
+  "active": "948c97f7d425cb70",
   "lastOpenFiles": [
-    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计.md",
+    "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月16日_第3节_多角色动态菜单测试与安全退出及管理员删禁保护优化.md",
     "最近笔记/录屏笔记/12月16日_第2节_Token签发联调与路由前置守卫动态菜单全链路实现.md",
     "最近笔记/录屏笔记/12月16日_第4节_Promise异常捕获机制修复Switch失败回弹与认证模块收官总结.md",
