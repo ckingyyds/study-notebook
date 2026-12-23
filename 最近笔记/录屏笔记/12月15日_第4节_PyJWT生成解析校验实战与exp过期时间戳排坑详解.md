@@ -1,7 +1,7 @@
 
 ### 四、补全 `parse_token` 与异常捕获式 `verify_token` 工具方法
 
-#### 4.1 回顾 `create_token` 签名原理并补全 `parse_token` 
+#### 4.1 回顾 `create_token` 签名原理并补全 `parse_token`   
 
 在 `django_vue_back2617/utils/customer_utils.py` 中，上一节已经完成了 `CustomerUtils.create_token` 的封装（此处仅回顾，不作改动）：
 
