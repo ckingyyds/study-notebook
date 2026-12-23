@@ -450,3 +450,32 @@ Process finished with exit code 0
 ```
 
 这里后端无需像传统 Cookie + Session 方案那样在服务端内存或缓存中持久化保存 Token：因为用户的核心身份与过期时间已经签名写入 JWT 载荷，前端后续每次请求携带该 Token 时，服务端只需校验签名真伪与有效期即可识别身份。
+
+#### 9.4 登录态三阶段联调排错与默认测试账号配置
+
+查看数据库 `kgc2617.user` 表中的两条测试记录：
+
+- `id = 8`：`username` 为 `admin`，`password` 为 `e10adc3949ba59abbe56e057f20f883e`（`123456` 的 MD5 摘要），此时 `is_active = 0`（禁用状态）。
+- `id = 14`：`username` 为 `student`，`password` 同样为 `123456` 的 MD5 摘要，`is_active = 1`（启用状态）。
+
+我们按以下三步完成登录接口联调，并同步在登录页预填默认测试账号：
+
+1. **错误密码校验**：在前端 `http://localhost:9528/#/login` 输入 `admin` 和 `111111` 点击登录，`POST user/?action=login` 返回 HTTP `200`，页面弹出错误提示 `用户名或密码错误`。
+2. **预设测试表单并验证禁用态拦截**：为了方便后续反复联调，我们修改前端 `src/views/login/index.vue` 中 `data()` 返回的 `loginForm` 默认值：
+
+```javascript
+      loginForm: {
+        username: 'admin',
+        password: '123456'
+      },
+```
+
+保存后重新点击登录，由于密码正确但数据库 `admin` 账号 `is_active = 0`，后端命中禁用分支并返回 `账号被禁用，请联系管理员`。
+
+3. **启用账号并签发 Token**：在 Navicat 中手动将 `admin` 记录的 `is_active` 改为 `1` 并保存，刷新登录页再次点击登录，前端成功跳转至 `http://localhost:9528/#/dashboard`，开发者工具 Network 显示 `user/?action=login` 返回 `200`，响应 JSON 中已成功携带签发好的 `token`：
+
+```
+{"code": 20000, "message": "\u64cd\u4f5c\u6210\u529f", "data": {"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}}
+```
+
+---
