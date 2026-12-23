@@ -427,23 +427,26 @@ Process finished with exit code 0
         if not user.is_active:
             return CustomerUtils.response_json_data(ResponseResult.failure(message="账号被禁用,请联系管理员"))
 
-        # 登录成功  生成token
+
+```
+
+校验全部通过后，我们组装 JWT 载荷 `payload`（将此前占位键 `"roles"` 修正为 `"role"`，写入 `user.username`、`user.id`、外键关联的角色英文标识 `user.role.role_en` 以及 `7` 天过期时间 `exp`），再调用 `CustomerUtils.create_token(payload)` 签发 Token 并封装为 `ResponseResult.success_data({'token': token})` 返回给前端：
+
+```python
+
+
+	def user_login(self, request):
+		......
+        # 登录成功 生成token 7天有效
         payload = {
             "username": user.username,
             "id": user.id,
-            "roles": user.role.role_en,
-            "exp":datetime.datetime.utcnow() + datetime.timedelta(days=7)
+            "role": user.role.role_en,
+            "exp": datetime.utcnow() + timedelta(days=7)
         }
+
+        token = CustomerUtils.create_token(payload)
+        return CustomerUtils.response_json_data(ResponseResult.success_data({'token': token}))
 ```
 
-整段鉴权与载荷组装的关键逻辑如下：
-1. **双重条件精准查库（`.first()`）**：`User.objects.filter(username=username, password=md5_pwd).first()` 返回单个模型对象（或 `None`）。只要用户名不存在或密码 MD5 不匹配，即进入 `if not user:`，统一返回 `"用户名或密码错误"`（不单独暴露究竟是账号错还是密码错，提升安全性）。
-2. **账号启用状态二次校验（`is_active`）**：数据库中 `is_active` 为 `1`（True）表示可用、`0`（False）表示禁用。即使密码正确，若账号已被禁用（`if not user.is_active:`），也必须拦截并返回 `"账号被禁用,请联系管理员"`。
-3. **构建面向前端权限校验的 `payload`**：
-   - `"username": user.username`、`"id": user.id`：标识当前用户身份，供后续接口免传用户 ID 直接从 Token 解析获取。
-   - `"roles": user.role.role_en`：一开始我们误写了 `user.role.role_zh`，立刻改回了英文角色标识 `user.role.role_en`（如 `'admin'`、`'teacher'`、`'student'`），通过外键关联直接从 `User` 模型关联的 `Role` 对象上读取英文标识，用于后续前端路由与按钮权限匹配。
-   - `"exp": datetime.datetime.utcnow() + datetime.timedelta(days=7)`：赋予 Token 7 天标准 UTC 过期时间（注意在 `user/views.py` 顶部需要确保已引入 `datetime` 模块）。
-
-> **本节进度衔接点**：截至 `44:46` 下课，我们已在 `user_login` 中完成 `payload` 字典构造；下一节将继续导入 `datetime`、调用 `CustomerUtils.create_token(payload)` 生成 Token 并通过 `ResponseResult.success_data(...)` 返回给前端，进而联调前端拿到 `data.token` 后的跳转与请求拦截器携带逻辑。
-
----
+这里后端无需像传统 Cookie + Session 方案那样在服务端内存或缓存中持久化保存 Token：因为用户的核心身份与过期时间已经签名写入 JWT 载荷，前端后续每次请求携带该 Token 时，服务端只需校验签名真伪与有效期即可识别身份。
