@@ -79,6 +79,7 @@ Process finished with exit code 0
 将刚才控制台输出的 Token 复制到代码中作为测试常量，调用 `verify_token`：
 
 ```python
+    #SECRET_KEY = "ai2617"时的token
     token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciJ9.1V5FUdXZYdjTMNiL8Nasw9AAWWkUItkO1nGdYcL1Q3Q'
 
     # 校验token
@@ -173,8 +174,6 @@ False
 前面生成的 Token 只要不被篡改就永久有效；在实际登录认证中，我们通常需要为 Token 设置生命周期（如 1 天、7 天或测试时的几秒钟）。本文件顶部第 9 行已预先导入了时间工具（此处仅查看顶部导入）：
 
 ```
-import json
-import jwt
 from datetime import datetime, timedelta
 ```
 
@@ -202,7 +201,7 @@ eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXN
 True
 ```
 
-**2. 等待超过 10 秒后固定该 Token 再次校验，结果依然为 `True`（14:42 - 15:54）**
+**2. 等待超过 10 秒后固定该 Token 再次校验，结果依然为 `True`**
 
 随后注释掉 `create_token(payload)`，将刚才生成的 Token 粘贴到 `token = '...'` 中，等待远超 10 秒后再次运行 `verify_token(token)`，控制台输出仍然为：
 
