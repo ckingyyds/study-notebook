@@ -14317,6 +14317,715 @@ import {userAdd, userBatch, userEdit, userOne, userPage, userRestPwd, userState}
 
 
 
+---
+
+### 十五、密码重置后端联调排错与外键级联/`ProtectedError` 收官
+
+#### 15.1 密码重置后端实现与静默失败排错（`UserView.put`）
+
+在用户管理列表页（`http://localhost:9528/#/system/user`）中，点击每行右侧的“密码重置”按钮后，只需要向后端传入当前用户的 `id`，将密码重置为默认的 `123456`（MD5 加密后入库）即可。由于表格页面不展示密码字段，重置成功后前端只需弹出提示信息，无需重新拉取分页数据。
+
+先回顾前端已有实现（只读检查，无需修改）：
+
+1. 在 `src/views/user/index.vue` 中，按钮通过 `@click="handleResetPassword(scope.$index, scope.row)"` 触发确认弹窗并调用接口：
+
+```
+<el-button
+  size="mini"
+  type="warning"
+  @click="handleResetPassword(scope.$index, scope.row)"
+>密码重置</el-button>
+```
+
+对应的事件处理方法 `handleResetPassword` 使用了 Element UI 的 `$confirm`、`$message` 与 `$notify`：
+
+```
+handleResetPassword(index, row) {
+  this.$confirm('此操作将永久重置用户密码, 是否继续?', '提示', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'warning'
+  }).then(() => {
+    // 发送异步请求重置用户密码
+    userRestPwd(row.id).then(res => {
+      this.$message.success(res.message)
+    })
+  }).catch(() => {
+    this.$notify({
+      type: 'info',
+      message: '已取消重置'
+    })
+  })
+},
+```
+
+2. 在 `src/api/user.js` 中，接口函数 `userRestPwd`（注意方法名拼写为 `userRestPwd`）通过 Axios 的 `instance.put` 发送 `PUT` 请求：
+
+```
+export const userRestPwd = (id) => instance.put('user/?action=reset_pwd', {id:id})
+```
+
+接下来在后端 `user/views.py` 的 `UserView.put` 中补充 `action == 'reset_pwd'` 分支。初版代码直接仿照常规参数读取习惯，写了 `request.GET.get('id')`：
+
+```python
+        elif action == 'reset_pwd':
+            id = request.GET.get('id')
+            User.objects.filter(id=id).update(password=hashlib.md5('123456'.encode('utf-8')).hexdigest())
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+进入联调测试阶段，由于数据库中所有测试用户的初始密码本就是 `123456` 的 MD5 值 `e10adc3949ba59abbe56e057f20f883e`，为了观察重置效果，我们先在 Navicat 的 `kgc2617.user` 表中手动将 `student`（`id = 14`）的 `password` 改为明文 `123456`，随后回到前端测试，却出现了两层排查过程：
+
+1. **首次点击重置后 Navicat 数据未变化**：一开始在 Navicat 中修改单元格后忘记点击底部工具栏的“保存（`✓`）”按钮，导致表内改值尚未提交；补点保存确认 `password` 为 `123456` 后再次点击前端“密码重置”并确认，页面仍提示“操作成功”，但刷新 Navicat 后 `student` 的密码依然是 `123456`，没有被更新为 MD5 密文。
+2. **打印定位 `id` 取值失败**：在 `UserView.put` 中加入 `print(f"id:{id}")` 重新请求，后端控制台输出如下：
+
+```
+id:None
+[15/Dec/2026 10:27:14] "PUT /user/?action=reset_pwd HTTP/1.1" 200 54
+```
+
+**原因分析**：
+- 为什么代码没有报错且依然返回 HTTP `200` 和 `"操作成功"`？因为 `User.objects.filter(id=None).update(...)` 在 Django ORM 中是合法的空集合更新，命中 0 条记录后直接继续执行 `return CustomerUtils.response_json_data(ResponseResult.success())`，形成**静默失败**。
+- 为什么 `id` 会是 `None`？对照 `src/api/user.js` 中的 `instance.put('user/?action=reset_pwd', {id:id})` 可以看到，URL 查询字符串只携带了 `action=reset_pwd`，而 `{id:id}` 作为 `instance.put(url, data)` 的第二个参数，被 Axios 序列化为 **JSON 请求体（Request Body）** 发送，因此 `request.GET.get('id')` 必然取不到值。
+
+**解决方案**：
+在 `user/views.py` 中改用自定义工具方法 `CustomerUtils.get_params(request)` 解析请求体 JSON，先通过 `print(id_dict)` 验证取参结果：
+
+```
+{'id': 14}
+[15/Dec/2026 10:28:26] "PUT /user/?action=reset_pwd HTTP/1.1" 200 54
+```
+
+确认拿到 `{'id': 14}` 字典后，改为通过 `id_dict.get('id')` 提取主键并更新密码：
+
+```python
+        elif action == 'reset_pwd':
+            id_dict = CustomerUtils.get_params(request)
+            User.objects.filter(id=id_dict.get('id')).update(password=hashlib.md5('123456'.encode('utf-8')).hexdigest())
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+保存后重新在前端点击 `student` 行的“密码重置 -> 确定”，再刷新 Navicat 中的 `user` 表，可见 `id = 14` 的 `password` 成功恢复为 `e10adc3949ba59abbe56e057f20f883e`。
+
+> 补充说明：如果前端想让 `request.GET.get('id')` 直接生效，也可以在 `src/api/user.js` 中把 `id` 拼在 URL 路径后（即 `'user/?action=reset_pwd&id=' + id`），省去后端解析 JSON 体的步骤；但在实际开发中，**前端怎么传、后端就按对应方式取**，本项目保持 `{id:id}` 走 JSON 请求体，因此后端统一使用 `CustomerUtils.get_params(request)` 最为稳妥。
+
+---
+
+#### 15.2 外键级联关系实测：部门 `CASCADE` 与角色 `PROTECT`
+
+用户模块业务逻辑全部跑通后，我们回顾 `user/models.py` 中 `User` 模型与角色、部门表的外键关联定义（只读检查）：
+
+```
+role = models.ForeignKey(Role, on_delete=models.PROTECT)
+dept = models.ForeignKey(Department, on_delete=models.CASCADE)
+```
+
+两者的删除策略截然不同：
+- **`dept` 使用 `models.CASCADE`（级联删除）**：删除某个部门时，隶属于该部门的用户记录会随之被一并删除。
+- **`role` 使用 `models.PROTECT`（受保护外键）**：当角色仍被用户引用时，Django 会禁止删除该角色并抛出保护异常。
+
+我们在浏览器中先验证部门级联删除：
+1. 当前用户列表中，`Super`（`id = 9`）所属部门为 `研发8部`，`student` 和 `admin` 所属部门为 `研发7部`（共 3 条数据）。
+2. 切换到“部门管理”（`/#/system/dept`），删除 `研发8部`。
+3. 切回“用户管理”（`/#/system/user`），列表变为 `共 2 条`，`Super` 已被自动级联删除，仅剩 `student` 与 `admin`。
+
+---
+
+#### 15.3 捕获外键保护异常 `ProtectedError`（`RolesView.delete`）
+
+接着验证角色外键保护：切换到“角色管理”（`/#/system/role`），`student` 和 `admin` 都绑定了 `管理员`（`id = 2`）角色。直接点击 `管理员` 行的“删除 -> 确定”，前端弹出 `Request failed with status code 500`，后端终端抛出如下异常堆栈：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\role\views.py", line 42, in delete
+    Role.objects.filter(id=id).delete()
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\query.py", line 1200, in delete
+    collector.collect(del_query)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\deletion.py", line 350, in collect
+    raise ProtectedError(
+django.db.models.deletion.ProtectedError: ("Cannot delete some instances of model 'Role' because they are referenced through protected foreign keys: 'User.role'.", {<User: User object (8)>, <User: User object (14)>})
+[15/Dec/2026 10:32:08] "DELETE /role/?id=2 HTTP/1.1" 500 90374
+```
+
+检查 `role/views.py` 中 `RolesView.delete` 原实现（只读检查）：
+
+```
+    def delete(self, request):
+        id = request.GET.get('id')
+        Role.objects.filter(id=id).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+由于编写角色模块时用户模块尚未创建，当时没有针对外键引用做异常捕获，导致触发 `ProtectedError` 后直接返回 HTTP 500。我们在 `role/views.py` 顶部导入 `ProtectedError`，并在 `RolesView.delete` 中使用 `try ... except` 捕获该异常。注意 `ResponseResult.failure(message=...)` 要求传入字符串 `str`（如果直接写 `message=e`，IDE 会提示 `Expected type 'str', got 'ProtectedError' instead`），因此这里返回明确的业务提示 `"角色被占用"`：
+
+```python
+from django.db.models import ProtectedError
+```
+
+```python
+    def delete(self, request):
+        id = request.GET.get('id')
+        try:
+            Role.objects.filter(id=id).delete()
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except ProtectedError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="角色被占用"))
+```
+
+重新回到 `/#/system/role` 点击删除 `管理员`，页面不再报 500，而是正常弹出错误提示 `"角色被占用"`，阻止误删被引用角色。至此，“系统管理”下的用户管理、角色管理、部门管理三大模块全部开发收官。
+
+
+     至此用户模块结束
+---
+
+
+
+## 用户认证鉴权显示不同页面设计
+
+### 一、前后端分离鉴权演进：为什么用 Token 替代 Cookie + Session
+
+#### 1.1 登录拦截需求与动态路由/动态菜单机制
+
+目前我们在调试时都是直接访问后台页面（例如 `http://localhost:9528/#/dashboard` 或 `/#/system/user`），但在标准业务流程中，用户必须先访问 `/login` 登录页完成账号密码认证，认证通过后才能进入系统主页。
+ 
+回顾前端模板中与权限相关的两个核心文件（只读检查）：
+
+1. **`src/router/index.js`**：将路由划分为静态路由 `constantRoutes` 与动态路由 `asyncRoutes`：
+
+```
+export const asyncRoutes = [
+  {
+    path: '/system',
+    component: Layout,
+    redirect: '/system/user',
+    name: 'system',
+    meta: {title: '系统管理', icon: 'el-icon-setting', roles: ['admin']},
+    children: [
+      {
+        path: 'user',
+        name: 'user',
+        component: () => import('@/views/user/index'),
+        meta: {title: '用户管理', roles: ['admin']}
+      },
+      {
+        path: 'role',
+        name: 'role',
+        component: () => import('@/views/role/index'),
+        meta: {title: '角色管理', roles: ['admin']}
+      },
+      {
+        path: 'dept',
+        name: 'dept',
+        component: () => import('@/views/dept/index'),
+        meta: {title: '部门管理', roles: ['admin']}
+      }
+    ]
+  },
+  // ...
+  {
+    path: '/ai',
+    component: Layout,
+    redirect: '/ai/deepseek',
+    alwaysShow: true,
+    name: 'ai',
+    meta: {title: 'Ai问答', icon: 'el-icon-chat-dot-round', roles: ['admin', 'teacher', 'student']},
+    children: [...]
+  }
+]
+
+export const constantRoutes = [
+  {
+    path: '/login',
+    component: () => import('@/views/login/index'),
+    hidden: true
+  },
+  // ...
+]
+```
+
+- `constantRoutes` 存放无需角色权限即可访问的基础页面（如 `/login`）。
+- `asyncRoutes` 存放按角色 `roles` 动态挂载的路由（如系统管理只对 `'admin'` 开放，AI 问答对 `'admin'`、`'teacher'`、`'student'` 开放）。左侧边栏菜单正是依据动态路由生成的——当前用户拥有哪些路由，就渲染哪些菜单，菜单与视图一一对应。
+
+2. **`src/permission.js`**：通过路由前置守卫与白名单实现前端页面访问拦截（当前 `router.beforeEach` 被注释以便开发调试）：
+
+```
+const whiteList = ['/login', '/404'] // 不重定向的白名单
+
+// router.beforeEach(async (to, from, next) => { ...
+```
+
+需要明确的是：**页面访问的非法请求拦截在前端完成，而数据接口（增删改查 API）的非法请求拦截必须在后端完成**。后端所有业务接口都不是完全开放的，必须校验当前请求是否来自已登录的合法用户。
+
+---
+
+#### 1.2 为什么前后端分离架构选用 Token 替代 `Cookie + Session`
+
+在早期的单体应用（前后端不分离）中，我们通常采用 `Cookie + Session` 机制实现会话保持与身份识别：服务端保存 `Session` 状态，浏览器保存 `Cookie`，中间件若检测到未登录访问受限资源，可直接通过 `render` 或 `redirect` 跳转页面。但在前后端分离架构下，`Cookie + Session` 存在明显局限：
+
+1. **后端不再控制页面跳转**：后端只返回 JSON 格式数据，无法再直接 `render` 或 `redirect` 跳转前端页面。
+2. **多端适配问题**：前后端分离后，同一套后端接口往往需要同时服务多种客户端（PC Web 端、移动端 H5、微信小程序、原生 App 等）。`Cookie` 本质上是浏览器的安全与会话策略，移动端或小程序等非浏览器客户端并不具备完整的 Cookie 机制，因此无法依赖 `Cookie + Session` 统一维持会话。
+
+为此，我们在前后端分离场景下引入无状态的 **Token（令牌）机制**：
+
+- **服务端只生成、不保存**：用户登录认证通过后，服务端通过 **JWT（JSON Web Tokens）** 技术生成一个 Token 字符串（由两个点 `.` 分隔的三段式结构）返回给前端；**服务端不保存任何与 Token 相关的会话状态**。
+- **前端保存并在每次请求自动携带**：前端接收 Token 后自行保存在本地；之后在 **Axios 请求拦截器** 中统一为每一次 HTTP 请求带上该 Token。
+- **后端两步校验**：后端接口收到请求后，先判断是否携带了 Token（未带则直接拦截），再校验 Token 的**真伪性**（防止客户端自己杜撰拼接或拿其他服务器签发的 Token 来冒充）。校验通过才放行，否则拦截拒绝。
+
+---
+
+### 二、深入剖析 JWT（JSON Web Token）三段式结构与防伪签名机制
+#### 2.1 JWT 概念、应用场景与三段式结构
+
+借助 JWT 官网文档（`jwt.io`），我们先看 JWT 的核心定位与典型结构（只读查看官网文档内容）：
+
+- **全称与定位**：`JWT` 即 `JSON Web Tokens`，是一种紧凑的 JSON 形式令牌。
+- **典型应用场景（Authorization）**：这是 JWT 最常见的使用场景——用户一旦登录成功，后续每次请求都必须携带该 JWT，服务端据此允许用户访问受保护的路由、服务和资源。
+- **三段式紧凑格式**：JWT 由两个英文句号（`.`）分隔的三个部分组成，整体形如：
+
+```
+xxxxx.yyyyy.zzzzz
+```
+
+三部分依次对应 **Header（头部）**、**Payload（载荷）** 与 **Signature（签名）**：
+
+1. **Header（头部，对应 `xxxxx`）**：通常包含两个固定字段，用于声明令牌类型与所使用的签名算法：
+
+```
+{
+  "alg": "HS256",
+  "typ": "JWT"
+}
+```
+
+- `"alg"`（Algorithm）：签名算法，这里声明采用 `HS256`（HMAC SHA256）。
+- `"typ"`（Type）：令牌类型，固定为 `"JWT"`。
+
+2. **Payload（载荷，对应 `yyyyy`）**：用于存放需要传递的用户身份识别信息（如官网示例中的 `sub`、`name`、`admin`，或在业务中存入当前用户的 `id`、`username`、`nickname`、`role` 等）：
+
+```
+{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "admin": true
+}
+```
+
+> [!CAUTION]
+> **Payload 只能存放非私密（非敏感）数据，严禁存入密码！**
+> 生成 JWT 时，Header 与 Payload 只是经过 `Base64Url` 编码（摘要转换），而 **Base64 编码是完全可逆的**（任何拿到 Token 的人都可以通过 `decode` 直接还原出 JSON 原文）。`jwt.io` 文档也明确警示：签名令牌虽然能防止数据被篡改，但其中内容对任何人都是可读的，除非额外加密，否则绝不要在 Payload 或 Header 中放入密码等机密信息。
+
+---
+
+#### 2.2 防伪核心：Signature 签名与密钥（Secret）校验机制
+
+既然 `xxxxx`（Header）几乎固定、`yyyyy`（Payload）也是可逆的 Base64Url 编码，如果有人自己伪造一个 `xxxxx.yyyyy.zzzzz` 字符串，或者从别的服务器弄来一个 Token 发给我们，后端如何辨别真伪？答案就在第三部分 **Signature（签名，对应 `zzzzz`）**。
+
+`jwt.io` 文档给出的 `HS256` 签名计算公式如下（只读原理公式）：
+
+```
+HMACSHA256(
+  base64UrlEncode(header) + "." +
+  base64UrlEncode(payload),
+  secret)
+```
+
+签名防伪的底层逻辑（类比“密码加盐”）：
+1. **服务端独占密钥（`secret`）**：服务器内部维护一个不对外公开的密钥字符串（例如课程演示中设定的 `secret = ai2617`）。
+2. **生成签名**：将 `base64UrlEncode(header)` 与 `"."`、`base64UrlEncode(payload)` 拼接后，连同服务端秘钥 `secret` 一起传入 `HMACSHA256` 算法(哈希256算法)计算摘要，结果作为第三段 `zzzzz`。
+3. **自我校验防篡改**：
+   - 虽然编码算法和前两段内容都是公开的，但只要服务器上的 `secret` 不泄露，攻击者就无法算出与服务器一致的签名。
+   - 假如攻击者篡改了 Payload 中的用户名/角色，或者用自己编的密钥（如 `ai2618`）重新生成了一个 `zzzzz` 发给服务器，服务器在校验时会拿着请求里的前两段（`xxxxx.yyyyy`）加上**自己保存的密钥（`ai2617`）**重新计算一次 `HMACSHA256`，必然发现算出的结果与请求携带的 `zzzzz` 不匹配，从而立即识破伪造或篡改并拦截请求。
+
+---
+
+### 三、安装 `PyJWT` 并在 `CustomerUtils` 中封装 JWT 工具方法
+
+#### 3.1 安装并核验 `PyJWT` 第三方库
+
+理解原理后，我们无需手动拼接 Base64Url 和调用底层 HMAC 函数，在 Python 环境下直接借助第三方库 `PyJWT` 即可完成 Token 的生成、解析与真伪校验。
+
+在 PyCharm 终端（已激活 `django_vue_back` 虚拟环境）执行安装与版本核验命令：
+
+```bash
+pip install pyjwt
+pip list
+```
+
+查看终端输出确认环境已就绪（只读输出）：
+
+```
+(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip install pyjwt
+Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple
+Requirement already satisfied: pyjwt in d:\anaconda3\envs\django_vue_back\lib\site-packages (2.15.1)
+Requirement already satisfied: typing_extensions>=4.0 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from pyjwt) (4.16.0)
+
+(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip list
+...
+PyJWT             2.15.1
+PyMySQL           1.2.4
+...
+```
+
+---
+
+#### 3.2 在 `utils/customer_utils.py` 中设计与实现 JWT 工具方法
+
+后续认证流程需要用到三项能力：**生成 Token**（登录成功颁发）、**解析 Token**（取出 Payload 中的用户身份标识）以及 **校验 Token 真伪**（鉴权拦截判断是否合法）。我们将这三个操作统一封装到 `utils/customer_utils.py` 的 `CustomerUtils` 类中，均定义为 `@staticmethod` 静态方法：
+
+1. **导入依赖**：在 `utils/customer_utils.py` 顶部导入 `jwt` 以及项目的 `settings`（PyCharm 自动补全选择了项目配置模块 `from django_vue_back2617 import settings`，实际复用 Django 默认生成的复杂随机密钥 `settings.SECRET_KEY`；在通用 Django 项目中也常写为 `from django.conf import settings`）：
+
+```python
+import jwt
+from django_vue_back import settings
+```
+
+2. **三个静态方法定义与 `create_token` 实现**：
+   - `create_token(payload: dict)`：Header 固定且 Signature 动态生成，调用方只需传入字典类型的载荷 `payload: dict`；内部调用 `jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')` 生成并返回 Token。这里的密钥也可以换成自定义的普通字符串（如 `'ai2617'`），而直接引用 Django 初始化项目时自带的 `settings.SECRET_KEY`（如 `settings.py` 中默认生成的 `"django-insecure-k@a&xmos_62)!p*f$0llcv6^$i48=*)^e+qc4@(=rgw264eej%"`）复杂度极高，更难被暴力破解。
+setting.py
+```python
+#系统自带,我没改
+#SECRET_KEY = "django-insecure-cw5ts$l$p!!faiovip*c@k%b)iv7ikxp*hz%(0so^6@g(#&(ll"
+#老师改成了下面这个
+SECRET_KEY = "ai2617"
+```
+
+   - `parse_token(token: str)` 与 `verify_token(token: str) -> bool`：先搭好方法签名与占位符 `pass`，其中 `verify_token` 明确约束返回值类型为布尔值 `bool`，留待后续继续实现。
+
+```python
+    @staticmethod
+    #创建token
+    def create_token(payload: dict):
+        # 参数1 载荷 参数2 秘钥 参数3 算法
+        token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
+        return token
+
+    @staticmethod
+    #解析token真伪性
+    def parse_token(token: str):
+        pass
+
+    @staticmethod
+    #校验token
+    def verify_token(token: str) -> bool:
+        pass
+```
+
+---
+
+
+
+#### 3.3 补全 `parse_token`   
+
+
+后端签发 Token 并交给前端保存后，后续前端携带 Token 发起请求时，我们需要从 Token 中把原始载荷字典还原出来。PyJWT 模块提供了对应的 `jwt.decode` 方法，我们在 `CustomerUtils` 中补全 `parse_token`：
+
+```python
+    @staticmethod
+    def parse_token(token: str):
+        data = jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])
+        return data
+```
+
+这里有一个极易写错的参数细节：
+- 加密生成时 `jwt.encode(...)` 传入的是单数参数 `algorithm='HS256'`（字符串）；
+- 解密解析时 `jwt.decode(...)` 传入的是复数参数 `algorithms=['HS256']`（算法名称列表），用于显式限定允许的签名算法，防止算法降级或伪造攻击。
+
+`jwt.decode` 在签名校验通过后，会将 Payload 反序列化为 Python `dict` 并赋给 `data` 返回。
+
+#### 3.4 编写异常捕获式 `verify_token` 校验真伪与有效期
+
+PyJWT 模块本身并没有单独提供一个返回 `True` / `False` 的 `verify()` 方法；实际上，只要调用 `jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])`，它就会在内部自动校验签名是否匹配、Token 格式是否合法以及是否过期：
+- 如果 Token 合法且未过期，`jwt.decode` 正常执行完毕，不会抛出任何异常；
+- 如果 Token 被篡改、密钥不一致、格式损坏或已过期，`jwt.decode` 会直接抛出相应异常。
+
+因此，我们在编码阶段最初虽然看到 IDE 提示了 `except jwt.ExpiredSignatureError:`，但为了统一兜底所有校验失败场景（过期、签名篡改、结构异常等），我们将其泛化为 `except Exception as e:`，封装出返回布尔值的 `verify_token` 方法：
+
+```python
+    @staticmethod
+    def verify_token(token: str) -> bool:
+        try:
+            jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])
+            return True
+        except Exception as e:
+            return False
+```
+
+在实际业务接口中，建议先调用 `CustomerUtils.verify_token(token)` 判断真伪和有效性；确认返回 `True` 后，再调用 `CustomerUtils.parse_token(token)` 读取载荷数据，避免直接解析非法 Token 导致未捕获异常中断请求。
+
+---
+
+### 四、`__main__` 本地自测 Token 生成、篡改校验与载荷提取
+
+#### 4.1 生成测试 Token 并拆解三段式输出
+
+三个工具方法补全后，我们在 `utils/customer_utils.py` 底部编写 `if __name__ == '__main__':` 测试入口，构造包含 `username` 和 `role` 的测试载荷（密码等敏感字段不放入 Payload）：
+
+```python
+if __name__ == '__main__':
+    payload = {
+        "username": "student",
+        "role": "user",
+    }
+    token = CustomerUtils.create_token(payload)
+    print(token)
+```
+
+直接运行 `customer_utils.py`，控制台输出如下：
+
+```
+D:\anaconda3\envs\django_vue_back\python.exe E:\PycharmProjects\python2617\django_vue_back2617\utils\customer_utils.py
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciJ9.1V5FUdXZYdjTMNiL8Nasw9AAWWkUItkO1nGdYcL1Q3Q
+
+Process finished with exit code 0
+```
+
+观察输出结果，可以看到由两个 `.` 分隔开的三段字符串：
+1. **Header**：`eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9`，Base64Url 解码后为 `{"alg":"HS256","typ":"JWT"}`；
+2. **Payload**：`eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciJ9`，Base64Url 解码后为 `{"username":"student","role":"user"}`；
+3. **Signature**：`1V5FUdXZYdjTMNiL8Nasw9AAWWkUItkO1nGdYcL1Q3Q`，由前两段编码串拼接 `settings.SECRET_KEY` 计算 `HS256` 摘要得到。
+
+#### 4.2 篡改 Signature 与 Payload 校验、异常打印与字段提取
+
+接下来我们将生成的 Token 固定下来，依次测试正常校验、篡改校验以及载荷提取：
+
+**第一步：校验原始未篡改的 Token**
+
+将刚才控制台输出的 Token 复制到代码中作为测试常量，调用 `verify_token`：
+
+```python
+    #SECRET_KEY = "ai2617"时的token
+    token = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciJ9.1V5FUdXZYdjTMNiL8Nasw9AAWWkUItkO1nGdYcL1Q3Q'
+
+    # 校验token
+    bol = CustomerUtils.verify_token(token)
+    print(bol)
+```
+
+运行输出：
+
+```
+True
+```
+
+**第二步：篡改 Signature 末尾字符并恢复**
+
+将 `token` 签名段末尾的 `Q` 改为 `A`（即 `...YcL1Q3Q` → `...YcL1Q3A`），再次运行：
+
+```
+False
+```
+
+将 `A` 改回 `Q` 后重新运行，恢复输出 `True`。
+
+**第三步：调用 `parse_token` 提取载荷字典及具体字段**
+
+校验通过后，继续在 `__main__` 中追加解析逻辑：
+
+```python
+    # 解析token
+    result = CustomerUtils.parse_token(token)
+    print(result)
+```
+
+运行输出：
+
+```
+True
+{'username': 'student', 'role': 'user'}
+```
+
+拿到字典后，即可通过 `.get(...)` 按键读取业务字段：
+
+```python
+    # 解析token
+    result = CustomerUtils.parse_token(token)
+    print(result.get("username"))
+    print(result.get("role"))
+```
+
+运行输出：
+
+```
+True
+student
+user
+```
+
+**第四步：打印捕获到的具体异常信息并对比两种篡改位置**
+
+为了看清校验失败时 PyJWT 抛出的错误原因，我们先注释掉 `parse_token` 测试代码，并在 `verify_token` 的 `except` 分支中加入 `print(e)`：
+
+```python
+    @staticmethod
+    def verify_token(token: str) -> bool:
+        try:
+            jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])
+            return True
+        except Exception as e:
+            print(e)
+            return False
+```
+
+接着分别做两次篡改实验：
+1. **篡改 Signature 末尾字符**：将 `...YcL1Q3Q` 改为 `...YcL1Q3A` 后运行；
+2. **还原 Signature，改为篡改 Payload 末尾字符**：将第二段载荷结尾 `...oidXNlciJ9` 中的 `9` 改为 `7`（即实测将 `...oidXNlciJ9.` 改为 `...oidXNlciJ7.`）后运行。
+
+两次测试在控制台均输出完全一致的结果：
+
+```
+Signature verification failed
+False
+```
+
+这说明无论是修改第三段 Signature 本身，还是修改第二段 Payload 里的任意字符，都会导致服务端用 `settings.SECRET_KEY` 重新计算出的摘要与 Token 第三段不匹配，从而触发 PyJWT 的 `InvalidSignatureError`（其异常字符串输出为 `Signature verification failed`），并被 `verify_token` 捕获后返回 `False`。
+
+---
+
+### 五、JWT `exp` 过期时间(生命周期)设置探索与 `datetime` 序列化踩坑实录
+
+#### 5.1 现场排查全记录：`"exp"` 未生效与 `seconds=1` 仍为 `True`
+
+前面生成的 Token 只要不被篡改就永久有效；在实际登录认证中，我们通常需要为 Token 设置生命周期（如 1 天、7 天或测试时的几秒钟）。本文件顶部第 9 行已预先导入了时间工具（此处仅查看顶部导入）：
+
+```
+from datetime import datetime, timedelta, timezone  
+import time
+```
+
+在尝试配置过期时间时，我们经历了一次极具代表性的排查过程，以下按时间线忠实记录每一步代码与运行结果：
+
+**1. 加入 `"exp": datetime.now() + timedelta(seconds=10)` 并生成 Token**
+
+先在 `payload` 中试写 `"exp": datetime.now() + timedelta(days=1)`，随后为方便短时间验证过期效果，改为 `seconds=10`：
+
+```python
+    payload = {
+        "username": "student",
+        "role": "user",
+        #当前时间＋10秒钟,token10仅10秒钟有效
+        "exp": datetime.now() + timedelta(seconds=10),
+    }
+    token = CustomerUtils.create_token(payload)
+    print(token)
+```
+
+在本地系统时间 `2026/12/15 11:30` 运行后，控制台成功打印出新 Token（签名段末端超出当时控制台视窗宽度而截断显示）并校验通过：
+
+```
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciIsImV4cCI6MTc5NzMzNDIxNH0.RG18SfifEURrDHCFXrrBuNuuwQGqQNzC8jgy20T
+True
+```
+
+**2. 老师的验证代码有问题,直接用这个**
+"exp": datetime.now()时区要改成东八区UTC
+```python
+if __name__ == '__main__':  
+    payload = {  
+        "username": "student",  
+        "role": "user",  
+        # 设为 1 秒后过期，方便测试（注意上面的注释写的是 10 秒）  
+        "exp": datetime.now(timezone.utc) + timedelta(seconds=10),  
+    }  
+    token = CustomerUtils.create_token(payload)  
+    print("新生成的 token:", token)  
+  
+    # 1. 刚生成时校验：应该打印 True    print("刚生成时是否有效:", CustomerUtils.verify_token(token))  
+  
+    # 2. 等待 2 秒，查看是否有效  
+    time.sleep(2)  
+    bol = CustomerUtils.verify_token(token)  
+    print("2秒后是否有效:", bol)  
+  
+    # 3. 等待 10 秒，期后再校验：应该打印 False    time.sleep(10)  
+    bol = CustomerUtils.verify_token(token)  
+    print("12秒后是否有效:", bol)  
+  
+    # 4. 解析测试（如果过期后 parse_token 返回 None 或抛异常，先做判断）  
+    if bol:  
+        result = CustomerUtils.parse_token(token)  
+        if result:  
+            print(result.get("username"), result.get("role"))  
+    else:  
+        print("token 已失效，跳过解析")
+```
+---
+
+### 六、认证流程衔接规划：登录签发与 `permission.js` 预习导读
+
+#### 6.1 后端签发 Token 与前端 `permission.js`、`login/index.vue` 联动路线
+
+完成了 `create_token`、`parse_token` 和 `verify_token` 这三个核心方法后，接下来我们就可以进入完整的登录认证模块开发，整体前后端衔接脉络如下：
+
+1. **后端登录视图签发**：在用户模块的登录视图（`user/views.py`）中接收前端提交的用户名与密码，校验账号密码通过后，使用 `CustomerUtils.create_token(payload)` 生成 Token 并返回给前端；后续需要鉴权的接口则从请求中取出 Token，依次通过 `verify_token` 验签和 `parse_token` 提取用户信息。
+2. **前端路由守卫 `vue_admin_2617/src/permission.js`（当前为注释状态，仅查看预习）**：
+   后续启用登录鉴权时，路由跳转都会经过 `src/permission.js` 中的全局前置守卫 `router.beforeEach` 进行拦截判断（文件关键代码片段如下，本节暂未编辑）：
+
+```
+const whiteList = ['/login', '/404'] // 不重定向的白名单
+
+// router.beforeEach(async (to, from, next) => { ...
+//   // 确定用户是否已登录
+//   const hasToken = getToken()
+//
+//   // 判断是否存在token,没有就重新登陆
+//   if (hasToken) {
+//     if (to.path === '/login') {
+//       // 如果已登录，则重定向到主页
+//       next({
+//         path: '/'
+//       })
+//       NProgress.done()
+//     } else {
+//       // 确定用户是否通过getInfo获得了权限角色
+//       const hasRoles = store.getters.roles && store.getters.roles.length > 0
+//       // 判断是否已经有roles了
+//       if (hasRoles) {
+//         next(); //当有用户权限的时候，说明所有可访问路由已生成 如访问没权限的全面会自动进入404页面
+//       } else {
+//         try {
+//           // 1. 获取roles
+//           const {
+//             roles
+//           } = await store.dispatch('user/getInfo') //第一步
+//
+//           // 2. 根据角色生成可访问路由图
+//           const accessRoutes = await store.dispatch('permission/generateRoutes', roles) //第二步
+//           // 3. 更新加载路由
+//           router.options.routes = store.getters.permission_routes //第三步
+//           // 动态添加可访问路由
+//           router.addRoutes(accessRoutes)
+```
+
+3. **前端登录组件 `vue_admin_2617/src/views/login/index.vue`（当前仅查看预习）**：
+   目前登录页之所以输入任意内容就能直接进入首页，是因为 `handleLogin()` 中暂时用 `this.$router.push({ path: '/' })` 直接做了路由跳转，而真正触发请求和保存 Token 的 Vuex 分发代码还处于注释状态：
+
+```
+  methods: {
+    // ...
+    handleLogin() {
+      this.$refs.loginForm.validate(valid => {
+        if (valid) {
+          this.loading = true
+          this.$router.push({ path: '/' })
+          // this.$store.dispatch('user/login', this.loginForm).then(() => {
+          //   this.$router.push({ path: '/' })
+          //   this.loading = false
+          // }).catch(() => {
+          //   this.loading = false
+          // })
+        } else {
+          console.log('error submit!!')
+          return false
+        }
+      })
+    }
+  }
+```
+
+下一阶段着手接入认证流程前，我们可以提前梳理 `src/permission.js`、`src/views/login/index.vue` 以及 `src/router/index.js` 中的动态路由表 `asyncRoutes`，重点理清登录派发 `user/login`、本地持久化保存 Token、以及按角色动态挂载路由的完整调用链。
+
+---
+
+
 
 
 
