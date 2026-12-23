@@ -39,7 +39,7 @@ class UserView(View):
 
 有了用户管理模块，系统才能维护真实账号数据；更重要的是，在 `User` 表中我们为每个用户保存了 `password` 字段（新增时默认密码 `'123456'` 经 MD5 摘要后落库），这正是接下来做用户登录认证的数据基础。
 
-##### 1.2 改造 `src/views/login/index.vue` 的 `handleLogin` 入口
+#### 1.2 改造 `src/views/login/index.vue` 的 `handleLogin` 入口
 
 打开系统时，用户不能直接进入后台页面（如 `http://localhost:9528/#/system/user`），必须先在登录页（`http://localhost:9528/#/login`）完成身份认证。
 

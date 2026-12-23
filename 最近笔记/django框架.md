@@ -14882,7 +14882,7 @@ False
 
 ### 五、JWT `exp` 过期时间(生命周期)设置探索与 `datetime` 序列化踩坑实录
 
-#### 5.1 现场排查全记录：`"exp"` 未生效与 `seconds=1` 仍为 `True`
+ 5.1 现场排查全记录：`"exp"` 未生效与 `seconds=1` 仍为 `True`
 
 前面生成的 Token 只要不被篡改就永久有效；在实际登录认证中，我们通常需要为 Token 设置生命周期（如 1 天、7 天或测试时的几秒钟）。本文件顶部第 9 行已预先导入了时间工具（此处仅查看顶部导入）：
 
@@ -14949,7 +14949,7 @@ if __name__ == '__main__':
 ```
 ---
 
-### 六、认证流程衔接规划：登录签发与 `permission.js` 预习导读
+### 六、认证流程衔接规划：登录签发与 `permission.js`
 
 #### 6.1 后端签发 Token 与前端 `permission.js`、`login/index.vue` 联动路线
 
@@ -15026,7 +15026,81 @@ const whiteList = ['/login', '/404'] // 不重定向的白名单
 ---
 
 
+#### 6.2 改造 `src/views/login/index.vue` 的 `handleLogin` 入口
 
+打开系统时，用户不能直接进入后台页面（如 `http://localhost:9528/#/system/user`），必须先在登录页（`http://localhost:9528/#/login`）完成身份认证。
+
+我们先查看前端模板 `src/views/login/index.vue` 的既有结构：页面主体是一个关联了 `loginForm` 数据和 `loginRules` 校验规则的 `el-form` 表单，内部绑定用户名 `loginForm.username` 与密码 `loginForm.password`，点击“登录”按钮时通过 `@click.native.prevent="handleLogin"` 触发 `handleLogin` 方法（密码框还支持 `@keyup.enter.native="handleLogin"` 回车提交）：
+
+```
+<template>
+  <div class="login-container">
+    <el-form
+      ref="loginForm"
+      :model="loginForm"
+      :rules="loginRules"
+      class="login-form"
+      label-position="left"
+    >
+      ...
+      <el-button
+        :loading="loading"
+        type="primary"
+        style="width:100%;margin-bottom:30px;"
+        @click.native.prevent="handleLogin"
+      >登录
+      </el-button>
+    </el-form>
+  </div>
+</template>
+```
+
+此前因为后端认证接口尚未编写，为了在开发阶段能直接进入后台调试用户/角色/部门页面，我们在 `handleLogin()` 中临时写死了 `this.$router.push({ path: '/' })`（编程式路由导航），并注释了原本的 Vuex 登录调用：
+
+```
+    handleLogin() {
+      this.$refs.loginForm.validate(valid => {
+        if (valid) {
+          this.loading = true
+          this.$router.push({ path: '/' })
+          // this.$store.dispatch('user/login', this.loginForm).then(() => {
+          //   this.$router.push({ path: '/' })
+          //   this.loading = false
+          // }).catch(() => {
+          //   this.loading = false
+          // })
+        } else {
+          console.log('error submit!!')
+          return false
+        }
+      })
+    }
+```
+
+现在我们要接入真实的后端认证，**不能在表单校验通过后无条件跳转首页**，而是必须先向后端发起认证请求：如果用户名和密码校验通过并签发回 `token`，再放行跳转首页；如果失败则停止加载转圈并留在登录页提示错误。因此我们在 `src/views/login/index.vue` 中注释掉直跳代码，恢复基于 Vuex 的条件跳转逻辑：
+
+```javascript
+    handleLogin() {
+      this.$refs.loginForm.validate(valid => {
+        if (valid) {
+          this.loading = true
+          // this.$router.push({ path: '/' })
+          this.$store.dispatch('user/login', this.loginForm).then(() => {
+            this.$router.push({ path: '/' })
+            this.loading = false
+          }).catch(() => {
+            this.loading = false
+          })
+        } else {
+          console.log('error submit!!')
+          return false
+        }
+      })
+    }
+```
+
+> **为什么登录请求不直接在组件里写 Axios 调用，而要绕道 `this.$store.dispatch('user/login', ...)`？**
+> 因为登录成功后后端会返回一个用于全局身份识别的 `token`，后续在 `request.js` 请求拦截器、路由守卫以及多个业务组件中都要读取和携带这个 `token`。把登录流程托管给 Vuex 的全局 `store` 对象，就能在拿到响应后顺便把 `token` 存入全局 `state` 与本地持久化存储中，让所有组件共享登录状态
 
 
 
