@@ -247,11 +247,8 @@ False
 
 把上面两次现象放到一起，其实可以精确锁定两个底层原因：
 
-**问题 1：为什么 `"expr"` 报 `Object of type datetime is not JSON serializable`，而 `"exp"` 不报错？**
-- PyJWT 在 `jwt/api_jwt.py` 的 `_encode_payload` 中，**只会对 JWT 规范内置的时间保留字段（`exp`、`iat`、`nbf`）做特殊预处理**，自动把 `datetime` 转成整数 UNIX 时间戳；
-- 换成 `"expr"` 后，PyJWT 将其视为普通自定义字段直接交给标准库 `json.dumps()` 序列化，而 `datetime` 对象默认不能被 JSON 序列化，因此立刻抛出 `TypeError`。
 
-**问题 2：为什么 `"exp": datetime.now() + timedelta(seconds=1)` 等了很久还是 `True`？**
+**问题：为什么 `"exp": datetime.now() + timedelta(seconds=1)` 等了很久还是 `True`？**
 - 解码上面控制台真实打印出来的 Payload `eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciIsImV4cCI6MTc5NzMzNDQwNX0`，里面的内容是：
   ```
   {"username": "student", "role": "user", "exp": 1797334405}
@@ -295,9 +292,9 @@ False
 
 ---
 
-#### 十九、认证流程衔接规划：登录签发与 `permission.js` 预习导读（19:02 - 21:09）
+### 六、认证流程衔接规划：登录签发与 `permission.js` 预习导读
 
-##### 19.1 后端签发 Token 与前端 `permission.js`、`login/index.vue` 联动路线
+#### 6.1 后端签发 Token 与前端 `permission.js`、`login/index.vue` 联动路线
 
 完成了 `create_token`、`parse_token` 和 `verify_token` 这三个核心方法后，接下来我们就可以进入完整的登录认证模块开发，整体前后端衔接脉络如下：
 
