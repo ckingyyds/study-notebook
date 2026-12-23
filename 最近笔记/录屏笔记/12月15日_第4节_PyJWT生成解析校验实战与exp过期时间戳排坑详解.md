@@ -162,8 +162,7 @@ Signature verification failed
 False
 ```
 
-这说明无论是修改第三段 Signature 本身，还是修改第二段 Payload 里的任意字符，都会导致服务端用 `settings.SECRET_KEY` 重新计算出的摘要与 Token 第三段不匹配，从而触发 PyJWT 的 `InvalidSignatureError`（其异常字符串输出为 `Signature verification failed`），并被 `verify_token` 捕获后返回 `False`。
-
+这说明无论是修改第三段 Signature 本身，还是修改第二段 Payload 里的任意字符，都会导致服务端用 `settings.SECRET_KEY` 重新计算出的摘要与 Token 第三段不匹配，从而触发 PyJWT 的 `InvalidSignatureError`（其异常字符串输出为 `Signature verification failed`），并被 `verify_token` 捕获后返回 `False`。  
 ---
 
 #### 十八、JWT `exp` 过期时间设置探索与 `datetime` 序列化踩坑实录（11:13 - 19:01）
