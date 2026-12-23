@@ -166,9 +166,9 @@ False
 
 ---
 
-#### 十八、JWT `exp` 过期时间设置探索与 `datetime` 序列化踩坑实录（11:13 - 19:01）
+### 五、JWT `exp` 过期时间(生命周期)设置探索与 `datetime` 序列化踩坑实录
 
-##### 18.1 现场排查全记录：`"exp"` 未生效、`"expr"` 抛 `TypeError` 与 `seconds=1` 仍为 `True`（11:13 - 19:01）
+#### 5.1 现场排查全记录：`"exp"` 未生效与 `seconds=1` 仍为 `True`
 
 前面生成的 Token 只要不被篡改就永久有效；在实际登录认证中，我们通常需要为 Token 设置生命周期（如 1 天、7 天或测试时的几秒钟）。本文件顶部第 9 行已预先导入了时间工具（此处仅查看顶部导入）：
 
@@ -180,7 +180,7 @@ from datetime import datetime, timedelta
 
 在尝试配置过期时间时，我们经历了一次极具代表性的排查过程，以下按时间线忠实记录每一步代码与运行结果：
 
-**1. 加入 `"exp": datetime.now() + timedelta(seconds=10)` 并生成 Token（12:42 - 14:42）**
+**1. 加入 `"exp": datetime.now() + timedelta(seconds=10)` 并生成 Token**
 
 先在 `payload` 中试写 `"exp": datetime.now() + timedelta(days=1)`，随后为方便短时间验证过期效果，改为 `seconds=10`：
 
@@ -188,6 +188,7 @@ from datetime import datetime, timedelta
     payload = {
         "username": "student",
         "role": "user",
+        #当前时间＋10秒钟,token10仅10秒钟有效
         "exp": datetime.now() + timedelta(seconds=10),
     }
     token = CustomerUtils.create_token(payload)
@@ -211,47 +212,8 @@ True
 
 `timedelta(seconds=10)` 在等待超过 10 秒后并没有像预期那样失效。
 
-**3. 怀疑字段名记错，改为 `"expr"` 后立即触发 `TypeError`（15:54 - 17:10）**
 
-当时怀疑是不是字段名记成了 `expr` 而不是 `exp`，于是把键名修改为 `"expr"` 并重新开启 `create_token(payload)`：
-
-```python
-    payload = {
-        "username": "student",
-        "role": "user",
-        "expr": datetime.now() + timedelta(seconds=10),
-    }
-    token = CustomerUtils.create_token(payload)
-```
-
-运行后程序直接崩溃，抛出完整堆栈如下：
-
-```
-Traceback (most recent call last):
-  File "E:\PycharmProjects\python2617\django_vue_back2617\utils\customer_utils.py", line 82, in <module>
-    token = CustomerUtils.create_token(payload)
-  File "E:\PycharmProjects\python2617\django_vue_back2617\utils\customer_utils.py", line 58, in create_token
-    token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
-  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\jwt\api_jwt.py", line 143, in encode
-    json_payload = self._encode_payload(
-  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\jwt\api_jwt.py", line 170, in _encode_payload
-    return json.dumps(
-  File "D:\anaconda3\envs\django_vue_back\lib\json\__init__.py", line 238, in dumps
-    **kw).encode(obj)
-  File "D:\anaconda3\envs\django_vue_back\lib\json\encoder.py", line 199, in encode
-    chunks = self.iterencode(o, _one_shot=True)
-  File "D:\anaconda3\envs\django_vue_back\lib\json\encoder.py", line 257, in iterencode
-    return _iterencode(o, 0)
-  File "D:\anaconda3\envs\django_vue_back\lib\json\encoder.py", line 179, in default
-    raise TypeError(f'Object of type {o.__class__.__name__} '
-TypeError: Object of type datetime is not JSON serializable
-
-Process finished with exit code 1
-```
-
-报错直接证实了 `"expr"` 不是合法的 JWT 标准时间字段，原本的 `"exp"` 才是 PyJWT 能够识别的字段名。
-
-**4. 改回 `"exp"` 并将过期时间缩为 `seconds=1` 再测（17:10 - 19:01）**
+**3. 改回 `"exp"` 并将过期时间缩为 `seconds=1` 再测（17:10 - 19:01）**
 
 于是把字段名改回 `"exp"`，并将参数调成 `timedelta(seconds=1)`：
 
@@ -281,7 +243,7 @@ False
 
 最后我们先注释掉 `# "exp": datetime.now() + timedelta(seconds=1)`，留待核对文档后再补齐正确的 `exp` 写法。
 
-##### 18.2 根因深度剖析与 PyJWT 标准 `exp` 解决方案
+#### 5.2 根因深度剖析与 PyJWT 标准 `exp` 解决方案
 
 把上面两次现象放到一起，其实可以精确锁定两个底层原因：
 
