@@ -5596,7 +5596,7 @@ for index, row in df.iterrows():
     print(index, row.to_dict())
 ```
 
-**解决跨域问题**
+## **解决跨域问题**
 
 在Django中设置跨域通常是为了解决前端（如React、Angular或Vue等）应用与服务端（Django）之间的跨域资源共享（CORS）问题。Django本身不直接处理CORS，但你可以通过安装和使用第三方库如django-cors-headers来轻松实现CORS配置。
 
