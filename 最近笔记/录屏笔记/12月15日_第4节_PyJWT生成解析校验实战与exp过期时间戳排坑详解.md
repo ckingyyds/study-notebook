@@ -1,7 +1,6 @@
 
-### 四、补全 `parse_token` 与异常捕获式 `verify_token` 工具方法
 
-#### 4.1 回顾 `create_token` 签名原理并补全 `parse_token`   
+#### 3.3 补全 `parse_token`   
 
 
 后端签发 Token 并交给前端保存后，后续前端携带 Token 发起请求时，我们需要从 Token 中把原始载荷字典还原出来。PyJWT 模块提供了对应的 `jwt.decode` 方法，我们在 `CustomerUtils` 中补全 `parse_token`：
@@ -19,7 +18,7 @@
 
 `jwt.decode` 在签名校验通过后，会将 Payload 反序列化为 Python `dict` 并赋给 `data` 返回。
 
-#### 4.2 编写异常捕获式 `verify_token` 校验真伪与有效期
+#### 3.4 编写异常捕获式 `verify_token` 校验真伪与有效期
 
 PyJWT 模块本身并没有单独提供一个返回 `True` / `False` 的 `verify()` 方法；实际上，只要调用 `jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])`，它就会在内部自动校验签名是否匹配、Token 格式是否合法以及是否过期：
 - 如果 Token 合法且未过期，`jwt.decode` 正常执行完毕，不会抛出任何异常；
@@ -41,9 +40,9 @@ PyJWT 模块本身并没有单独提供一个返回 `True` / `False` 的 `verify
 
 ---
 
-#### 十七、`__main__` 本地自测 Token 生成、篡改校验与载荷提取（03:56 - 11:12）
+### 四、`__main__` 本地自测 Token 生成、篡改校验与载荷提取
 
-##### 17.1 生成测试 Token 并拆解三段式输出（03:56 - 06:00）
+#### 4.1 生成测试 Token 并拆解三段式输出
 
 三个工具方法补全后，我们在 `utils/customer_utils.py` 底部编写 `if __name__ == '__main__':` 测试入口，构造包含 `username` 和 `role` 的测试载荷（密码等敏感字段不放入 Payload）：
 
@@ -71,7 +70,7 @@ Process finished with exit code 0
 2. **Payload**：`eyJ1c2VybmFtZSI6InN0dWRlbnQiLCJyb2xlIjoidXNlciJ9`，Base64Url 解码后为 `{"username":"student","role":"user"}`；
 3. **Signature**：`1V5FUdXZYdjTMNiL8Nasw9AAWWkUItkO1nGdYcL1Q3Q`，由前两段编码串拼接 `settings.SECRET_KEY` 计算 `HS256` 摘要得到。
 
-##### 17.2 篡改 Signature 与 Payload 校验、异常打印与字段提取（06:01 - 11:12）
+#### 4.2 篡改 Signature 与 Payload 校验、异常打印与字段提取
 
 接下来我们将生成的 Token 固定下来，依次测试正常校验、篡改校验以及载荷提取：
 
