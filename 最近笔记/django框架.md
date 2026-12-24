@@ -16508,7 +16508,237 @@ Uncaught (in promise) Error: 删除的用户包含管理员账号，不能删除
 
 
 
+## 部分回顾和新增
+### 一、动态菜单元信息、前端权限回顾与基础管理模块规划
 
+#### 1.1 动态路由 `meta` 配置、图标测试与缓存机制回顾
+
+在多角色后台系统中，路由通常拆分为不区分角色的静态路由与按角色动态挂载的动态路由 `asyncRoutes`。如果将需要权限控制的管理模块误放入静态路由，会导致任意用户都能看到对应入口，甚至与动态路由叠加渲染出重复的菜单项。
+
+查看前端项目 `src/router/index.js` 中现有的 `asyncRoutes` 配置结构：
+
+```
+export const asyncRoutes = [
+  {
+    path: '/system',
+    component: Layout,
+    redirect: '/system/user',
+    name: 'system',
+    meta: {title: '系统管理', icon: 'el-icon-setting', roles: ['admin']},
+    children: [
+      {
+        path: 'user',
+        name: 'user',
+        component: () => import('@/views/user/index'),
+        meta: {title: '用户管理', roles: ['admin']}
+      },
+      {
+        path: 'role',
+        name: 'role',
+        component: () => import('@/views/role/index'),
+        meta: {title: '角色管理', roles: ['admin']}
+      },
+      {
+        path: 'dept',
+        name: 'dept',
+        component: () => import('@/views/dept/index'),
+        // ...
+      }
+    ]
+  },
+  {name: 'base'...},
+  {name: 'source'...},
+  {name: 'online'...},
+  {
+    path: '/ai',
+    component: Layout,
+    redirect: '/ai/deepseek',
+    alwaysShow: true,
+    name: 'ai',
+    meta: {title: 'Ai问答', icon: 'el-icon-chat-dot-round', roles: ['admin', 'teacher', 'student']},
+    children: [
+      {name: 'deepseek'...}
+    ]
+  }
+]
+```
+
+`meta` 对象中的三个关键属性直接决定侧边栏菜单的最终形态与可见范围：
+
+| 配置项     | 作用说明                                    | 配置要点                                              |
+| :------ | :-------------------------------------- | :------------------------------------------------ |
+| `title` | 决定侧边栏与面包屑展示的菜单标题                        | 一级菜单（如 `系统管理`）与二级菜单（如 `用户管理`）均由各自 `meta.title` 控制 |
+| `icon`  | 指定 Element UI 图标类名（如 `el-icon-setting`） | 二级菜单默认未配图标则不展示图标，补充图标类名即可渲染                       |
+| `roles` | 控制动态菜单挂载的角色白名单                          | 仅当登录用户角色命中数组成员时才动态加载对应路由                          |
+
+为了验证 `meta` 配置对侧边栏渲染的即时影响，我们尝试在 `user` 子路由的 `meta` 中临时追加 `icon` 属性（测试后恢复原状）：
+
+```javascript
+{
+  path: 'user',
+  name: 'user',
+  component: () => import('@/views/user/index'),
+  meta: {title: '用户管理', icon: 'el-icon-setting', roles: ['admin']}
+}
+```
+
+保存后刷新前端页面 `localhost:9528/#/dashboard`，`用户管理` 菜单项左侧随即显示出齿轮图标。另外需要注意，如果未来扩充超级管理员角色（例如在父级 `/system` 的 `roles` 中加入 `'super'`），下属的 `children` 子路由也必须同步放行该角色；否则即便父级菜单渲染出来，下方也没有可用的子菜单项。
+
+登录认证通过并取得 Token 后，用户角色何时获取、是否每次跳转都要请求后端，则由全局路由守卫 `src/permission.js` 控制。查看现有的 `src/permission.js` 前置守卫结构：
+
+```
+const whiteList = ['/login', '/404'] // 不重定向的白名单
+
+// 路由守卫
+router.beforeEach(async (to, from, next) => {
+  console.log('-----------router beforeEach--------------')
+  // start progress bar
+  NProgress.start()
+
+  // 设置页面标题
+  document.title = getPageTitle(to.meta.title)
+
+  // 确定用户是否已登录
+  const hasToken = getToken()
+
+  // 判断是否存在token,没有就重新登陆
+  if (hasToken) {
+    if (to.path === '/login') {
+      // 如果已登录，则重定向到主页
+      next({
+```
+
+在 `hasToken` 分支中，系统会检查本地是否已经缓存了用户角色列表：首次进入后台尚未缓存角色时，会触发一次 `GET /user/?action=info` 请求拉取用户信息与角色；一旦本地完成缓存，后续在各个业务菜单之间频繁切换路由时，守卫直接放行而不再重复向后端请求用户信息，从而有效节省请求开销。
+
+#### 1.2 用户账号防误删防禁用与权限架构演进规划
+
+回顾系统管理下的用户模块优化逻辑，若删除和禁用操作没有任何保护机制，一旦误操作将管理员账号删除或设为禁用状态，后续所有人都将无法登录系统（在生产环境中无法随意直连数据库恢复）。因此，用户模块至少需要保留一个可用的管理员账号（不允许被删除，也不允许被禁用），确保系统始终具备最高管理入口。
+
+在此基础上，我们进一步审视当前前后端的权限防线现状与后续演进方向：
+
+1. **当前阶段仅依赖前端约束**：未登录时路由守卫阻止进入主界面，无对应角色时动态路由不挂载菜单，但这属于前端层面的限制。
+2. **纯后端接口暴露风险**：当前后端接口尚未校验 Token 与用户角色；如果学生角色通过抓包或接口测试工具（如 Apifox）猜出后端接口地址（例如用户删除或成绩修改接口），依然可以绕过前端直接调用后端接口。
+3. **单一 Token 校验仍不够细**：仅仅在后端校验请求是否携带合法 Token 只能确认“这是已登录的合法用户”，而学生用合法账号登录后同样持有合法 Token，不能因此对其开放管理员专属的增删改接口。
+4. **后续 RBAC 细粒度控制计划**：理想的后端权限控制应结合角色与接口操作进一步细化到按钮级别（例如管理员可执行新增、删除，学生虽是合法用户却会被新增、删除接口拦截）。为了不阻塞现阶段各业务模块的主体开发，我们暂缓在后端接入接口级权限校验，待核心业务模块开发完毕后再统一补全后端权限拦截。
+
+#### 1.3 基础管理模块规划与学生模块批量导入导出事务预设
+
+侧边栏除 `系统管理` 外，还包含 `基础管理`、`资源中心`、`在线学习` 与 `Ai问答` 等核心菜单。其中 `基础管理` 下属四个子模块：`学生管理`、`课程管理`、`班级管理` 与 `考勤管理`。
+
+由于 `学生管理` 的业务数据需要与班级、课程建立关联（在学生列表页面的搜索栏与新增弹窗中均需按班级、课程进行筛选和下拉选择），因此我们的开发顺序先从相对独立、结构与 `dept`/`role` 相似的 `班级管理` 和 `课程管理` 入手，为后续 `学生管理` 打好基础。
+
+在未来的 `学生管理` 模块中，我们还将重点解决两类贴近实际业务的进阶需求：
+
+- **Excel 批量导入与条件导出**：当新入学 10～20 名学生时，逐条点击新增效率低下，需要支持上传表格文件直接批量入库；同时支持按姓名、班级、课程筛选后导出学生数据表格。
+- **数据库事务与批量回滚**：数据库层面会对学号等关键字段设置唯一约束。若一次批量导入 20 条学生数据，其中第 19 条学号重复触发数据库异常，若仅让前 18 条成功而部分失败，用户很难排查到底哪些未导入；更稳妥的做法是启用数据库事务，一旦发现任意异常则全部回滚，提示具体冲突后再由用户修正文件重新批量导入。
+
+#### 1.4 对照前端 `clazz/index.vue` 提取班级模块字段与接口契约
+
+在动手设计后端数据表之前，先对照前端 `src/views/clazz/index.vue` 查看页面表单、表格列与接口参数约定，能让后端直接贴合前端所需字段返回数据，避免联调时反复修改字段名。
+
+查看现有的 `src/views/clazz/index.vue` 关键片段：
+
+```
+<template>
+  <div class="container">
+    <div class="search">
+      <el-form :inline="true" :model="searchForm" class="demo-form-inline" ref="ruleForm">
+        <el-form-item label="班级名称" prop="clazz_name">
+          <el-input v-model="searchForm.clazz_name" placeholder="班级名称"></el-input>
+        </el-form-item>
+        <el-form-item label="班主任" prop="headmaster">
+          <el-input v-model="searchForm.headmaster" placeholder="班主任"></el-input>
+        </el-form-item>
+        <el-form-item label="状态" prop="state">
+          <el-select v-model="searchForm.state" placeholder="状态">
+            <el-option label="正常" value="1"></el-option>
+            <el-option label="结课" value="0"></el-option>
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="onSubmit">查询</el-button>
+          <el-button type="primary" @click="resetForm('ruleForm')">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+    <div class="header">
+      <el-button type="primary" plain size="small" @click="dialogFormVisible=true">新增</el-button>
+    </div>
+    <div class="table">
+      <el-table :data="tableData" style="width: 100%">
+        <el-table-column prop="clazz_name" label="班级名称"></el-table-column>
+        <el-table-column prop="student_number" label="班级人数"></el-table-column>
+        <el-table-column prop="clazz_room" label="教室"></el-table-column>
+        <el-table-column prop="state" label="状态">
+          <template scope="scope">
+            <el-button size="mini" v-if="scope.row.state==1" type="success" icon="el-icon-check" circle></el-button>
+            <el-button size="mini" v-if="scope.row.state==0" type="danger" icon="el-icon-close" circle></el-button>
+          </template>
+        </el-table-column>
+        <el-table-column prop="headmaster" label="班主任"></el-table-column>
+        <el-table-column prop="clazz_time" label="开班时间"></el-table-column>
+        <el-table-column label="操作">
+          <template slot-scope="scope">
+            <el-button size="mini" @click="handleEdit(scope.$index, scope.row)">编辑</el-button>
+            <el-button size="mini" type="danger" @click="handleDelete(scope.$index, scope.row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+    </div>
+    <!-- 分页与弹窗省略部分结构，保留关键日期与表单项 -->
+    <el-form-item label="开班时间" :label-width="formLabelWidth" prop="clazz_time">
+      <el-date-picker v-model="form.clazz_time" type="date" placeholder="选择开班日期"
+                      style="width: 100%" value-format="yyyy-MM-dd">
+      </el-date-picker>
+    </el-form-item>
+  </div>
+</template>
+
+<script>
+import {clazzAdd, clazzDelete, clazzEdit, clazzOne, clazzPage} from '@/api/clazz'
+
+export default {
+  name: 'index',
+  data() {
+    return {
+      title: '新增',
+      dialogFormVisible: false,
+      formLabelWidth: '80px',
+      currentPage: 1,
+      size: 5,
+      total: 0,
+      tableData: [],
+      searchForm: {
+        clazz_name: '',
+        headmaster: '',
+        state: ''
+      },
+      form: {
+        clazz_name: '',
+        student_number: '',
+        clazz_room: '',
+        headmaster: '',
+        state: '',
+        clazz_time: ''
+      },
+      rules: {
+        clazz_name: [
+          {required: true, message: '请输入班级名称', trigger: 'blur'}
+        ]
+      }
+    }
+  }
+}
+</script>
+```
+
+通过对照 `src/views/clazz/index.vue`，我们直接锁定班级模块的前后端字段契约：
+
+- **业务字段**：`clazz_name`（班级名称，必填唯一）、`student_number`（班级人数）、`clazz_room`（教室）、`headmaster`（班主任）、`state`（状态：`1` 正常 / `0` 结课）、`clazz_time`（开班时间，前端日期选择器绑定 `type="date"` 与 `value-format="yyyy-MM-dd"`）。
+- **分页与查询参数**：`page`、`size`（默认每页 `5` 条），搜索参数 `clazz_name`、`headmaster`、`state`，分页响应需要返回 `total` 与 `table_data`。
+- **交互操作**：弹窗关闭时调用 `this.$refs.formData.clearValidate()` 清空校验，表单提交借助 `this.$notify` 提示结果，删除确认使用 `this.$confirm`，编辑回显则依据 `row.id` 调用 `clazzOne(row.id)`。
+
+---
 
 
 
