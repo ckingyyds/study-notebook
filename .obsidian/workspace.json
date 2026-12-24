@@ -44,14 +44,16 @@
           {
             "id": "ed5c79cc0d9f58d5",
             "type": "leaf",
+            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月17日_第2节_班级模块条件分页与全套CRUD实现及前端联调排错.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
+              "pinned": true,
               "icon": "lucide-file",
               "title": "12月17日_第2节_班级模块条件分页与全套CRUD实现及前端联调排错"
             }
