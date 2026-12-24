@@ -1,7 +1,7 @@
 
-#### 十六、根因定位：为何 `changeState` 的 `else` 无法重载表格（`Promise.reject` 机制）（00:00 - 03:10）
+十六、根因定位：为何 `changeState` 的 `else` 无法重载表格（`Promise.reject` 机制）（00:00 - 03:10）
 
-##### 16.1 问题现象与两次在 `.then()` 中失效的重载尝试
+#### 1.4 问题现象与两次在 `.then()` 中失效的重载尝试
 
 在用户管理页面（`http://localhost:9528/#/system/user`）中，表格当前展示 `teacher`（角色：教师）与 `admin`（角色：管理员）两条记录。此前我们已经在后端加入校验：管理员账号既不能被删除，也不能被禁用。
 
@@ -50,7 +50,7 @@ userState({'id': id, 'is_active': is_active}).then(res => {
 
 同时还可以观察到一个细节：我们在 `changeState` 中并没有写任何失败提示代码，但每次点击禁用或删除管理员时页面都能自动弹出错误提示（且在删除测试时控制台直接报出 `Uncaught (in promise) Error`）。这说明失败拦截和错误弹窗是在全局 Axios 拦截器里统一完成的。
 
-##### 16.2 深入 `src/utils/request.js` 响应拦截器定位 `Promise.reject` 根因
+#### 1.5 深入 `src/utils/request.js` 响应拦截器定位 `Promise.reject` 根因
 
 打开 `src/utils/request.js` 查看 `service.interceptors.response.use(...)` 响应拦截器（此处仅为诊断阅读，不作修改）：
 
@@ -122,9 +122,9 @@ Uncaught (in promise) Error: 删除的用户包含管理员账号，不能删除
 
 ---
 
-#### 十七、用 `.catch()` 捕获非 `20000` 拒绝状态修复开关回弹与业务工程思维收官（03:11 - 07:04）
+### 二、用 `.catch()` 捕获非 `20000` 拒绝状态修复开关回弹与业务工程思维收官（03:11 - 07:04）
 
-##### 17.1 使用 `.catch()` 与 `.finally()` 修复禁用管理员开关失败回弹
+#### 2.1 使用 `.catch()` 与 `.finally()` 修复禁用管理员开关失败回弹
 
 既然非 `20000` 响应在 `src/utils/request.js` 中已经通过 `Promise.reject(...)` 抛出异常，前端业务代码只需要按照 Promise 链式调用规则（`.then()` 处理成功、`.catch()` 捕获拒绝、`.finally()` 处理无论成败都执行的收尾）来接收即可。
 
@@ -174,7 +174,7 @@ Uncaught (in promise) Error: 删除的用户包含管理员账号，不能删除
 - `.catch()` 捕获拒绝状态并触发 `this.tableDataPage()` 重新请求分页列表，后端返回真实的 `is_active: 1`；
 - `<el-switch>` 立即从禁用态**回弹**为绿色“正常”状态，前后端状态保持严格一致。
 
-##### 17.2 认证与用户管理模块收官总结：从 CRUD 到业务驱动的工程思维
+#### 2.2 认证与用户管理模块收官总结：从 CRUD 到业务驱动的工程思维
 
 至此，整个用户认证流程与用户管理模块优化全部收官。我们串联回顾一下已经闭环的核心能力：
 1. **认证与权限主流程**：登录态签发（JWT）、`js-cookie` 本地持久化、`src/utils/request.js` 请求头携带 `X-Token` 与全局响应拦截、`src/permission.js` 路由守卫鉴权以及按角色动态加载权限路由。
