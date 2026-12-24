@@ -42,75 +42,22 @@
             }
           },
           {
-            "id": "df79b178d301aec1",
+            "id": "47e6b6dc6c3be2a9",
             "type": "leaf",
-            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计.md",
+                "file": "最近笔记/录屏笔记/12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容.md",
                 "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
-              "pinned": true,
               "icon": "lucide-file",
-              "title": "12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计"
-            }
-          },
-          {
-            "id": "6d80b8ab91a28af5",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第2节_Token签发联调与路由前置守卫动态菜单全链路实现.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "12月16日_第2节_Token签发联调与路由前置守卫动态菜单全链路实现"
-            }
-          },
-          {
-            "id": "de68b2de5269c230",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第3节_多角色动态菜单测试与安全退出及管理员删禁保护优化.md",
-                "mode": "preview",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "12月16日_第3节_多角色动态菜单测试与安全退出及管理员删禁保护优化"
-            }
-          },
-          {
-            "id": "5c88da1e3b28fc75",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第4节_Promise异常捕获机制修复Switch失败回弹与认证模块收官总结.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "12月16日_第4节_Promise异常捕获机制修复Switch失败回弹与认证模块收官总结"
+              "title": "12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容"
             }
           }
         ],
-        "currentTab": 5
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -189,7 +136,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月16日_第4节_Promise异常捕获机制修复Switch失败回弹与认证模块收官总结.md",
+                "file": "最近笔记/录屏笔记/12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -314,13 +261,17 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "5c88da1e3b28fc75",
+  "active": "47e6b6dc6c3be2a9",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/12月16日_第3节_多角色动态菜单测试与安全退出及管理员删禁保护优化.md",
-    "最近笔记/录屏笔记/12月16日_第2节_Token签发联调与路由前置守卫动态菜单全链路实现.md",
-    "最近笔记/录屏笔记/12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计.md",
+    "最近笔记/录屏笔记/12月17日_第3节_课程管理CRUD及状态切换全流程与学生模块关联建模.md",
+    "最近笔记/录屏笔记/12月17日_第2节_班级模块条件分页与全套CRUD实现及前端联调排错.md",
+    "最近笔记/录屏笔记/12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容.md",
+    "最近笔记/录屏笔记/12月17日_第4节_学生模块跨表条件查询与外键关联字段分页展示实现.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月16日_第4节_Promise异常捕获机制修复Switch失败回弹与认证模块收官总结.md",
+    "最近笔记/录屏笔记/12月16日_第2节_Token签发联调与路由前置守卫动态菜单全链路实现.md",
+    "最近笔记/录屏笔记/12月16日_第1节_登录认证前端Vuex流转对接与后端MD5鉴权及Token签发设计.md",
     "Pasted image 20261223160718.png",
     "Pasted image 20261223160708.png",
     "最近笔记/assets/image92.png",
@@ -342,9 +293,6 @@
     "笔记大全(备份).zip",
     "最近笔记/录屏笔记/12月11日_第4节_部门编辑数据回显与重名异常防护及删除二次确认闭环实战.md",
     "最近笔记/录屏笔记/12月11日_第3节_分页全链路打通与全局分页工具抽取及部门新增前后端实战.md",
-    "最近笔记/录屏笔记/12月11日_第2节_Django后端CORS跨域配置与前后端状态码对齐及分页查询设计.md",
-    "笔记大全(备份)/其他技术/git简单使用.md",
-    "最近笔记/录屏笔记/12月11日_第1节_部门模块前端生命周期加载与API封装及CORS跨域原理初探.md",
     "最近笔记/assets/image91.png",
     "最近笔记/assets/image90.png",
     "Pasted image 20261214184725.png",

@@ -15105,6 +15105,1210 @@ const whiteList = ['/login', '/404'] // 不重定向的白名单
 
 
 
+ 第1节：登录认证前端 Vuex 流转对接与后端 MD5 鉴权及 Token 签发设计
+
+### 七、Vuex 状态管理模块化架构、`actions`/`mutations` 异步闭环与 Cookie 持久化(讲什么玩意)
+
+#### 7.1 `src/store/index.js` 模块化拆分与 `namespaced` 命名空间
+
+
+> [!tip] 提示
+> src/store/（含 index.js、getters.js、modules/）： 集成了 Vuex 全局状态管理。例如用户登录成功后后端返回的 token以及当前用户信息，后续多个组件都需要读取和共享，就统一存放在store 中管理。
+
+   
+点击进入 `src/store/index.js`，可以看到模板并没有把全项目所有状态堆在同一个 `state` 对象里，而是通过 `modules` 配置项按业务领域拆分成多个子模块，再统一挂载到 `new Vuex.Store(...)` 中：
+
+```
+import Vue from 'vue'
+import Vuex from 'vuex'
+import getters from './getters'
+import app from './modules/app'
+import settings from './modules/settings'
+import user from './modules/user'
+import permission from './modules/permission'
+import tagsView from './modules/tagsView'
+Vue.use(Vuex)
+
+const store = new Vuex.Store({
+  modules: {
+    app,
+    settings,
+    user,
+    permission,
+    tagsView
+  },
+  getters
+})
+
+export default store
+```
+
+对应我们在组件中写的 `this.$store.dispatch('user/login', this.loginForm)`，前面的 `'user/'` 指的就是 `modules` 中注册的 `user` 模块（位于 `src/store/modules/user.js`），后面的 `'login'` 则是该模块 `actions` 中定义的 `login` 方法。这要求 `src/store/modules/user.js` 底部必须开启命名空间 `namespaced: true`，否则 `'user/login'` 这种带模块前缀的调用路径会无法识别。
+
+#### 7.2 Vuex 核心流转机制：`Dispatch`、`Actions`、`Commit`、`Mutations` 与 `State`
+
+结合 Vuex 官方架构图，我们来明确组件与全局状态之间的数据流闭环：
+![image92](assets/image92.png)
+```
+Vue Components --(Dispatch)--> Actions <--(Async)--> Backend API
+      ^                           |
+      |                        (Commit)
+   (Render)                       v
+      |                       Mutations
+      |                           |
+      +---------- State <---------+ (Mutate)
+```
+
+- **`State`**：存储全局共享数据（如登录后的 `token`、用户名 `name`、头像 `avatar`、角色列表 `roles`），组件通过渲染依赖响应式读取它们。
+- **`Mutations`**：专门用来**同步修改 `State`** 的方法集合，通过 `commit('方法名', 数据)` 触发。**不要在 `mutations` 里直接发异步网络请求**（这会破坏状态变更的可追踪性，也无法与 Devtools 调试快照对齐）。
+- **`Actions`**：专门处理**异步操作（如请求后端接口 `Backend API`）**，通过 `dispatch('模块名/方法名', 参数)` 分发触发。
+
+我们可以用一个简单的计数器场景理解二者的分工：假设全局 `state` 中维护了一个 `num = 0`，现在需要把 `num` 加上一个由后端接口动态返回的值 `n`（可能是 `1`、`10` 或 `20`）。由于 `n` 必须发异步请求才能拿到，正确写法是：组件先 `dispatch` 一个 `action`，由 `action` 去请求后端接口拿到 `n`，随后在 `action` 内部再调用 `commit` 触发 `mutation`，把 `n` 传给 `mutation` 去执行 `state.num += n`。
+
+回到 `src/store/modules/user.js`，先看只读的默认状态构造函数 `getDefaultState()`、`state` 初始化与 `mutations` 定义：
+
+```
+const getDefaultState = () => {
+  return {
+    token: getToken(),
+    name: '',
+    avatar: '',
+    roles: []
+  }
+}
+
+const state = getDefaultState()
+
+const mutations = {
+  RESET_STATE: (state) => {
+    Object.assign(state, getDefaultState())
+  },
+  SET_TOKEN: (state, token) => {
+    state.token = token
+  },
+  SET_NAME: (state, name) => {
+    state.name = name
+  },
+  SET_ROLES: (state, roles) => {
+    state.roles = roles
+  },
+  SET_AVATAR: (state, avatar) => {
+    state.avatar = avatar
+  }
+}
+```
+
+> **设计细节**：这里没有直接写死一个 `state = { ... }` 字面量，而是封装了 `getDefaultState()` 工厂函数。这样在退出登录或重置 Token 时，只需 `Object.assign(state, getDefaultState())` 就能一键把状态恢复成初始值；同时 `token: getToken()` 保证了页面刷新重建 Vuex 实例时，能第一时间从本地 Cookie 中把尚未过期的 `token` 自动读回内存 `state`。
+
+#### 7.3 `actions.login` 的 Promise 异步流转与 `src/utils/auth.js` Cookie 持久化
+
+接下来我们查看并整理 `src/store/modules/user.js` 中 `actions.login` 的执行步骤，按代码执行链条逐步拆解（我们在关键位置补充了注释并简化了格式）：
+
+```javascript
+const actions = {
+  // user login
+  login({
+    commit
+  }, userInfo) {
+    const {username, password} = userInfo
+    return new Promise((resolve, reject) => {
+      login({
+        username: username.trim(),
+        password: password
+      }).then(response => {
+        // 解析token
+        const {data} = response
+        // mutations SET_TOKEN
+        commit('SET_TOKEN', data.token)
+        setToken(data.token)
+        resolve()
+      }).catch(error => {
+        reject(error)
+      })
+    })
+  },
+```
+
+1. **ES6 解构与去除首尾空格**：`userInfo` 接收的是登录页传来的 `this.loginForm` 对象，先解构出 `username` 和 `password`，调用 `username.trim()` 过滤掉用户误输入的空格。
+2. **返回 `Promise` 控制登录页跳转时机**：`actions.login` 外层包装了一个 `return new Promise((resolve, reject) => { ... })`，内部真正调用从 `@/api/user` 导入的 `login(...)` 发请求。只有当请求成功进入 `.then(...)` 并执行 `resolve()` 后，外层 `login/index.vue` 的 `.then(() => { this.$router.push({ path: '/' }); this.loading = false })` 才会触发路由跳转；一旦请求失败进入 `.catch(...)`，调用 `reject(error)`，登录页的 `.catch()` 就会只关闭 `this.loading = false` 而不跳转。
+3. **双份保存 `token`（内存 + 本地 Cookie）**：从 `response` 中解构出 `data`，后续我们的后端登录接口会把签发好的 Token 放在 `data.token` 中返回。拿到 `data.token` 后立刻执行两步：
+   - `commit('SET_TOKEN', data.token)`：调用 `mutations` 中的 `SET_TOKEN`，把 `token` 写入 Vuex 内存 `state.token`。
+   - `setToken(data.token)`：调用 `src/utils/auth.js` 中的持久化方法，把 `token` 写入浏览器的 Cookie 中。
+
+跟踪进 `src/utils/auth.js`，我们在第 5 行补充注释说明其用途，整个文件通过 `js-cookie` 库操作键名为 `'vue_admin_template_token'` 的 Cookie：
+
+```javascript
+import Cookies from 'js-cookie'
+
+const TokenKey = 'vue_admin_template_token'
+
+// 将token存储在cookie中  避免刷新丢失   cookie 本地数据持久化
+export function getToken() {
+  return Cookies.get(TokenKey)
+}
+
+export function setToken(token) {
+  return Cookies.set(TokenKey, token)
+}
+
+export function removeToken() {
+  return Cookies.remove(TokenKey)
+}
+```
+
+这里有一个容易混淆的概念需要辨析：**前后端分离模式下我们弃用的是“Cookie + Session 服务端会话认证机制”，而不是不能用 Cookie 本身。**
+- 在传统的 Cookie + Session 模式中，服务端保存 Session，浏览器用 Cookie 自动携带 `sessionid` 来维持会话；而在当前前后端分离架构中，我们使用无状态的 JWT Token 在请求头中传递身份。
+- Vuex 的 `state` 存储在内存中，一旦用户按 `F5` 刷新浏览器，内存中的 `state` 会全部清空丢失。因为我们当前开发的是 **PC 端浏览器管理后台**，所以使用 `Cookie`（当然在移动端或 H5 场景也可以改用 `localStorage` / `sessionStorage`）仅用于**前端本地数据持久化**，确保刷新页面后 `token` 不会丢失。
+
+
+#### 7.4看不懂看总结
+
+这整段教程写得确实绕，堆了一大堆概念词，但翻译成人话其实**就讲了一件事**：
+
+> **用户点“登录”拿到后端的 Token 之后，前端怎么把它分门别类存好、怎么通知页面跳转，以及怎么保证按 `F5` 刷新不掉线。**
+
+把那三小节拆开来看，其实都很直白：
+==🔴7.1 讲的啥？—— 把“全局仓库”分抽屉、贴标签==
+
+Vuex 就是前端的**全局共享仓库**（就像一个全项目都能读写的公共大字典），专门放“登录 Token、用户名、头像、角色”这种好几个页面都要用的东西。
+- **模块化拆分（`modules`）**：如果把全项目的全局数据全塞一个文件里会乱成一锅粥，所以 `src/store/index.js` 按功能拆成 5 个小抽屉：`user`（用户和登录）、`permission`（路由权限）、`app`/`settings`（界面设置）等。
+- **命名空间（`namespaced: true`）**：相当于给每个抽屉贴上标签，防止两个抽屉里的方法重名打架。
+- **对应代码**：你在登录页写 `this.$store.dispatch('user/login', this.loginForm)`，翻译过来就是——**“去找叫 `user` 的那个抽屉，触发里面的 `login` 方法。”**
+
+
+==🔴7.2 讲的啥？—— 为什么改个 Token 要绕那么大一圈？==
+
+不要被那张箭头图吓到，把 `user.js` 里的三个词当成**一家小公司里的三个角色**：
+
+- **`State`（账本）**：真正存数据的地方（`token`、`name`、`avatar`、`roles`）。
+- **`Mutations`（记账会计）**：**唯一**能拿笔改账本的人，但他只干“赋值/清空”这种瞬间完成的简单活（同步），不能出门发网络请求。比如 `SET_TOKEN` 就是把新 Token 写到账本上。
+- **`Actions`（跑腿小哥）**：专门干耗时的活（异步发 Axios 请求调后端接口）。
+为什么不让“会计”直接发网络请求？因为网络请求有快有慢，如果多个请求同时改账本，调试工具（Vue Devtools）就抓不到“账本到底是哪一刻、被谁改的”。所以规定死流程：**组件喊跑腿小哥（`dispatch` → `Actions`）去拿数据 → 小哥拿到后喊会计（`commit` → `Mutations`）把数据记到账本（`State`）里。**
+
+至于那个 `getDefaultState()` 工厂函数，也很简单：它把“空账本长什么样”包成一个函数。退出登录时调用一下 `Object.assign(state, getDefaultState())`，就能**一键把名字、头像、角色全恢复成空**，省得手写四五遍清空。
+
+  
+==🔴7.3 讲的啥？—— 3 个实操细节==
+
+这段其实就是把 `actions.login` 里的代码扒开讲了三件事：
+1. **为什么要写 `return new Promise(...)`？** 可以把它理解成**给登录页的“回执单”**。登录页在等结果：成功了才跳首页、失败了就只关掉按钮上的加载转圈。由于调 Django 接口需要时间，外面包一层 `Promise`：
+    - 等后端真返回成功、Token 也存好了，才喊 **`resolve()`**（“搞定了，登录页可以跳转首页了！”）。
+    - 如果报错了，就喊 **`reject(error)`**（“失败了，别跳，关掉 `loading` 提示错误！”）。
+        
+2. **为什么要“双份保存” Token？**
+    - `commit('SET_TOKEN', data.token)` → 存进 Vuex（**内存**），优点是读取快、页面能实时响应；缺点是用户一按 **`F5` 刷新浏览器，内存清空，数据全没**。
+    - `setToken(data.token)` → 存进 Cookie（**浏览器本地文件**），按 `F5` 刷新也不会丢。刷新页面后，`getDefaultState()` 里的 `token: getToken()` 会第一时间把 Token 从本地捡回内存，用户不用重新登录。
+        
+3. **前面不是说弃用 Session/Cookie 了吗，这里怎么又用上 Cookie 了？** 这只是**借同一个工具干了不同的事**：
+    - 以前你写传统 Django 项目用的是 **“Cookie + Session 认证模式”**（服务端存一份 Session 记录，浏览器靠 Cookie 自动带 `sessionid` 让后端查你是谁）。
+    - 现在前后端分离用 **JWT Token**，服务端不存会话；`src/utils/auth.js` 里的 `js-cookie` **只是借浏览器 Cookie 当个“小储物格”存 Token，防止刷新丢失**（换成 `localStorage` 存效果也一样），真正发请求时还是靠 Axios 请求拦截器手动从这里拿出来放进请求头里。
+        
+
+==🔴串起来看一遍：点下“登录”按钮到底发生了什么==
+1. 登录页调用 `this.$store.dispatch('user/login', 表单数据)`。
+2. `user.js` 里的 `actions.login` 去掉用户名前后空格，调 `api/user` 里的登录接口发请求给 Django。
+3. Django 校验通过，返回 `data.token`。
+4. 立刻双份保存：一份 `commit('SET_TOKEN', data.token)` 存内存，一份 `setToken(data.token)` 存 Cookie 防刷新丢失。
+5. 调用 `resolve()`，通知登录页：“妥了，可以跳首页了”。
+
+---
+
+### 八、封装 `src/api/user.js` 登录接口、CORS `OPTIONS` 预检验证与 `UserView.post` 路由占位
+
+#### 8.1 在 `src/api/user.js` 中替换模板 `login` 接口以对齐后端约定
+
+按住 `Ctrl` 点击 `user.js` 中的 `login(...)`，跳转到 `src/api/user.js`。可以看到模板原本自带了一个 `export function login(data)`，请求旧路径 `'/users/login'`：
+
+```
+export function login(data) {
+  return request({
+    url: '/users/login',
+    method: 'post',
+    data
+  })
+}
+```
+
+而我们自己封装的用户管理接口都在文件下方，统一使用 `@/utils/request` 导出的 `instance` 实例与 `user/?action=xxx` 风格（如 `userPage`、`userState`、`userAdd`）。为了与后端路由约定保持一致，同时**避免改动 `store/modules/user.js` 里的导入和调用名**（一开始我们尝试命名为 `userLogin`，意识到改名会导致 `store/modules/user.js` 也要跟着改，于是直接保留函数名为 `login`），我们删掉模板自带的 `login` 函数(上面那个)，在底部新增：
+
+```javascript
+export const login = (formData) => instance.post('user/?action=login', formData)
+```
+
+修改后保存文件，WebStorm 终端显示热更新编译成功：
+
+```
+DONE  Compiled successfully in 170ms
+```
+
+#### 8.2 DevTools 验证跨域 `OPTIONS` 预检与 `POST 500 -> 200` 占位联调
+
+回到浏览器 `http://localhost:9528/#/login`，打开 DevTools 的 `Network` 面板，在登录页使用用户名 `admin` 与密码 `111111` 点击“登录”，立即抓到两条同名请求 `user/?action=login`：
+
+```
+Request URL: http://localhost:8000/user/?action=login
+Request Method: OPTIONS
+Status Code: 200 OK
+Remote Address: 127.0.0.1:8000
+Referrer Policy: strict-origin-when-cross-origin
+Access-Control-Allow-Headers: accept, accept-encoding, authorization, content-type, dnt, origin, user-agent, x-csrftoken, x-requested-with, X-token
+```
+
+```
+Request URL: http://localhost:8000/user/?action=login
+Request Method: POST
+Status Code: 500 Internal Server Error
+Remote Address: 127.0.0.1:8000
+Referrer Policy: strict-origin-when-cross-origin
+Access-Control-Allow-Origin: *
+Connection: close
+```
+
+这组抓包结果非常典型，直接印证了前后端跨域异步请求的执行过程：
+1. **第 1 条 `OPTIONS` 预检请求（`200 OK`）**：由于前端运行在 `localhost:9528`，后端运行在 `localhost:8000`，属于跨域请求且携带 `JSON` 体 / 自定义请求头。浏览器在发真实请求前，先自动发一条 `OPTIONS` 预检请求试探后端是否允许跨域；因为我们昨天已经在 `settings.py` 全局配置好了 `django-cors-headers` 跨域支持，后端顺利放行返回 `200 OK`。
+2. **第 2 条 `POST` 真实请求（`500 Internal Server Error`）**：预检通过后浏览器正式发出 `POST` 请求，但此时后端 `UserView.post` 还没有处理 `action == 'login'` 的分支（甚至没有返回 `HttpResponse` 对象），导致 Django 视图抛出服务端 `500` 错误。
+
+接着我们切换到 PyCharm 打开 `user/views.py`，先检查 `UserView.post` 原有代码（只有 `page` 和 `add` 两个分支）：
+
+```
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'page':
+            return self.user_page(request)
+        elif action == 'add':
+            user_dict = CustomerUtils.get_params(request)
+            # 设置用户的默认密码
+            user_dict['password'] = hashlib.md5('123456'.encode('utf-8')).hexdigest()
+            try:
+                User(**user_dict).save()
+                return CustomerUtils.response_json_data(ResponseResult.success())
+            except IntegrityError as e:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=str(e)))
+```
+
+我们在 `UserView.post` 中补充 `elif action == "login":` 分支，并在类下方编写一个带参数打印的 `user_login` 占位方法，先跑通前后端请求链路、确认参数已正确抵达后端：
+
+```python
+        elif action == "login":
+            return self.user_login(request)
+```
+
+```python
+    # 用户认证流程
+    def user_login(self, request):
+        user_dict = CustomerUtils.get_params(request)
+        print(user_dict)
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+保存后刷新前端页面重新点击“登录”，在 DevTools 中可以看到接口已经畅通：
+- **Headers**：`POST http://localhost:8000/user/?action=login` -> `200 OK`
+- **Payload**：Query String 为 `action: login`，Request Payload 为 `{username: "admin", password: "111111"}`
+- **Response**：返回了标准的成功 JSON 结构体：
+
+```
+{"code": 20000, "message": "\u64cd\u4f5c\u6210\u529f"}
+```
+
+同时观察 PyCharm 底部 Django 开发服务器终端，后端成功解析并打印出了前端提交的字典：
+
+```
+{'username': 'admin', 'password': '111111'}
+[16/Dec/2026 09:04:31] "POST /user/?action=login HTTP/1.1" 200 54
+```
+
+> **注意**：此时虽然 `user/?action=login` 返回了 `20000`，但因为还没有在 `data` 里返回 `token`，整个登录认证流程尚未结束，后面还需要在 `user_login` 里做数据库鉴权并签发真正的 Token。
+
+---
+
+### 九、修正 PyJWT `exp` 过期时区校验、MD5 密码比对、禁用拦截与 `payload` 组装
+
+#### 9.1 复习 `CustomerUtils` 的 JWT 工具方法并定位 `exp` 过期校验失效根因
+
+登录认证通过后需要由后端签发 Token，因此我们打开昨天在 `utils/customer_utils.py` 中封装的 JWT 工具方法，先检查 `create_token`、`parse_token` 与 `verify_token` 的实现：
+
+```
+    @staticmethod
+    def create_token(payload: dict):
+        # 参数1 载荷 参数2 秘钥 参数3 算法
+        token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
+        return token
+
+    @staticmethod
+    def parse_token(token: str):
+        data = jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])
+        return data
+
+    @staticmethod
+    def verify_token(token: str) -> bool:
+        try:
+            jwt.decode(token, settings.SECRET_KEY, algorithms=['HS256'])
+            return True
+        except Exception as e:
+            print(e)
+            return False
+```
+
+JWT 由三部分构成：**Header（头部）**、**Payload（载荷，用于存放 `username`、`id`、`roles` 等身份识别信息）** 以及 **Signature（签名，由前两部分结合 `settings.SECRET_KEY` 秘钥通过 `HS256` 算法计算得出）**。由于 `parse_token` 在遇到过期或被篡改的 Token 时会直接抛出异常，我们通常先调用 `verify_token` 捕获异常并返回布尔值做真伪与有效期校验。
+
+昨天在 `customer_utils.py` 底部的 `__main__` 测试中，我们给 `payload` 设置了 `"exp": datetime.now() + timedelta(seconds=1)`（1 秒后过期），并在 `time.sleep(2)`（休眠 2 秒）后再次调用 `verify_token(token)`，但输出结果却异常地连续打印两次 `True`，过期拦截完全没有生效：
+
+```
+if __name__ == '__main__':
+    payload = {
+        "username": "student",
+        "role": "user",
+        "exp": datetime.now() + timedelta(seconds=1)
+    }
+```
+
+**原因剖析**：
+- **PyJWT 内部默认使用 UTC 标准时间** 来比对 `exp`（Expiration Time）声明是否过期。
+- 我们在中国使用的是**东八区时间（UTC+8）**，直接调用 `datetime.now()` 拿到的是本地东八区时间（比 UTC 标准时间快了整整 **8 个小时**）。
+- 当我们写 `datetime.now() + timedelta(seconds=1)` 时，PyJWT 把这个时间当成 UTC 时间去理解，相当于设置了 **“8 小时零 1 秒之后才过期”**。因此只休眠 2 秒后去校验，Token 在 PyJWT 看来依然远未过期，结果自然一直返回 `True`。
+
+#### 9.2 用 `datetime.utcnow()` 修复时区偏差并验证 1 秒过期与 7 天有效期
+
+修正方案有两种：使用 `datetime.utcnow()` 获取标准 UTC 时间，或者显式传入带 `timezone.utc` 时区的时间（如 `datetime.now(timezone.utc)`）。我们在 `utils/customer_utils.py` 第 81 行将 `datetime.now()` 改为 `datetime.utcnow()` 并先保留 `seconds=1` 运行验证：
+
+```python
+if __name__ == '__main__':
+    payload = {
+        "username": "student",
+        "role": "user",
+        "exp": datetime.utcnow() + timedelta(seconds=1)
+    }
+
+    token = CustomerUtils.create_token(payload)
+    print("生成的token:", token)
+
+    # 立即校验
+    bol = CustomerUtils.verify_token(token)
+    print("校验结果:", bol)
+
+    time.sleep(2)
+
+    # 2秒后校验
+    bol = CustomerUtils.verify_token(token)
+    print("2秒后校验结果:", bol)
+```
+
+重新运行 `customer_utils.py`，PyCharm Run 控制台输出了预期的过期拦截结果（`jwt.decode` 捕获到 `Signature has expired` 异常并打印，`verify_token` 返回 `False`）：
+
+```
+D:\anaconda3\envs\django_vue_back\python.exe E:\PycharmProjects\python2617\django_vue_back2617\utils\customer_utils.py
+生成的token: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+校验结果: True
+Signature has expired
+2秒后校验结果: False
+
+Process finished with exit code 0
+```
+
+验证过期机制彻底生效后，我们把测试代码中的 `timedelta(seconds=1)` 调整为实际业务所需的 `timedelta(days=7)`，用于实现常见的“7 天免登录”有效期策略：
+
+```python
+        "exp": datetime.utcnow() + timedelta(days=7)
+```
+
+#### 9.3 编写 `user_login` 完整鉴权校验与 `payload` 组装
+
+确认 Token 工具类无误后，我们回到 `user/views.py` 的 `user_login` 方法（第 123 行起），去掉刚才用于调试的 `print(user_dict)` 与无条件成功返回，正式编写用户鉴权逻辑。
+
+回顾 `UserView.post` 中 `action == 'add'` 的入库代码（第 55 行）：数据库里 `password` 字段存的并不是明文，而是经过 `hashlib.md5(...encode('utf-8')).hexdigest()` 计算得到的 **MD5 十六进制摘要密文**。因此，收到前端发来的明文密码后，必须先做一次完全相同的 MD5 摘要，再去数据库联合查询：
+
+```python
+    # 用户认证流程
+    def user_login(self, request):
+        user_dict = CustomerUtils.get_params(request)
+        username = user_dict.get('username')
+        password = user_dict.get("password")
+        md5_pwd = hashlib.md5(password.encode('utf-8')).hexdigest()
+
+        # 查询用户信息
+        user = User.objects.filter(username=username, password=md5_pwd).first()
+        if not user:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="用户名或密码错误"))
+
+        # 判定用户是否被禁用
+        if not user.is_active:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="账号被禁用,请联系管理员"))
+
+
+```
+
+校验全部通过后，我们组装 JWT 载荷 `payload`（将此前占位键 `"roles"` 修正为 `"role"`，写入 `user.username`、`user.id`、外键关联的角色英文标识 `user.role.role_en` 以及 `7` 天过期时间 `exp`），再调用 `CustomerUtils.create_token(payload)` 签发 Token 并封装为 `ResponseResult.success_data({'token': token})` 返回给前端：
+
+```python
+
+
+	def user_login(self, request):
+		......
+        # 登录成功 生成token 7天有效
+        payload = {
+            "username": user.username,
+            "id": user.id,
+            "role": user.role.role_en,
+            "exp": datetime.utcnow() + timedelta(days=7)
+        }
+
+        token = CustomerUtils.create_token(payload)
+        return CustomerUtils.response_json_data(ResponseResult.success_data({'token': token}))
+```
+
+这里后端无需像传统 Cookie + Session 方案那样在服务端内存或缓存中持久化保存 Token：因为用户的核心身份与过期时间已经签名写入 JWT 载荷，前端后续每次请求携带该 Token 时，服务端只需校验签名真伪与有效期即可识别身份。
+
+#### 9.4 登录态三阶段联调排错与默认测试账号配置
+
+查看数据库 `kgc2617.user` 表中的两条测试记录：
+
+- `id = 8`：`username` 为 `admin`，`password` 为 `e10adc3949ba59abbe56e057f20f883e`（`123456` 的 MD5 摘要），此时 `is_active = 0`（禁用状态）。
+- `id = 14`：`username` 为 `student`，`password` 同样为 `123456` 的 MD5 摘要，`is_active = 1`（启用状态）。
+
+我们按以下三步完成登录接口联调，并同步在登录页预填默认测试账号：
+
+1. **错误密码校验**：在前端 `http://localhost:9528/#/login` 输入 `admin` 和 `111111` 点击登录，`POST user/?action=login` 返回 HTTP `200`，页面弹出错误提示 `用户名或密码错误`。
+2. **预设测试表单并验证禁用态拦截**：为了方便后续反复联调，我们修改前端 `src/views/login/index.vue` 中 `data()` 返回的 `loginForm` 默认值：
+
+```javascript
+      loginForm: {
+        username: 'admin',
+        password: '123456'
+      },
+```
+
+保存后重新点击登录，由于密码正确但数据库 `admin` 账号 `is_active = 0`，后端命中禁用分支并返回 `账号被禁用，请联系管理员`。
+
+3. **启用账号并签发 Token**：在 Navicat 中手动将 `admin` 记录的 `is_active` 改为 `1` 并保存，刷新登录页再次点击登录，前端成功跳转至 `http://localhost:9528/#/dashboard`，开发者工具 Network 显示 `user/?action=login` 返回 `200`，响应 JSON 中已成功携带签发好的 `token`：
+
+```
+{"code": 20000, "message": "\u64cd\u4f5c\u6210\u529f", "data": {"token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}}
+```
+
+---
+
+
+
+
+### 十、开启 `permission.js` 路由前置守卫实现未登录拦截与白名单放行
+
+#### 10.1 未开启守卫时的越权访问漏洞与前置守卫启用
+
+虽然登录接口已经能够签发 Token，但此时存在明显的安全漏洞：如果我们关闭浏览器标签页重新打开，直接在地址栏访问 `http://localhost:9528/#/system/user`，不需要登录就能直接进入用户管理页面。在传统单体架构中，这类未登录拦截通常由后端中间件校验 Cookie/Session 后执行 `redirect`；而在当前前后端分离架构中，后端仅提供数据接口，页面路由跳转完全由前端 Vue Router 控制，因此未登录拦截必须在前端**路由前置守卫** `router.beforeEach` 中实现。
+
+我们打开前端核心权限控制文件 `src/permission.js`，将原本注释掉的 `router.beforeEach(async (to, from, next) => { ... })` 整体取消注释，并在入口处添加调试日志 `console.log('----------router beforeEach---------------')`：
+
+```javascript
+// 路由守卫   login   user  next("/login")
+router.beforeEach(async (to, from, next) => {
+  console.log('----------router beforeEach---------------')
+  // start progress bar
+  NProgress.start()
+
+  // 设置页面标题
+  document.title = getPageTitle(to.meta.title)
+
+  // 确定用户是否已登录
+  const hasToken = getToken()
+
+  // 判断是否存在token,没有就重新登陆
+  if (hasToken) {
+    if (to.path === '/login') {
+      // 如果已登录，则重定向到主页
+      next({
+        path: '/'
+      })
+      NProgress.done()
+    } else {
+      // 确定用户是否通过getInfo获得了权限角色
+      const hasRoles = store.getters.roles && store.getters.roles.length > 0 //这里指的是src/store/getters.js的roles
+      // console.log(hasRoles)
+      //判断是否已经有roles了
+      if (hasRoles) {
+        next(); //当有用户权限的时候，说明所有可访问路由已生成 如访问没权限的全面会自动进入404页面
+      } else {
+        try {
+          // get user info
+          // 注意: roles 角色必须是对象数组! 例如: ['admin'] 或 ,['developer','editor']
+          // 1. 获取roles
+          const {
+            roles
+          } = await store.dispatch('user/getInfo') //第一步
+
+          // 2. 根据角色生成可访问路由图
+          // 获取通过权限验证的路由
+          const accessRoutes = await store.dispatch('permission/generateRoutes', roles) //第二步
+          // 3. 更新加载路由
+          router.options.routes = store.getters.permission_routes //第三步
+          // 动态添加可访问路由
+          router.addRoutes(accessRoutes)
+          // console.log(store)
+          // console.log(accessRoutes);
+
+          // hack方法 确保addRoutes已完成，以确保地址是完整的
+          // 设置replace: true，这样导航就不会留下历史记录
+          next({
+            ...to,
+            replace: true
+          })
+        } catch (error) {
+          // 删除token并转到登录页面重新登录
+          await store.dispatch('user/resetToken')
+          Message.error('出现错误~请重新登录')
+          next(`/login?redirect=${to.path}`)
+          NProgress.done()
+        }
+      }
+    }
+  } else {
+    /* 没有token */
+    if (whiteList.indexOf(to.path) !== -1) { // 在免登录白名单，直接进入
+      next()
+    } else {
+      next(`/login?redirect=${to.path}`) // 否则全部重定向到登录页
+      NProgress.done()
+    }
+  }
+})
+```
+
+保存后回到浏览器刷新页面，由于未登录，守卫立即将页面拦截并重定向到 `#/login?redirect=%2Fdashboard`。此时再尝试直接在地址栏输入受限路径（如 `http://localhost:9528/system/user`），在 Vue Hash 路由模式下会被守卫强制重定向回登录页（`localhost:9528/system/user#/login?redirect=%2Fdashboard`），未登录越权访问已被拦截。
+
+#### 10.2 守卫触发后的 `users/info` 404 异常定位与无 Token 分支原理
+
+拦截生效后，我们在登录页点击登录测试跳转，却发现页面报错且未能进入首页。打开 Chrome DevTools 的 Network 与 Console 面板排查：
+
+- `user/?action=login` 请求正常返回 `200`，响应中已经拿到了签发的 `token`；
+- 紧接着前端又自动发出了一条带 `token` 查询参数的 `GET` 请求，但返回了 `404 Not Found`：
+
+```
+Request URL: http://localhost:8000/users/info?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Request Method: GET
+Status Code: 404 Not Found
+```
+
+Console 面板打印的日志如下：
+
+```
+----------router beforeEach---------------
+GET http://localhost:8000/users/info?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9... 404 (Not Found)
+errError: Request failed with status code 404
+```
+
+我们对照 `src/permission.js` 与 `src/utils/auth.js` 梳理守卫的基础语法和无 Token 分支逻辑：
+
+1. **守卫三参数 `(to, from, next)`**：`to` 表示即将进入的目标路由对象（可通过 `to.path` 获取目标路径），`from` 表示当前正要离开的路由对象，`next` 为放行/重定向控制函数（调用 `next()` 直接放行，调用 `next('/login')` 或带 `redirect` 参数则跳转至指定页面）。
+2. **Cookie 读取 Token**：`const hasToken = getToken()` 调用 `src/utils/auth.js` 中的 `Cookies.get('vue_admin_template_token')`，登录成功时 `setToken` 已将 Token 持久化写入 Cookie。
+3. **无 Token 分支与免登录白名单**：当 `hasToken` 为空时进入 `else` 分支，并非所有页面都需要拦截（例如登录页 `/login` 和 `/404` 页面本身必须在未登录时允许访问），因此 `src/permission.js` 顶部定义了白名单数组：
+
+```
+const whiteList = ['/login', '/404'] // 不重定向的白名单
+```
+
+通过 `whiteList.indexOf(to.path) !== -1` 判断目标路径是否在白名单中：在白名单内则直接调用 `next()` 放行（避免访问 `/login` 时陷入死循环重定向）；不在白名单内则说明访问了受限资源，执行 `next` 重定向到登录页（携带查询参数 `redirect=${to.path}`）并结束顶部进度条 `NProgress.done()`。
+
+---
+
+### 十一、`hasRoles` 角色判断、请求拦截器携带 `X-Token` 与 `getInfo` 重构
+
+#### 11.1 已登录分支（`hasToken`）与 `hasRoles` 幂等判断
+
+在 `hasToken` 为真（已登录）时，守卫内部又拆分为两层判断：
+
+1. **防重复登录拦截**：`if (to.path === '/login')` 时，说明用户当前已持有有效 Token 却试图访问登录页，守卫直接执行 `next({ path: '/' })` 重定向回主页并调用 `NProgress.done()`。也就是说，已登录状态下必须先退出登录清空 Token，才能重新回到登录页。
+2. **角色状态校验 `hasRoles`**：当访问非 `/login` 页面时，执行：
+
+```
+const hasRoles = store.getters.roles && store.getters.roles.length > 0
+```
+
+- 如果 `hasRoles` 为真，表示当前 Vuex 全局状态中已经拉取过用户角色并生成了对应的动态路由，直接 `next()` 放行，后续在各个业务菜单间切换时无需重复向后端发请求。
+- 如果 `hasRoles` 为假（如首次登录成功跳转首页，或刷新页面后内存中的 Vuex `roles` 数组被重置），则进入 `else` 分支，执行 `await store.dispatch('user/getInfo')` 拉取用户信息与角色列表。**这就是前面开启守卫后自动多出一条 `users/info` 请求的直接原因。**
+
+#### 11.2 追踪 `user/getInfo` Action 与响应数据结构要求
+
+顺着 `store.dispatch('user/getInfo')` 进入 `src/store/modules/user.js` 查看 `actions.getInfo` 的实现：
+
+```
+  // get user info
+  getInfo({ commit, state }) {
+    return new Promise((resolve, reject) => {
+      // state.token之前没有传 出现了重复登陆问题
+      getInfo(state.token).then(response => {
+        const {data } = response
+        if (!data) {
+          return reject('验证失败,请重新登录')
+        }
+        const {
+          name,
+          roles,
+          avatar
+        } = data
+        if (!roles || roles.length <= 0) {
+          reject('getInfo:roles must be a non-null array!')
+        }
+        commit('SET_NAME', name)
+        commit('SET_ROLES', roles)
+        commit('SET_AVATAR', avatar)
+        resolve(data)
+      }).catch(error => {
+        reject(error)
+      })
+    })
+  },
+```
+
+从这段解构与校验代码可以明确前端对 `getInfo` 接口返回 `data` 的数据结构协议：
+
+- 必须包含 `name`（用户名）、`avatar`（头像地址）和 `roles`（角色数组）三个字段；
+- `roles` 必须是非空数组（`!roles || roles.length <= 0` 会直接 `reject` 报错）。
+
+继续跳转到 `src/api/user.js`，可以看到模板原有接口如下：
+
+```
+export function getInfo(token) {
+  return request({
+    url: '/users/info',
+    method: 'get',
+    params: {token}
+  })
+}
+```
+
+模板原本请求的是 `/users/info` 且把 `token` 拼在查询参数里，而我们后端的统一视图路径是 `user/`（通过 `action` 查询参数分发），因此必然触发 `404 Not Found`。
+
+#### 11.3 开启请求拦截器自动携带 `X-Token` 与重写 `getInfo` 接口
+
+由于后续所有业务接口都需要进行身份鉴权，如果每个 API 函数都手动传递 `token` 参数会非常繁琐。我们直接利用 `src/utils/request.js` 中的 Axios 请求拦截器，在每次通过 `instance` 发送请求时统一在请求头中注入 `X-Token`。
+
+1. **开启请求拦截器注入 `X-Token`**：打开 `src/utils/request.js`，取消 `service.interceptors.request.use` 中第 16～18 行的注释：
+
+```javascript
+    if (store.getters.token) {
+      config.headers['X-Token'] = getToken()
+    }
+```
+
+2. **重构 `src/api/user.js` 中的 `getInfo`**：删除原模板的 `getInfo(token)` 函数（注意中途同时保留旧声明与新声明曾触发 ESLint 的 `Duplicate declaration` 提示，且移除不必要的入参占位），改写为基于 `instance` 的箭头函数形式：
+
+```javascript
+export const getInfo = () => instance.get('user/?action=info')
+```
+
+3. **同步精简 `src/store/modules/user.js` 调用**：因为 Token 已改由请求头 `X-Token` 自动携带，将 `getInfo` Action 中调用处的 `state.token` 参数移除：
+
+```javascript
+      getInfo({ commit }) {  
+  return new Promise((resolve, reject) => {  
+    // state.token之前没有传 出现了重复登陆问题  
+    getInfo().then(response => {
+```
+
+这样前端在 `router.beforeEach` 触发 `store.dispatch('user/getInfo')` 时，就会自动向后端发送 `GET user/?action=info` 请求，并在 HTTP Header 中携带 `X-Token`。
+
+---
+
+### 十二、后端 `user_info` 验签解析（`request.headers` 排错）与动态菜单去重闭环
+
+#### 12.1 `UserView.get` 分发 `info` 与 `request.header` 报错排查
+
+回到后端项目 `user/views.py`，首先在 `UserView.get(self, request)` 中新增 `action == 'info'` 的路由分发：
+
+```python
+        elif action == 'info':
+            return self.user_info(request)
+```
+
+随后编写 `def user_info(self, request):` 方法从请求头获取 `X-Token`。在第一次测试时，我们误将 `request.headers` 写成了单数 `request.header`：
+
+```python
+        token = request.header.get('X-Token')
+        print(token)
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+重新点击前端登录触发 `GET /user/?action=info` 后，请求返回 `500` 内部错误，PyCharm 终端抛出如下异常栈：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\user\views.py", line 50, in get
+    return self.user_info(request)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\user\views.py", line 156, in user_info
+    token = request.header.get('X-Token')
+AttributeError: 'WSGIRequest' object has no attribute 'header'
+[16/Dec/2026 09:58:17] "GET /user/?action=info HTTP/1.1" 500 80872
+```
+
+Django 的 `WSGIRequest` 对象读取请求头的属性名是复数 `request.headers`。将其修正为 `request.headers.get('X-Token')` 并重启验证，终端成功打印出前端拦截器透传的 JWT 字符串，接口返回 `[16/Dec/2026 09:58:53] "GET /user/?action=info HTTP/1.1" 200 54`。
+
+#### 12.2 验签、解析载荷与按前端解构协议组装返回数据
+
+拿到 `token` 后，我们在 `user_info` 中按“验签 -> 解析载荷 -> 查库组装”三步完善逻辑：
+
+1. **校验 Token 真伪与有效性**：调用 `CustomerUtils.verify_token(token)`，若校验失败直接返回错误提示（编写过程中曾因刚写完 `if not` 尚未缩进下一行而短暂报过 `IndentationError`，补全缩进体即可）。
+2. **解析载荷验证输出**：调用 `user_dict = CustomerUtils.parse_token(token)` 并 `print(user_dict)` 测试，终端成功打印出载荷字典：
+
+```
+[16/Dec/2026 10:01:27] "POST /user/?action=login HTTP/1.1" 200 237
+{'username': 'admin', 'id': 8, 'role': 'admin', 'exp': 1797991287}
+[16/Dec/2026 10:01:27] "GET /user/?action=info HTTP/1.1" 200 54
+```
+
+3. **查库并按前端协议组装返回字段**：从 `user_dict.get('id')` 取出用户主键 `uid`，查询出 ORM 对象 `user = User.objects.filter(id=uid).first()`。对照第 8.2 节前端解构的 `{ name, roles, avatar }` 与角色英文标识匹配规则（前端动态路由 `meta.roles` 中配置的是 `'admin'`、`'teacher'`、`'student'` 等英文标识），我们通过外键关联取出 `user.role.role_en` 并封装成单元素列表 `[user.role.role_en]` 返回：
+
+```python
+    # 获取用户信息
+    def user_info(self, request):
+        token = request.headers.get('X-Token')
+        # 校验token真伪性
+        if not CustomerUtils.verify_token(token):
+            return CustomerUtils.response_json_data(ResponseResult.failure("token异常,请重新登录"))
+
+        user_dict = CustomerUtils.parse_token(token)
+        # 获取用户id
+        uid = user_dict.get('id')
+        user = User.objects.filter(id=uid).first()
+        # 组装需要返回的用户信息  name,  roles,avatar
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "name": user.username,
+            "avatar": user.avatar,
+            "roles": [user.role.role_en]
+        }))
+```
+
+保存后在前端重新登录，Chrome Network 中 `user/?action=login` 与 `user/?action=info` 均返回 `200`，页面顺利跳转至后台首页，主内容区显示 `name: admin`，右上角头像正常渲染，左侧菜单栏也出现了完整的菜单项！
+
+#### 12.3 动态路由生成底层链路与 `constantRoutes` 重复菜单清理
+
+我们继续查看 `src/permission.js` 拿到 `roles` 后的动态路由挂载流程，并结合 `src/store/modules/permission.js` 理解菜单是如何动态生成的：
+
+```
+function hasPermission(roles, route) {
+  if (route.meta && route.meta.roles) {
+    return roles.some(role => route.meta.roles.includes(role))
+  } else {
+    return true
+  }
+}
+
+export function filterAsyncRoutes(routes, roles) {
+  const res = []
+
+  routes.forEach(route => {
+    const tmp = {
+      ...route
+    }
+    if (hasPermission(roles, tmp)) {
+      if (tmp.children) {
+        tmp.children = filterAsyncRoutes(tmp.children, roles)
+      }
+      res.push(tmp)
+    }
+  })
+
+  return res
+}
+
+const mutations = {
+  SET_ROUTES: (state, routes) => {
+    state.addRoutes = routes
+    state.routes = constantRoutes.concat(routes) // 将过滤后的路由和constantRoutes存起来
+  }
+}
+
+// 筛选
+const actions = {
+  generateRoutes({
+    commit
+  }, roles) {
+    return new Promise(resolve => {
+      let accessedRoutes
+      //过滤路由
+      accessedRoutes = filterAsyncRoutes(asyncRoutes, roles)
+      commit('SET_ROUTES', accessedRoutes)
+      resolve(accessedRoutes)
+    })
+  }
+}
+```
+
+整条动态菜单渲染链路可归纳为三步：
+
+1. `await store.dispatch('user/getInfo')` 获取并缓存用户 `roles`（例如 `['admin']`）。
+2. `await store.dispatch('permission/generateRoutes', roles)` 递归遍历 `asyncRoutes`，通过 `hasPermission` 匹配每条路由 `meta.roles` 是否包含当前用户角色，过滤出可访问路由 `accessedRoutes`，再通过 `SET_ROUTES` 将 `constantRoutes` 与 `accessedRoutes` 拼接存入 `store.getters.permission_routes`。
+3. `router.options.routes = store.getters.permission_routes` 更新路由配置并调用 `router.addRoutes(accessRoutes)` 动态挂载路由，最后用 `next({ ...to, replace: true })` 确保动态路由完全生效后放行。之后切换其他页面时，因 `hasRoles` 已为真，守卫直接 `next()` 放行而不再重复请求 `user_info`。
+
+此时观察左侧侧边栏会发现出现了**两个** `系统管理` 菜单。原因是此前为了在未开启权限体系时方便开发调试，我们临时把 `系统管理`（`/system`）同时写在了静态路由 `constantRoutes` 和动态路由 `asyncRoutes` 中，`constantRoutes.concat(routes)` 拼接后导致菜单重复渲染。
+
+打开 `src/router/index.js`，确认 `asyncRoutes` 中已经配置了 `roles: ['admin']` 的 `/system` 路由后，我们将 `constantRoutes` 中临时保留的 `{ path: '/system', ... }` 对象整体删除（保留首页路由及结尾的 404 兜底路由；后续整理代码时可将 404 兜底路由一并移入 `asyncRoutes` 末尾）：
+
+```javascript
+export const constantRoutes = [
+  // ...保留 login、404 与首页 /dashboard 路由配置
+  // 已删除原临时静态路由 { path: '/system', ... }
+  // 404 page must be placed at the end !!!
+  {path: '*', redirect: '/404', hidden: true}
+]
+```
+
+保存并刷新浏览器后，侧边栏恢复为干净的一套动态菜单：`首页`、`系统管理`、`基础管理`、`资源中心`、`在线学习`、`Ai问答`，仅保留唯一一个 `系统管理`，本节全链路联调至此闭环完成。
+
+---
+
+
+第3节：多角色动态菜单测试与安全退出及管理员删禁保护优化
+
+
+### 十、多角色（`admin` / `student` / `teacher`）动态菜单联调与越权访问 404 验证
+
+#### 10.1 角色与测试账号准备：新增 `student` / `teacher` 角色并绑定用户
+
+
+***括号里的角色代表着这个角色可以使用的功能,而目前这个项目配置了admin,teacher,student三种角色,我自己又加上了super这种角色***
+
+
+在路由守卫与动态路由表 `asyncRoutes` 中，我们为不同菜单配置了 `meta.roles` 权限标识（涵盖 `admin`、`teacher`、`student` 三类角色）。由于当前系统中只有管理员账户 `admin` 和若干测试角色，我们需要先在前端界面准备好对应的角色与测试用户：
+
+1. **新增学生角色与教师角色**：进入 `系统管理 -> 角色管理`（`#/system/role`），点击“新增”，依次创建两个普通权限角色：
+   - **学生角色**：角色名称填写 `学生`，角色标识填写 `student`，备注填写 `学生角色,普通权限`，点击确定并提示 `操作成功`。
+   - **教师角色**：角色名称填写 `普通教师`，角色标识填写 `teacher`，备注填写 `教师角色,普通权限`，点击确定并提示 `操作成功`。
+
+2. **绑定学生用户与新增教师用户**：进入 `系统管理 -> 用户管理`（`#/system/user`），完成多角色账号准备（默认密码均为 `123456`）：
+   - 对已有的 `student` 用户（邮箱 `student@163.com`，年龄 `22`，部门 `研发7部`）点击“编辑”，将其“角色”修改为 `学生`。
+   - 点击“新增”创建教师账号：用户名 `teacher`，昵称 `teacher`，状态 `正常`，邮箱 `teacher@139.com`，年龄 `21`，部门选择 `教学部`，角色选择 `教师`。
+   - 完成后用户列表中共有 `teacher`、`student`、`admin` 三条记录，分别对应教师、学生、管理员三类身份。
+
+#### 10.2 通过清除 Cookie `vue_admin_template_token` 切换身份验证动态菜单（附 AI 模块集成规划）
+
+完成账号准备后，我们尝试在浏览器地址栏直接访问 `#/login` 切换账号，结果发现页面会立刻跳转回首页 `#/dashboard` 无法退回登录页。原因在于此时“安全退出”尚未改造，全局路由守卫 `router.beforeEach`（`src/permission.js`）检测到本地 `hasToken` 为真且目标路径 `to.path === '/login'` 时，会自动执行 `next({ path: '/' })` 重定向回主页。
+
+为了在改造安全退出前先行验证多角色菜单效果，我们可以通过浏览器开发者工具手动移除本地 Token Cookie：
+- 右键“检查”（打开 DevTools）-> 切换到 `Application` -> 展开左侧 `Cookies` -> 选中 `http://localhost:9528`；
+- 找到存储 JWT 的 Cookie 项并删除（Delete），随后刷新页面即可被守卫重定向到登录页：
+
+```
+Name:   vue_admin_template_token
+Value:  eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+Domain: localhost
+Path:   /
+Expires: Session
+Size:   184
+```
+
+删除 Cookie 退出后，我们依次使用 `student` 与 `teacher` 登录（密码 `123456`），观察左侧边栏菜单渲染差异：
+
+| 登录用户名     | 后端返回角色 / 前端渲染结果 | 左侧边栏可见菜单项                                  | 业务权限说明                                   |
+| :-------- | :-------------- | :----------------------------------------- | :--------------------------------------- |
+| `admin`   | `name: admin`   | 首页、系统管理（用户/角色/部门管理）、基础管理、资源中心、在线学习、Ai问答    | 拥有完整系统管理与全业务模块权限                         |
+| `student` | `name: student` | 首页、资源中心（仅“文件下载”）、在线学习、Ai问答                 | 不可见系统管理与基础管理，资源中心仅保留下载权限（用于下载课件、录屏回放等资源） |
+| `teacher` | `name: teacher` | 首页、资源中心（“文件上传”、“文件下载”）、在线学习、Ai问答（DeepSeek） | 相比学生多出资源上传权限，仍不可见系统管理与基础管理               |
+
+在验证学生端与教师端菜单时，我们也结合后续阶段规划，以“青云”官网的 AI 智能客服助手为例对比了 **AI 模块嵌入项目的两种常见形态**：
+- **独立路由视图嵌入**：如本项目左侧菜单中的 `Ai问答 -> DeepSeek`（独立业务页面路由），直接对接大模型 API 完成问答交互。
+- **全局悬浮助手弹窗**：如官网右下角悬浮“智能助手”弹窗，点击即可检索知识库回答套餐优惠等问题。
+- **后续深化方向**：现阶段我们先实现大模型的快速接入，后续学习 AI 应用开发相关内容后，还可以让大模型进一步对接业务数据库，自动查询并汇总指定班级/学生的考勤（如迟到、旷课次数统计）等项目内部数据。
+
+#### 10 .3 手动输入无权限路由地址验证 404 越权拦截
+
+菜单隐藏并不等于权限安全。为了检验非管理员用户在“知道路由路径”的前提下能否绕过菜单限制直接访问管理页面，我们在 `teacher` 登录状态下进行越权访问测试：
+1. 在浏览器地址栏尝试手动访问系统管理用户模块地址（输入 `/system/user` 或拼接 `#/system/user`）。
+2. 页面并未加载用户管理表格，而是直接跳转到 `#/404` 页面（显示 `OOPS! The webmaster said that you can not enter this page...`）。
+3. 切回有权访问的 `#/source/upload`（文件上传），页面正常打开。
+
+**核心原理解析**：
+- 如果仅用 `v-if` 或菜单过滤实现“动态菜单”，而路由表本身仍是全量静态注册，用户只要在地址栏输入路径依然能渲染出目标组件；
+- 而我们的方案是 **“动态路由 + 动态菜单”结合**：登录获取 `roles` 后，只筛选出匹配当前角色的 `asyncRoutes` 并通过 `router.addRoutes(accessRoutes)` 注入 Vue Router 实例。因此 `teacher` 账号的路由表中根本不存在 `/system/user`，手输地址只会匹配到 404 页面，从路由层彻底阻断越权访问。
+
+---
+
+### 十一、修复刷新误跳 404：将 `path: '*'` 兜底路由后置至 `asyncRoutes
+
+#### 11.1 问题根因分析与 `src/router/index.js` 路由表重构（附 `hidden: true` 作用）
+
+在多次清空 Cookie 并刷新测试页面的过程中，我们发现一个隐藏问题：在某些动态路由页面下执行刷新，浏览器会意外跳入 404 页面。
+
+打开 `src/router/index.js` 检查静态路由 `constantRoutes` 与动态路由 `asyncRoutes` 的结构，立刻定位到原因：
+1. 原模板将通配符兜底路由 `{path: '*', redirect: '/404', hidden: true}` 写在了静态路由 `constantRoutes` 的末尾。
+2. 在路由守卫中，`router.addRoutes(accessRoutes)` 会把动态过滤出来的 `asyncRoutes` **追加** 到初始 `constantRoutes` 之后。
+3. 这导致通配符 `path: '*'` 在最终生效的路由表顺序中实际上位于所有动态路由的**前面**，路由匹配时遇到 `*` 就提前命中并重定向到了 `/404`，根本走不到后面的动态路由！
+
+修改前的 `constantRoutes` 末尾片段如下（仅作定位排查参考）：
+
+```
+export const constantRoutes = [
+  // ... 登录、404、首页等静态路由 ...
+  // 404 page must be placed at the end !!!
+  {path: '*', redirect: '/404', hidden: true}
+]
+```
+
+**修复方案**：将通配符 404 路由从 `constantRoutes` 中移除，移动到 `asyncRoutes` 数组的最后一项，并精简 `meta` 为仅保留角色权限 `roles`（去掉拷贝时带入的 `title` 与 `icon`），确保无论什么角色登录后，`*` 兜底路由始终排在整个路由表的最末尾：
+
+```javascript
+export const asyncRoutes = [
+  // ... system / base / source / online 等动态路由 ...
+  {
+    path: '/ai',
+    component: Layout,
+    redirect: '/ai/deepseek',
+    alwaysShow: true,
+    name: 'ai',
+    meta: {title: 'Ai问答', icon: 'el-icon-chat-dot-round', roles: ['admin', 'teacher', 'student']},
+    children: [
+      {
+        path: 'deepseek',
+        name: 'deepseek',
+        component: () => import('@/views/ai/index.vue'),
+        meta: {title: 'DeepSeek', roles: ['admin', 'teacher', 'student']}
+      }
+    ]
+  },
+  // 404 page must be placed at the end !!!
+  {path: '*', redirect: '/404', hidden: true,meta: {roles: ['admin', 'teacher', 'student']}}
+]
+```
+
+> **细节说明：`hidden: true` 的作用**
+> 左侧菜单栏是根据最终合并后的路由表自动遍历生成的。像 `/login` 和 `path: '*'`（重定向到 `/404`）虽然必须存在于路由表中用于跳转或兜底，但绝不能渲染成侧边栏菜单按钮；加上 `hidden: true` 后，侧边栏渲染组件就会自动跳过这些路由项。
+
+---
+
+### 十二、无状态 JWT 安全退出改造：`Navbar.vue` 与 `store/modules/user.js` 状态清理
+#### 12.1 无状态 JWT 退出机制分析与 `Navbar.vue` 触发链路定位
+
+前面测试切换用户时，每次都要去 DevTools 手动删除 Cookie，操作非常繁琐，现在我们来打通右上角菜单中的“安全退出”功能。
+
+首先明确 **无状态 JWT 与传统 Session 在退出逻辑上的本质区别**：
+- **传统单体 Session 模式**：服务端内存或 Redis 中保存了用户的登录 Session 状态，退出时必须向后端发送请求销毁服务端 Session；
+- **当前前后端分离 JWT 模式**：后端签发 Token 后并不在服务端存储用户登录状态（无状态），Token 仅保存在浏览器前端 Cookie 中。因此就目前业务场景而言，点击安全退出时**无需向后端发请求**，只需在前端清空本地 Cookie 中的 Token 与 Vuex/路由状态并跳回登录页即可（只有未来引入后端 Token 黑名单或在线状态统计时，才需要补发退出请求）。
+
+接着我们沿组件结构定位退出按钮的触发链路：
+1. 查看 `src/layout/index.vue` 整体布局，顶部栏由 `<navbar />` 组件负责渲染。
+2. 打开 `src/layout/components/Navbar.vue`，可以看到右上角头像下拉菜单中的“安全退出”绑定了 `@click.native="logout"` 事件，而 `methods` 中的 `logout()` 方法正是通过 `this.$store.dispatch('user/logout')` 分发 Vuex Action，随后使用 `this.$router.push(...)` 结合 `this.$route.fullPath` 跳转回登录页（此处仅查看源码确认链路，无需修改 `Navbar.vue`）：
+
+```
+<el-dropdown-item divided @click.native="logout">
+  <span style="...">安全退出</span>
+</el-dropdown-item>
+```
+
+```
+    async logout() {
+      await this.$store.dispatch('user/logout')
+      this.$router.push(`/login?redirect=${this.$route.fullPath}`)
+    }
+```
+
+#### 12.2 注释 `api/user.js` 退出请求并精简 `store/modules/user.js` 本地清理逻辑
+
+顺着 `user/logout` 找到 `src/store/modules/user.js`，可以看到模板默认实现会在 `actions.logout` 中先调用从 `src/api/user.js` 导入的 `logout(state.token)` 向 `/users/logout` 发起 POST 请求，待接口成功返回后再执行本地清理。由于当前后端并没有提供该接口，发请求只会导致报错阻断退出流程。
+
+因此我们依次完成以下两处修改：
+
+1. **注释 `src/api/user.js` 中的旧模板 `logout` 请求函数**（保留代码注释以便后续如有后端需求可随时恢复）：
+
+```javascript
+// export function logout() {
+//   return request({
+//     url: '/users/logout',
+//     method: 'post'
+//   })
+// }
+```
+
+2. **修改 `src/store/modules/user.js` 中的 `logout` action**：移除 `logout(state.token).then(...).catch(...)` 异步请求包裹层，在 Promise 内部直接执行本地清理并 `resolve()`：
+
+```javascript
+  // user logout
+  logout({
+    commit,
+    state
+  }) {
+    return new Promise((resolve, reject) => {
+      removeToken() // must remove  token  first
+      resetRouter()
+      commit('RESET_STATE')
+      commit('SET_ROLES', [])
+      resolve()
+    })
+  },
+```
+
+这里清理的四步状态缺一不可：
+- `removeToken()`：清除 Cookie `vue_admin_template_token`，让下次路由守卫判定为未登录；
+- `resetRouter()`：将通过 `addRoutes` 动态挂载的路由重置为初始静态路由，防止前一个账号（如 `admin`）的权限路由残留在内存里；
+- `commit('RESET_STATE')`：清空 Vuex 中的用户基础状态；
+- `commit('SET_ROLES', [])`：将 `roles` 置空，确保下次登录新账号时重新触发 `user/getInfo` 拉取新角色并生成新动态路由。
+
+修改保存后刷新页面验证：
+- 点击右上角头像 -> 点击“安全退出”，立刻成功跳转回登录页；
+- 退出后在地址栏强行访问 `#/system/user`，被路由守卫直接拦截跳回登录页；
+- 依次使用 `teacher` -> 安全退出 -> `student` -> 安全退出 -> `admin` 登录，各个角色的菜单切换丝滑且完全隔离。
+
+---
+## 特殊账号保护设计
+### 一、管理员账户安全防线：`UserView.delete` 与 `UserView.put` 删禁拦截优化
+
+#### 1.1 `UserView.delete` 删除保护：从 `.values()` 演进到 `.values_list('username')` 拦截 `admin`/`super`
+
+回到 `admin` 身份进入用户管理页面后，我们发现一个严重的安全隐患：当前列表中的 `teacher`、`student`、`admin` 三条用户记录都可以直接点击“删除”或勾选“批量删除”。一旦误操作把管理员账号全部删光，后续退出系统后将没有任何账号可以重新登录，在生产环境中又不能随便直接连生产库改表插数据，系统就会陷入死锁。因此必须在后端保留至少一个管理员账户（如 `admin`、`super`）不可删除。
+
+先查看后端 `user/views.py` 中 `UserView.delete` 原有的实现（修改前）：
+
+```
+    def delete(self, request):
+        ids = CustomerUtils.get_params(request)
+        # 删除用户数据 [9,8,7] where id in (9,8,7) ===   where id =9 or id =8 or id=7
+        User.objects.filter(id__in=ids).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+不管是单行删除还是勾选批量删除，前端调用的都是同一个批量删除接口，传参为 `ids`。我们分两步调试查询方式并实现拦截：
+
+1. **方案试探 1：使用 `.values('username')` 查询**
+   我们先暂时注释掉实际删库语句 `# User.objects.filter(id__in=ids).delete()`，添加打印语句观察返回的数据结构：
+
+```python
+        usernames = User.objects.filter(id__in=ids).values('username')
+        print(usernames)
+```
+
+   分别测试单删 `admin` 与全选批量删除，后端控制台输出如下（每一项是字典）：
+
+```
+<QuerySet [{'username': 'admin'}]>
+<QuerySet [{'username': 'teacher'}, {'username': 'student'}, {'username': 'admin'}]>
+```
+
+2. **方案优化 2：改用 `.values_list('username')` 查询并实现拦截**
+   由于 `.values('username')` 返回的每条元素是字典，还需要额外取值或按键比较；为了更简洁地用 `in` 判断，我们改为 `.values_list('username')`，此时后端控制台打印结果为元组组成的 QuerySet：
+
+```
+<QuerySet [('teacher',), ('student',), ('admin',)]>
+```
+
+   因为此时遍历 `for username in usernames:` 得到的每一个 `username` 都是形如 `('admin',)` 的单元素元组，所以可以直接用 `"admin" in username or "super" in username` 精准判定待删除的 `ids` 中是否包含管理员账户（输入过程中若刚写完 `for`/`if` 语句且尚未补全缩进体就保存触发 Django 热重载，控制台会短暂报 `IndentationError`，补全缩进后的代码即可正常启动）。
+   最终取消 `# User.objects.filter(id__in=ids).delete()` 注释，`UserView.delete` 完整代码修改如下：
+
+```python
+    def delete(self, request):
+        ids = CustomerUtils.get_params(request)
+        # 删除用户数据 [9,8,7] where id in (9,8,7) ===   where id =9 or id =8 or id=7
+        # 删除之前判定用户是否是管理员
+        usernames = User.objects.filter(id__in=ids).values_list('username')
+        for username in usernames:
+            if "admin" in username or "super" in username:
+                return CustomerUtils.response_json_data(ResponseResult.failure("删除的用户包含管理员账号,不能删除"))
+
+        User.objects.filter(id__in=ids).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+回到前端验证删除保护效果：
+- 单删 `admin` 或勾选 `student` + `admin` 批量删除，均被后端拦截，页面顶部弹出红色错误提示：
+
+```
+删除的用户包含管理员账号,不能删除
+```
+
+- 单独删除 `student`，提示 `操作成功`，普通用户可正常删除，管理员账号受到保护。
+
+但我觉得应该是这两类角色不能被删,而不仅仅是这两个用户
+```python
+def delete(self, request):  
+    ids = CustomerUtils.get_params(request)  
+  
+    # 找到这批用户里角色是 admin 或 super 的  
+    protected = User.objects.filter(id__in=ids, role__role_en__in=['admin', 'super'])  
+    if protected.exists():  
+        names = list(protected.values_list('username', flat=True))  
+        return CustomerUtils.response_json_data(  
+            ResponseResult.failure(message="以下管理员用户不能删除: " + ", ".join(names))  
+        )  
+  
+    User.objects.filter(id__in=ids).delete()  
+    return CustomerUtils.response_json_data(ResponseResult.success("删除成功"))
+```
+
+
+
+#### 1.2 `UserView.put`（`action == 'state'`）禁用保护：阻止禁用管理员账户
+
+解决“删不掉”之后，如果把 `admin` 账户的状态开关切换为“禁用”，管理员同样无法再次登录系统，因此 `UserView.put` 中处理状态修改的 `action == 'state'` 分支也必须加上同款防线。
+
+查看修改前的 `UserView.put` 状态分支代码：
+
+```
+        if action == 'state':
+            dict_params = CustomerUtils.get_params(request)
+            print(dict_params)
+            User.objects.filter(id=dict_params.get("id")).update(**dict_params)
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+我们在执行 `.update(**dict_params)` 之前，先根据传入的 `id` 查询出对应用户对象 `.first()`，若其 `username` 为 `"admin"` 或 `"super"` 则直接返回失败提示：
+
+```python
+        if action == 'state':
+            dict_params = CustomerUtils.get_params(request)
+            user = User.objects.filter(id=dict_params.get("id")).first()
+            if "admin" == user.username or "super" == user.username:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="管理员账户无法禁用"))
+
+            User.objects.filter(id=dict_params.get("id")).update(**dict_params)
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+回到前端测试：
+- 切换 `teacher` 的状态开关：顶部弹出绿色 `操作成功`，正常生效；
+- 切换 `admin` 的状态开关：后端成功拦截，前端顶部弹出红色错误提示：
+
+```
+管理员账户无法禁用
+```
+
+- 手动刷新页面后，`admin` 状态依然显示“正常”，说明数据库确实没有被修改。
+
+但我还是觉得应该是这两种角色不能被禁用而不是这两个用户
+```python
+if action == 'state':
+    dict_params = CustomerUtils.get_params(request)
+    user = User.objects.filter(id=dict_params.get("id")).first()
+    if user.role.role_en in ['admin', 'super']:
+        return CustomerUtils.response_json_data(ResponseResult.failure(message="管理员账户无法禁用"))
+
+    User.objects.filter(id=dict_params.get("id")).update(**dict_params)
+    return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 1.3 前端状态开关回显同步调试：`user/index.vue` 中 `changeState` 的 `else` 重载尝试
+
+在验证禁用拦截时，我们注意到一个交互细节问题：点击 `admin` 状态开关虽然弹出了 `管理员账户无法禁用`，但开关本身却变成了红色“禁用”状态（只有手动刷新页面后才恢复“正常”）。
+
+打开 `src/views/user/index.vue` 定位 `methods.changeState(row)` 方法分析原因：
+- 一方面，表格里的开关组件使用了双向绑定，鼠标点击瞬间前端视图上的 `row.is_active` 就已经被提前切换；
+- 另一方面，原代码中仅在 `if (res.code === 20000)` 分支内调用了 `this.tableDataPage()` 重载表格，失败时没有刷新表格。
+
+我们在 `changeState(row)` 中先尝试将 `this.tableDataPage()` 移到 `if` 判断外侧并重启前端开发服务（`npm run dev`），随后又调整为在 `else` 分支中显式重载表格数据：
+
+```javascript
+    changeState(row) {
+      // 改变用户状态 {'id':id,'is_active':is_active}
+      let {id, is_active} = row
+      userState({'id': id, 'is_active': is_active}).then(res => {
+        if (res.code === 20000) {
+          this.$message.success(res.message)
+          this.tableDataPage()
+        }else {
+          this.tableDataPage()
+        }
+      })
+
+    },
+```
+
+测试后我们观察到，即使加上了 `else { this.tableDataPage() }`，点击 `admin` 开关失败后表格依然没有自动刷新回弹（双向绑定值已在前端变更为禁用，且 `.then` 中的 `else` 未能触发刷新——这往往与前端全局响应拦截器在后端返回非 `20000` 失败状态时直接将 Promise 走入 `reject` 有关）。本节临近结束，我们在后续课程将继续针对 `.catch(...)` 或拦截器回调完成该状态自动同步的修复。
+
+---
 
 
 
@@ -15114,6 +16318,193 @@ const whiteList = ['/login', '/404'] // 不重定向的白名单
 
 
 
+十六、根因定位：为何 `changeState` 的 `else` 无法重载表格（`Promise.reject` 机制）（00:00 - 03:10）
+
+#### 1.4 问题现象与两次在 `.then()` 中失效的重载尝试
+
+在用户管理页面（`http://localhost:9528/#/system/user`）中，表格当前展示 `teacher`（角色：教师）与 `admin`（角色：管理员）两条记录。此前我们已经在后端加入校验：管理员账号既不能被删除，也不能被禁用。
+
+然而点击 `admin` 行的状态开关时，虽然页面顶部正常弹出红色错误提示“管理员账户无法禁用”（数据库中的 `is_active` 保持为 `1` 未变），但界面上的 `<el-switch>` 却切换到了左侧禁用态而没有自动回弹。原因在于 `src/views/user/index.vue` 模板中绑定了 `v-model`（以下为排查时查看的现有模板绑定，只看不改）：
+
+```
+<el-switch
+  v-model="scope.row.is_active"
+  :active-value="1"
+  :inactive-value="0"
+  @change="changeState(scope.row)"
+  active-text="正常"
+  inactive-text="禁用"
+  active-color="#13ce66"
+  inactive-color="#ff4949"
+>
+</el-switch>
+```
+
+当鼠标点击开关时，`v-model="scope.row.is_active"` 会**先在前端把当前行对象的 `is_active` 由 `1` 改为 `0`**，随后才触发 `@change="changeState(scope.row)"` 向后端发请求。如果后端拒绝修改且前端没有重新拉取表格数据，视图就会一直停留在错误的“禁用”状态。
+
+为了修复这一现象，我们最初在 `src/views/user/index.vue` 的 `changeState(row)` 中做了两种尝试（以下均为排错过程回顾，只看不改）：
+
+1. **尝试一：在 `.then()` 内补充 `else` 分支**：认为 `res.code !== 20000` 时会进入 `else`，在里面调用 `this.tableDataPage()` 重载表格；实际运行后并未生效。
+2. **尝试二：把 `this.tableDataPage()` 提到 `if` 块外侧**：想着既然成功与失败都要重载表格，不如直接删除 `else`，把 `this.tableDataPage()` 放在 `if (res.code === 20000) { ... }` 之后、`.then(res => { ... })` 末尾；实际测试仍然无法在失败时重载。
+
+```
+// 尝试一：在 .then() 内写 else（无效）
+userState({'id': id, 'is_active': is_active}).then(res => {
+  if (res.code === 20000) {
+    this.$message.success(res.message)
+    this.tableDataPage()
+  } else {
+    this.tableDataPage()
+  }
+})
+
+// 尝试二：提到 if 外但仍在 .then() 内（同样无效）
+userState({'id': id, 'is_active': is_active}).then(res => {
+  if (res.code === 20000) {
+    this.$message.success(res.message)
+  }
+  this.tableDataPage()
+})
+```
+
+同时还可以观察到一个细节：我们在 `changeState` 中并没有写任何失败提示代码，但每次点击禁用或删除管理员时页面都能自动弹出错误提示（且在删除测试时控制台直接报出 `Uncaught (in promise) Error`）。这说明失败拦截和错误弹窗是在全局 Axios 拦截器里统一完成的。
+
+#### 1.5 深入 `src/utils/request.js` 响应拦截器定位 `Promise.reject` 根因
+
+打开 `src/utils/request.js` 查看 `service.interceptors.response.use(...)` 响应拦截器（此处仅为诊断阅读，不作修改）：
+
+```
+service.interceptors.response.use(
+  response => {
+    const res = response.data
+    // if the custom code is not 20000, it is judged as an error.
+    if (res.code !== 20000) {
+      Message({
+        message: res.message || 'Error',
+        type: 'error',
+        duration: 5 * 1000
+      })
+
+      // 50008: Illegal token; 50012: Other clients logged in; 50014: Token expired;
+      if (res.code === 50008 || res.code === 50012 || res.code === 50014) {
+        // to re-login
+        MessageBox.confirm('You have been logged out, you can cancel to stay on this page, or log in again', 'Confirm logout', {
+          confirmButtonText: 'Re-Login',
+          cancelButtonText: 'Cancel',
+          type: 'warning'
+        }).then(() => {
+          store.dispatch('user/resetToken').then(() => {
+            location.reload()
+          })
+        })
+      }
+      return Promise.reject(new Error(res.message || 'Error'))
+    } else {
+      return res
+    }
+  },
+  error => {
+    console.log('err' + error) // for debug
+    Message({
+      message: error.message,
+      type: 'error',
+      duration: 5 * 1000
+    })
+    return Promise.reject(error)
+  }
+)
+```
+
+把拦截器流向与 `userState` 的调用链路对照起来，根因就非常清晰了：
+
+```
+userState(...) [src/api/user.js -> instance.put('user/?action=state', formData)]
+   │
+   ├── 1. 业务状态码 res.code === 20000
+   │      └─> 走 else { return res }
+   │      └─> Promise 状态：fulfilled（成功）──> 进入 .then(res => { ... })
+   │
+   └── 2. 业务状态码 res.code !== 20000（如后端返回 ResponseResult.failure(message='管理员账户无法禁用')）
+          └─> 拦截器先自动弹出 Message({ type: 'error', message: res.message || 'Error' })
+          └─> 接着执行 return Promise.reject(new Error(res.message || 'Error'))
+          └─> Promise 状态：rejected（拒绝）──> 直接跳过 .then(...)，转入 .catch(...) / .finally(...)
+```
+
+与此同时，在响应拦截器的第二个回调（HTTP/网络级异常 `error => { ... }`）末尾同样是 `return Promise.reject(error)`。而在浏览器控制台中，删除管理员账号时出现的未捕获报错也印证了精确的抛出位置（行号对应 `request.js` 第 53 行）：
+
+```
+Uncaught (in promise) Error: 删除的用户包含管理员账号，不能删除
+    at __webpack_exports__.default (request.js:53:1)
+```
+
+因此，**只要后端返回的自定义状态码不是 `20000`，`userState(...)` 返回的 Promise 在拦截器这一层就已经被直接置为拒绝态并抛出 `Error` 对象，执行流根本不会再回到 `.then(res => ...)` 的回调函数中**。这就是把 `else` 或 `this.tableDataPage()` 写在 `.then()` 内部始终失效的根本原因。
+
+---
+
+### 二、用 `.catch()` 捕获非 `20000` 拒绝状态修复开关回弹与业务工程思维收官（03:11 - 07:04）
+
+#### 2.1 使用 `.catch()` 与 `.finally()` 修复禁用管理员开关失败回弹
+
+既然非 `20000` 响应在 `src/utils/request.js` 中已经通过 `Promise.reject(...)` 抛出异常，前端业务代码只需要按照 Promise 链式调用规则（`.then()` 处理成功、`.catch()` 捕获拒绝、`.finally()` 处理无论成败都执行的收尾）来接收即可。
+
+我们回到 `src/views/user/index.vue`，移除 `.then()` 中无效的 `else` 判断，并在 `.then(...)` 之后链式添加 `.catch(e => { ... })`（以下为实际修改后的代码）：
+
+```javascript
+    // 改变用户状态
+    changeState(row) {
+      // 改变用户状态  {'id':id,'is_active':is_active}
+      let {id, is_active} = row
+      userState({'id': id, 'is_active': is_active}).then(res => {
+        if (res.code === 20000) {
+          this.$message.success(res.message)
+          this.tableDataPage()
+        }
+      }).catch(e => {
+        console.log(JSON.stringify(e))
+        this.tableDataPage()
+      })
+    },
+```
+
+> **开发排错细节提示**：在控制台查看 `console.log(JSON.stringify(e))` 的输出时，会发现打印结果为 `{}`（在片头 DevTools 控制台中可以看到这一输出）。这是因为 `src/utils/request.js` 抛出的 `e` 是 `new Error(...)` 实例，JavaScript 原生 `Error` 对象的 `message` 和 `stack` 属于不可枚举属性，`JSON.stringify(e)` 无法序列化它们；若想直接在控制台看到报错文案，打印 `console.log(e)` 或 `console.log(e.message)` 会更直观。
+
+此外，因为“修改成功（`20000`）”与“修改失败（非 `20000`）”最终都要调用 `this.tableDataPage()` 刷新表格数据，也可以将 `this.tableDataPage()` 统一收口到 `.finally()` 中（以下为扩展重构写法，供参考）：
+
+```javascript
+    // 改变用户状态（使用 .catch + .finally 统一刷新表格的等价写法）
+    changeState(row) {
+      let {id, is_active} = row
+      userState({'id': id, 'is_active': is_active}).then(res => {
+        if (res.code === 20000) {
+          this.$message.success(res.message)
+        }
+      }).catch(e => {
+        console.log(e.message)
+      }).finally(() => {
+        this.tableDataPage()
+      })
+    },
+```
+
+（若省略 `.catch()` 只写 `.finally()`，虽然表格同样会刷新，但控制台仍会出现 `Uncaught (in promise) Error` 未捕获异常警告，因此工程上建议保留 `.catch()` 消费掉已由全局弹窗提示过的业务异常。）
+
+修改保存后回到浏览器刷新 `http://localhost:9528/#/system/user`，再次点击 `admin` 行的状态开关：
+- 页面上方弹出红色提示 `管理员账户无法禁用`；
+- `.catch()` 捕获拒绝状态并触发 `this.tableDataPage()` 重新请求分页列表，后端返回真实的 `is_active: 1`；
+- `<el-switch>` 立即从禁用态**回弹**为绿色“正常”状态，前后端状态保持严格一致。
+
+#### 2.2 认证与用户管理模块收官总结：从 CRUD 到业务驱动的工程思维
+
+至此，整个用户认证流程与用户管理模块优化全部收官。我们串联回顾一下已经闭环的核心能力：
+1. **认证与权限主流程**：登录态签发（JWT）、`js-cookie` 本地持久化、`src/utils/request.js` 请求头携带 `X-Token` 与全局响应拦截、`src/permission.js` 路由守卫鉴权以及按角色动态加载权限路由。
+2. **核心账号安全加固**：后端禁止删除与禁止禁用管理员账户，前端通过 Promise `.catch()` 捕获非 `20000` 拒绝状态并重载列表，解决 `<el-switch>` 误切换不回弹问题。
+
+结合本次“先做基本功能、再补业务约束、再修界面回弹 Bug”的完整过程，我们在后续项目实战中应当建立三点工程认知：
+- **超越纯机械的增删改查（CRUD）**：后端本质上都在和数据库做“增加、查询、修改、删除”交互，如果只做到“表格能增删改就算完成”，不考虑关联关系（如用户关联角色、部门查询）与边界限制，就只是表层 Demo，而不是严谨的业务系统。
+- **用业务场景驱动代码设计**：刚写用户管理模块时往往想不到“管理员不能删除、不能禁用”的边界条件；只有置身真实业务场景，才会自然想到这些限制，而学习开发的核心能力就是**把脑海中的业务规则与关联关系准确翻译成可落地的代码逻辑**。
+- **项目是在不断暴露与修复 Bug 中打磨成形的**：从管理员保护规则引发开关回弹缺陷，到定位 `Promise.reject` 机制并用 `.catch()` 修复闭环，每一次发现场景漏洞并解决 Bug，都会让系统向生产级严谨性迈进一步。
+
+---
 
 
 
