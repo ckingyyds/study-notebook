@@ -7,38 +7,69 @@
 | 时段 | 核心任务 | 涉及文件 / 组件 | 关键排错与里程碑 |
 | :--- | :--- | :--- | :--- |
 | `00:00 - 06:58` | 外键 `ProtectedError` 捕获与 `# TODO` 实践 | `course/views.py`、`clazz/views.py` | 纠正 `django.db` 误导包，使用 `django.db.models.ProtectedError` 拦截外键占用并演示 `TODO` 面板 |
-| `07:00 - 20:45` | `el-upload` 拖拽上传配置与链路排错 | `src/settings.js`、`src/views/student/index.vue`、`student/views.py` | 排查 `settings.js` 误配 `8080` 端口及 `action == 'import'` 错放 `ClazzView`/`StudentView.get` |
-| `20:45 - 31:20` | 后端接收文件与 `pandas` 解析 Excel 行 | `student/views.py`、`students.xlsx` | 纠正 `pip install panda` 拼写误输入，用 `request.FILES.get('file')` 与 `pd.read_excel` 解析 3 条测试数据 |
-| `31:20 - 38:02` | `student_dict` 映射清洗与外键名称前置梳理 | `student/views.py`（`student_import`） | 组装 `students` 与单行 `student` 映射字典，三目转换性别并提取 `clazz_name`、`course_name` 待查库 |
+| `06:59 - 20:45` | `el-upload` 拖拽上传配置与链路排错 | `src/settings.js`、`src/views/student/index.vue`、`clazz/views.py`、`student/views.py` | 排查 `settings.js` 误配 `8080` 端口及 `action == 'import'` 错放 `ClazzView`/`StudentView.get` |
+| `20:46 - 31:20` | 后端接收文件与 `pandas` 解析 Excel 行 | `student/views.py`、`students.xlsx` | 纠正 `pip install panda` 拼写误输入，导入 `pandas as pd` 解析 3 条测试数据并按列名提取字段 |
+| `31:21 - 38:02` | `student_dict` 映射清洗与外键名称前置梳理 | `student/views.py`（`student_import`） | 组装 `students` 与单行 `student` 映射字典，三目转换性别并提取 `clazz_name`、`course_name` 待查库 |
 
 ---
 
-#### 五、删课删班外键保护 `ProtectedError` 捕获与 `# TODO` 工程实践
+#### 五、删课删班外键保护 ProtectedError 捕获与 # TODO 工程实践（00:00 - 06:58）
 
 ##### 5.1 业务动因与删除 500 报错复现
 
-在模型设计中，学生表 `Student` 通过受保护外键关联了班级与课程。当某条班级或课程记录已被学生引用时，直接在前端点击删除并确认后，页面会直接弹出 `Request failed with status code 500` 的红色错误提示，而不会返回友好的业务提示。
+在学生表 `Student` 的模型设计中，`clazz` 与 `course` 外键均配置了删除保护策略。当某条班级或课程记录已经被学生关联引用时，直接在前端页面点击删除并确认，前端会直接弹出红色的 `Request failed with status code 500` 错误提示，无法返回友好的业务提示信息。
 
-我们在浏览器中分别对已关联学生的班级 `clazz03` 与课程 `AI应用开发` 执行删除操作，后端 PyCharm 终端抛出如下异常堆栈：
+我们在浏览器中分别进入班级管理页（`localhost:9528/#/base/clazz`）与课程管理页（`localhost:9528/#/base/course`），对已关联学生的班级 `clazz03` 和课程 `AI应用开发` 执行删除确认操作，观察页面均弹出 `500` 报错，同时 PyCharm 后端终端抛出如下异常堆栈：
 
 ```
-raise ProtectedError(
+  File "E:\PycharmProjects\python2617\django_vue_back2617\course\views.py", line 48, in delete
+    Course.objects.filter(id=id).delete()
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\query.py", line 1200, in delete
+    collector.collect(del_query)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\deletion.py", line 350, in collect
+    raise ProtectedError(
 django.db.models.deletion.ProtectedError: ("Cannot delete some instances of model 'Course' because they are referenced through protected foreign keys: 'Student.course'.", {<Student: Student object (2)>})
 [18/Dec/2026 09:32:57] "DELETE /course/?id=1 HTTP/1.1" 500 90876
 ```
 
-从堆栈末尾可以确认，底层抛出的异常类型为 `django.db.models.deletion.ProtectedError`，且直接触发了 HTTP `500` 响应。
+从堆栈末尾可以确认，Django 底层抛出的异常类型为 `django.db.models.deletion.ProtectedError`，且直接触发了 HTTP `500` 响应。
 
 ##### 5.2 `ProtectedError` 导包排查与异常捕获实现
 
-定位到异常名称后，我们回到 `course/views.py` 准备在 `CourseView.delete` 中补充 `try ... except` 捕获逻辑，过程中依次排查并修正了两个现场问题：
+定位到异常名称后，我们打开 `course/views.py` 准备在 `CourseView.delete` 中补充 `try ... except` 捕获逻辑，过程中依次遇到并排查了如下两个现场问题：
 
-1. **导包路径误判**：最初尝试从 `from django.db import IntegrityError, ...` 中直接补全 `ProtectedError`，但 IDE 自动补全列表中只出现 `ProgrammingError`、`OperationalError`、`NotSupportedError` 等数据库异常，并不包含 `ProtectedError`。
-2. **未闭合语法报错**：编辑器中先写了不完整的 `except` 语句导致 Django 自动重载报 `SyntaxError: invalid syntax` / `SyntaxError: expected ':'`；我们暂时移除 `try ... except` 结构恢复运行，再次在前端点击删除 `AI应用开发` 复现终端堆栈（`[18/Dec/2026 09:34:44] "DELETE /course/?id=1 HTTP/1.1" 500 90741`），确认其完整归属模块为 `django.db.models.deletion.ProtectedError`（Django 在 `django.db.models` 中统一导出 `ProtectedError`）。
+1. **未闭合 `except` 语法报错与导包路径误判**：我们先将删除代码放入 `try:` 块并写到一半的 `except pro`（随后尝试补全未果、暂留不完整的 `except`），导致 Django 自动重载时终端立即抛出语法错误：
 
-确认导入 `from django.db.models import ProtectedError` 后，我们在 `course/views.py` 的 `CourseView.delete` 中实现外键占用拦截：
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\django_vue_back2617\urls.py", line 23, in <module>
+    from course.views import CourseView
+  File "E:\PycharmProjects\python2617\django_vue_back2617\course\views.py", line 51
+    except
+          ^
+SyntaxError: expected ':'
+```
+
+   接着我们尝试在文件顶部 `from django.db import IntegrityError,` 后继续输入补全 `ProtectedError`，但补全列表中并不包含该异常。
+
+2. **再次复现堆栈确认模块归属**：我们临时移除未写完的 `try ... except` 恢复服务运行，再次在前端点击删除 `AI应用开发` 复现后端终端堆栈：
+
+```
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\deletion.py", line 350, in collect
+    raise ProtectedError(
+django.db.models.deletion.ProtectedError: ("Cannot delete some instances of model 'Course' because they are referenced through protected foreign keys: 'Student.course'.", {<Student: Student object (2)>})
+[18/Dec/2026 09:34:44] "DELETE /course/?id=1 HTTP/1.1" 500 90741
+```
+
+   结合堆栈与 PyCharm 快速修复提示，确认其可通过 `from django.db.models import ProtectedError` 导入（底层定义位于 `django.db.models.deletion`）。
+
+确认导包路径后，我们在 `course/views.py` 顶部导入 `ProtectedError`，并在 `CourseView.delete` 中完成异常捕获与业务提示返回（此时方法上方仍保留原有的 `# TODO 没有考虑业务关联` 注释）：
 
 ```python
+from django.db import IntegrityError
+from django.db.models import ProtectedError
+...
+
+    # TODO 没有考虑业务关联
     def delete(self, request):
         id = request.GET.get('id')
         try:
@@ -48,9 +79,13 @@ django.db.models.deletion.ProtectedError: ("Cannot delete some instances of mode
             return CustomerUtils.response_json_data(ResponseResult.failure(message="课程被占用"))
 ```
 
-随后打开 `clazz/views.py`，删除此前预留的 `# TODO` 注释并导入 `ProtectedError`，在 `ClazzView.delete` 中补全同样的拦截逻辑：
+随后切换到 `clazz/views.py`，删掉此前预留的 `# TODO 删除班级信息时 暂未考虑业务关联` 注释，同样导入 `from django.db.models import ProtectedError`，并在 `ClazzView.delete` 中实现外键占用拦截：
 
 ```python
+from django.db import IntegrityError
+from django.db.models import Q, ProtectedError
+...
+
     def delete(self, request):
         id = request.GET.get('id')
         try:
@@ -62,24 +97,24 @@ django.db.models.deletion.ProtectedError: ("Cannot delete some instances of mode
 
 ##### 5.3 `# TODO` 标记工程规范与联调验证
 
-在编写业务代码时，如果某处边界条件（例如本次删课、删班时的外键占用校验）暂未完善，建议在对应方法上方写上 `# TODO 说明文本` 作为待办标记：
+在编写业务代码时，如果某些边界校验或关联处理暂未完成（例如此前在删课、删班处暂未处理外键关联），建议在对应方法上方标注 `# TODO 说明文本` 作为待办标记：
 
-- 打开 PyCharm 底部工具栏的 `TODO` 视图，IDE 会自动扫描当前项目下的所有待办项（例如演示中在 `course/views.py` 第 46 行第 7 列识别出 `# TODO 没有考虑业务关联`）。
-- 相比普通注释，点击 `TODO` 列表条目可以直接跳转定位到需要补全或优化的精确代码行，避免遗忘技术债；待逻辑补全后再及时移除 `# TODO` 注释。
+- 打开 PyCharm 底部工具栏的 `TODO` 视图，IDE 会自动扫描整个项目中的待办注释。例如此时在 `TODO` 面板中即可看到 `course\views.py` 的 `(46, 7) # TODO 没有考虑业务关联` 条目，点击条目即可直接跳转定位到对应代码行，避免后续遗漏。
+- 待相关逻辑补充完成后，再将已解决的 `# TODO` 注释删除；因此我们在演示完 `TODO` 面板后，也将 `course/views.py` 中的 `# TODO 没有考虑业务关联` 清理掉。
 
-最后回到前端页面验证删除效果：
-- 在课程管理页删除 `AI应用开发`，前端正确弹出错误提示 `"课程被占用"`。
-- 在班级管理页删除 `clazz03`，前端正确弹出错误提示 `"班级被占用"`，不再出现 `500` 崩溃。
+最后回到前端浏览器验证删除拦截效果：
+- 在课程管理页点击删除 `AI应用开发` 并确认，页面顶部正确弹出错误提示 `"课程被占用"`。
+- 在班级管理页点击删除 `clazz03` 并确认，页面顶部正确弹出错误提示 `"班级被占用"`，不再出现 `500` 报错。
 
 ---
 
-#### 六、`el-upload` 拖拽上传配置与 `uploadServer` 导入链路排错
+#### 六、el-upload 拖拽上传配置与 uploadServer 导入链路排错（06:59 - 20:45）
 
 ##### 6.1 Element UI `Upload` 上传组件文档要点解析
 
-完成班级、课程与学生的基础增删改查后，我们开始实现学生页面的 Excel 批量导入功能。前端点击「导入」按钮后会弹出上传对话框，其底层采用 Element UI 的 `el-upload` 组件。
+完成班级、课程与学生的基础增删改查后，我们开始开发学生列表页的 Excel 批量导入功能。前端点击「导入」按钮后会弹出上传对话框，其核心基于 Element UI `2.15.14` 的 `el-upload` 组件实现。
 
-先查看 Element UI `2.15.14` 官方文档中「拖拽上传」示例（只读参考模板）：
+先查阅 Element UI 官方文档中「拖拽上传」的参考写法（只读模板）：
 
 ```
 <el-upload
@@ -93,21 +128,25 @@ django.db.models.deletion.ProtectedError: ("Cannot delete some instances of mode
 </el-upload>
 ```
 
-结合文档 `Attribute` 参数表，本节重点关注如下核心属性与回调钩子：
+结合文档 `Attribute` 参数表，本节重点关注以下属性与钩子：
 
 | 属性 / 钩子 | 类型 | 默认值 | 作用说明 |
 | :--- | :--- | :--- | :--- |
-| `action` | `string` | `—` | 必选参数，文件拖拽或选择后自动提交的后端上传接口地址 |
-| `drag` | `boolean` | `false` | 是否启用拖拽上传 |
+| `action` | `string` | `—` | 必选参数，文件拖拽或选择后自动提交的上传接口地址 |
+| `headers` | `object` | `—` | 设置上传的请求头部 |
 | `multiple` | `boolean` | `—` | 是否支持多选文件 |
-| `name` | `string` | `file` | 上传请求中附带的文件字段名（决定后端接收参数键名） |
+| `data` | `object` | `—` | 上传时附带的额外参数 |
+| `name` | `string` | `file` | 上传的文件字段名（决定后端接收参数键名） |
+| `with-credentials` | `boolean` | `false` | 支持发送 cookie 凭证信息 |
+| `show-file-list` | `boolean` | `true` | 是否显示已上传文件列表 |
+| `drag` | `boolean` | `false` | 是否启用拖拽上传 |
 | `on-success` | `function(response, file, fileList)` | `—` | 文件上传成功时的回调钩子 |
 | `on-error` | `function(err, file, fileList)` | `—` | 文件上传失败时的回调钩子 |
-| `on-progress` | `function(event, file, fileList)` | `—` | 文件上传过程中的进度回调钩子 |
+| `on-progress` | `function(event, file, fileList)` | `—` | 文件上传时的进度回调钩子 |
 
 ##### 6.2 现有 `el-upload` 对话框骨架与 `uploadServer` 拼接剖析
 
-查看开课前项目中已预置的 `src/views/student/index.vue` 导入弹窗骨架（此处仅作只读结构解析，未作修改）：
+查看开课前 `src/views/student/index.vue` 中已预置的导入弹窗模板（只读结构解析，未改动功能代码）：
 
 ```
     <div class="upload">
@@ -131,7 +170,7 @@ django.db.models.deletion.ProtectedError: ("Cannot delete some instances of mode
     </div>
 ```
 
-在同文件的 `<script>` 部分，`uploadServer` 从全局配置导入并拼接具体业务路径：
+在同文件的 `<script>` 部分，`uploadServer` 从全局配置文件导入并在 `data()` 中拼接具体业务接口路径：
 
 ```
 import {uploadServer} from '@/settings'
@@ -141,34 +180,61 @@ import {uploadServer} from '@/settings'
       uploadServer: uploadServer + '/student/?action=import',
 ```
 
-由于 `el-upload` 内部自带上传请求机制、并未复用封装好的 Axios 实例，后续部署环境切换时服务器地址可能变化。把基础地址抽离到全局配置文件 `src/settings.js` 中，与业务接口前缀解耦，可以避免日后修改时逐个组件翻找硬编码地址。
-
-查看开课前 `src/settings.js` 中的原占位配置（只读对比）：
+由于 `el-upload` 内部自带异步上传机制、并未复用封装好的 Axios 实例，为了避免把服务器地址硬编码在组件里导致后续部署切换环境时逐一修改，项目将基础服务器地址抽离到了全局配置 `src/settings.js` 中。查看开课前 `src/settings.js` 的原配置（只读对比）：
 
 ```
 //  第三方服务器的地址
   uploadServer:''
 ```
 
-##### 6.3 导入链路现场两连踩坑排查实录
+##### 6.3 导入链路现场排错实录
 
-为了确认 `el-upload` 实际发出的请求方法并打通前后端联通，我们在桌面新建空白工作表并重命名为 `students.xlsx`，随后开始联调，现场依次遇到并解决了两个典型配置错误：
+为了确认 `el-upload` 实际发起的请求方式并打通前后端联通，我们按实操顺序推进配置与联调，现场依次经历了以下几轮修改与排查：
 
-1. **踩坑一：`src/settings.js` 端口误写成 `8080`**
-   - **现象**：配置 `src/settings.js` 时不小心将端口写为 `8080`，重启前后端并在前端拖入 `students.xlsx` 后，页面右上角通过 `uploadError` 钩子中的 `this.$notify.error('数据导入失败')` 弹出 `"数据导入失败"`，后端终端无任何请求日志。
-   - **排查**：打开 Chrome DevTools 的 `Network` 面板查看失败条目，发现 `Request URL` 显示为 `http://localhost:8080/student/?action=import`，而 Django 后端实际监听在 `8000` 端口。
-   - **修复**：修改 `src/settings.js`，将 `uploadServer` 修正为 `'http://localhost:8000'`：
+1. **配置 `src/settings.js` 时端口误写为 `8080`**
+   我们先修改 `src/settings.js`，准备填写后端服务地址时误将端口写成了 `8080`（同时顺手把 `src/views/student/index.vue` 第 161 行的提示注释从 `/students/import` 改成了 `http://localhost:8000/student/?action=import`）：
+
+```javascript
+//  第三方服务器的地址
+  uploadServer:'http://localhost:8080',
+```
+
+2. **桌面创建空白 `students.xlsx` 并首次触发上传失败**
+   我们在桌面新建空白 Excel 文件并命名为 `students.xlsx`，打开 Chrome DevTools 的 `Network` 面板，在学生管理页点击「导入」并拖入 `students.xlsx`。界面未有预期成功提示，DevTools `Network` 面板显示 `student/?action=import` 状态为 `(failed) net::ERR_CONNECTION_REFUSED`。此时我们首先以为是因为后端还没有编写对应的 `import` 接口，想先在后端补一个临时测试分支来验证它发起的是 `POST` 还是 `GET` 请求。
+
+3. **误将 `action == 'import'` 写进 `clazz/views.py`**
+   回到 PyCharm 后，我们误在 `clazz/views.py` 的 `ClazzView.post` 中添加了 `elif action == 'import':` 测试分支：
+
+```python
+        elif action == 'import':
+            print("文件上传请求已接收")
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+   随后返回前端再次拖入 `students.xlsx`，页面右上角通过 `uploadError` 钩子弹出 `"数据导入失败"`；重启后端与前端服务后再次上传，依然提示 `"数据导入失败"`，且后端终端无任何请求打印。
+
+4. **定位 `Network` 中的 `8080` 端口错误并修正 `src/settings.js`**
+   再次点开 Chrome DevTools `Network` 中失败的 `student/?action=import` 条目查看 `Headers`，发现 `Request URL` 竟然是 `http://localhost:8080/student/?action=import`，而 Django 后端运行在 `8000` 端口。立即修改 `src/settings.js` 修正端口：
 
 ```javascript
 //  第三方服务器的地址
   uploadServer:'http://localhost:8000',
 ```
 
-2. **踩坑二：后端 `action == 'import'` 分支错放位置与错用请求方法**
-   - **现象 1**：修正端口后再次上传，`Network` 中已能看到 `OPTIONS` 预检请求及 `Request URL: http://localhost:8000/student/?action=import`、`Request Method: POST`，但状态码返回 `500 Internal Server Error`，后端终端依旧未打印预期日志。
-   - **排查 1**：检查 PyCharm 编辑区发现，刚才误将 `elif action == 'import':` 写进了 `clazz/views.py` 的 `ClazzView.post` 中，而前端请求的是 `/student/` 路由。
-   - **现象 2**：删掉 `clazz/views.py` 中的误写代码，切回 `student/views.py` 后，又顺手把 `elif action == 'import':` 贴到了 `StudentView.get` 方法里；由于 `el-upload` 默认发起 `POST` 请求，请求依然无法命中分支。
-   - **修复**：将 `action == 'import'` 分支移入 `student/views.py` 的 `StudentView.post` 中并先返回成功响应验证联通：
+5. **重新上传触发 `500` 与 `ValueError` 堆栈，发现接口写错视图类**
+   修正 `src/settings.js` 后再次上传 `students.xlsx`，`Network` 中已能看到 `OPTIONS` 预检请求返回 `200 OK`，紧随其后的 `POST http://localhost:8000/student/?action=import` 却返回了 `500`；查看后端 PyCharm 终端报错如下：
+
+```
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\core\handlers\base.py", line 332, in check_response
+    raise ValueError(
+ValueError: The view student.views.view didn't return an HttpResponse object. It returned None instead.
+[18/Dec/2026 09:50:12] "POST /student/?action=import HTTP/1.1" 500 69763
+```
+
+   回到 PyCharm 检查才发现，刚才把 `elif action == 'import':` 错写到了 `clazz/views.py` 的 `ClazzView.post` 中，导致 `StudentView.post` 未匹配到任何分支而返回了 `None`。
+
+6. **从 `StudentView.get` 挪回 `StudentView.post` 并验证 `200 OK`**
+   删掉 `clazz/views.py` 中的误写代码后，切换到 `student/views.py` 时一度顺手将 `elif action == 'import':` 贴进了 `StudentView.get`；随即意识到刚刚 `Network` 已明确显示请求方法为 `POST`，于是将其移入 `StudentView.post` 中：
 
 ```python
     def post(self, request):
@@ -182,7 +248,15 @@ import {uploadServer} from '@/settings'
             return CustomerUtils.response_json_data(ResponseResult.success())
 ```
 
-重新上传后，前端 `Network` 中 `student/?action=import` 返回 `200 OK`，后端终端成功输出 `"文件上传请求已接收"`。确认链路畅通后，我们在 `StudentView.post` 中把该分支抽离为独立成员方法 `self.student_import(request)`：
+   再次从前端上传 `students.xlsx`，`Network` 中 `POST http://localhost:8000/student/?action=import` 返回 `200 OK`，后端终端也成功打印出请求日志：
+
+```
+文件上传请求已接收
+[18/Dec/2026 09:51:41] "POST /student/?action=import HTTP/1.1" 200 54
+```
+
+7. **抽离 `self.student_import(request)` 成员方法**
+   确认上传请求链路完全畅通后，我们在 `StudentView.post` 中将 `import` 分支抽离为独立方法 `self.student_import(request)`，并先用 `pass` 占位：
 
 ```python
     def post(self, request):
@@ -193,26 +267,42 @@ import {uploadServer} from '@/settings'
             return self.student_page(request)
         elif action == 'import':
             return self.student_import(request)
+...
+    # 批量导入
+    def student_import(self, request):
+        pass
 ```
 
 ---
 
-#### 七、后端接收上传文件与 `pandas` 解析 Excel 学生表行数据
+#### 七、后端接收上传文件与 pandas 解析 Excel 学生表行数据（20:46 - 31:20）
 
 ##### 7.1 通过 `request.FILES.get('file')` 接收上传文件
 
-创建 `student_import(self, request)` 方法后，先梳理批量导入的 3 个核心步骤注释：
+创建 `student_import(self, request)` 方法后，我们先在方法内写好批量导入的 3 步注释骨架：
 1. `# 接收excel文件`
 2. `# 解析excel文件中的数据`
 3. `# 添加数据到数据库`
 
-因为 Element UI `<el-upload>` 的 `name` 属性默认值为 `file`，Django 后端可直接通过 `request.FILES.get('file')` 拿到上传的文件对象。
+由于 Element UI `<el-upload>` 组件的 `name` 属性默认值为 `'file'`，Django 后端可以直接通过 `request.FILES.get('file')` 获取前端上传的文件对象：
+
+```python
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+
+        # 添加数据到数据库
+        print("文件上传请求已接收")
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
 
 ##### 7.2 安装并导入 `pandas` 与 `pd.read_excel` 初步解析
 
-读取 Excel 表格我们引入数据分析库 `pandas`。在 PyCharm 终端执行安装时遇到一个小插曲：
+接下来需要解析上传的 Excel 文件，我们选择使用 `pandas` 库。在 PyCharm 终端执行安装时发生了一个小插曲：
 
-1. **包名漏写 `s` 误输入**：最初执行了 `pip install panda`，终端尝试拉取 `panda-0.3.1.tar.gz (5.8 kB)`，发现拼写错误后立即按下中断，终端输出如下：
+1. **包名少写字母 `s` 误输入**：最初误输入了 `pip install panda`，看到终端开始下载 `panda-0.3.1.tar.gz (5.8 kB)` 时发现拼写不对，立即手动中断了安装：
 
 ```
 (django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip install panda
@@ -223,13 +313,13 @@ Collecting panda
 ERROR: Operation cancelled by user
 ```
 
-2. **执行正确安装命令**：补全包名执行安装命令：
+2. **执行正确的 `pip install pandas`**：补全包名后执行安装命令：
 
 ```bash
 pip install pandas
 ```
 
-终端显示当前 Conda 环境 `django_vue_back` 中已预装 `pandas (2.3.3)` 及其依赖包：
+   终端显示当前虚拟环境 `django_vue_back` 中已安装 `pandas (2.3.3)` 及其依赖：
 
 ```
 Requirement already satisfied: pandas in d:\anaconda3\envs\django_vue_back\lib\site-packages (2.3.3)
@@ -240,12 +330,13 @@ Requirement already satisfied: tzdata>=2022.7 in d:\anaconda3\envs\django_vue_ba
 Requirement already satisfied: six>=1.6 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from python-dateutil>=2.8.2->pandas) (1.17.0)
 ```
 
-> [!TIP]
-> 在 `pip install` 时务必核对完整包名 `pandas`；若误装错包或出现依赖拉取异常，第一时间中止安装并改用正确包名重新确认环境即可。
-
-在 `student/views.py` 顶部导入 `import pandas as pd` 后，于 `student_import` 中先通过 `pd.read_excel(file)` 读取为 `DataFrame` 对象 `df`，再使用 `df.iterrows()` 逐行遍历打印索引与行数据验证读取效果：
+随后我们在 `student/views.py` 文件顶部导入 `import pandas as pd`，并在 `student_import` 中调用 `df = pd.read_excel(file)` 读取 Excel 生成 `DataFrame`，再通过 `df.iterrows()` 遍历打印行索引 `index` 与行对象 `row` 验证解析结果：
 
 ```python
+import pandas as pd
+...
+
+    # 批量导入
     def student_import(self, request):
         # 接收excel文件
         file = request.FILES.get('file')
@@ -260,7 +351,7 @@ Requirement already satisfied: six>=1.6 in d:\anaconda3\envs\django_vue_back\lib
 
 ##### 7.3 构造 `students.xlsx` 测试表与逐行字段提取验证
 
-为了测试解析效果并覆盖后续入库所需全部字段，我们打开桌面 `students.xlsx` 编写表头与 3 条测试数据。填写过程中一度关闭过后端服务、又重启登录系统核对了当前数据库中已存在的班级名（`clazz03`）与课程名（`AI应用开发`），最终保存的测试表内容如下：
+为了实际测试 Excel 解析效果，我们打开桌面的空白 `students.xlsx` 填写表头与 3 条学生测试数据。在填写班级和课程列时，由于此前关闭了后端服务导致前端列表无数据，我们先重新启动后端并登录系统核对了当前数据库中已有的合法班级名（`clazz03`）和课程名（`AI应用开发`），并将测试过程中临时多填的 `clazz05` 改回 `clazz03`、将第 2 条记录性别改为 `女`，最终保存的 `students.xlsx` 内容如下：
 
 | 学号 | 姓名 | 年龄 | 性别 | 班级 | 课程 | 入学时间 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -268,7 +359,7 @@ Requirement already satisfied: six>=1.6 in d:\anaconda3\envs\django_vue_back\lib
 | `20260021` | `student21` | `22` | `女` | `clazz03` | `AI应用开发` | `2026/12/11` |
 | `20260022` | `student22` | `23` | `男` | `clazz03` | `AI应用开发` | `2026/12/12` |
 
-重新从前端上传 `students.xlsx` 后，后端终端打印出 `df.iterrows()` 的完整遍历结果（`index` 与 Pandas `Series` 对象，`入学时间` 自动解析为带时分秒的日期时间格式）：
+回到前端点击「导入」并选择 `students.xlsx` 上传，PyCharm 后端终端成功打印出 `df.iterrows()` 遍历得到的每一行 `Series` 数据（日期自动解析为 `YYYY-MM-DD 00:00:00` 格式）：
 
 ```
 Name: 0, dtype: object
@@ -292,14 +383,14 @@ Name: 2, dtype: object
 [18/Dec/2026 10:00:46] "POST /student/?action=import HTTP/1.1" 200 54
 ```
 
-接着在 `for index, row in df.iterrows():` 中改用中文列名按字段精准提取并打印：
+接着在 `student/views.py` 中调整遍历打印语句，直接按表头中文列名精确提取每行中的 7 个字段值（不需要使用 `index`）：
 
 ```python
         for index, row in df.iterrows():
             print(row["学号"], row["姓名"], row["年龄"], row["性别"], row["班级"], row["课程"], row["入学时间"])
 ```
 
-再次上传 `students.xlsx` 验证，终端清晰输出 3 行拆分后的字段值与 `200` 成功状态码：
+再次在前端上传 `students.xlsx` 验证，后端终端清晰输出拆分后的 3 行字段与 `200` 成功响应：
 
 ```
 20260020 student20 21 男 clazz03 AI应用开发 2026-12-10 00:00:00
@@ -311,17 +402,39 @@ Name: 2, dtype: object
 
 ---
 
-#### 八、构建 `student_dict` 数据清洗映射与外键名称前置梳理
+#### 八、构建 student_dict 数据清洗映射与外键名称前置梳理（31:21 - 38:02）
 
 ##### 8.1 批量数据结构设计与直映射字段清洗
 
-拿到每一行的原始中文列值后，还不能直接写入 `Student` 表：
-- Excel 中的 `性别` 为 `"男"` / `"女"`，而数据库字段 `student_gender` 存储的是数值 `1` / `2`。
-- Excel 中的 `班级`、`课程` 为名称文本，而 `Student` 模型外键入库需要的是关联的 `clazz_id`、`course_id`；并且批量导入前必须校验表格内填写的班级和课程是否真实存在、是否处于停用/停课状态，只要存在任意一条不可用数据，循环就应当及时终止并返回失败提示。
+能够按列名逐行读取数据后，这些原始中文列值还不能直接写入 `Student` 数据表：
+- Excel 中的 `性别` 是 `"男"` / `"女"` 字符串，而数据库字段 `student_gender` 约定使用数值 `1` / `2` 存储。
+- Excel 中的 `班级` 和 `课程` 是名称文本，而 `Student` 模型外键需要存入对应的主键 ID；并且入库前必须判断表格中的班级、课程是否真实存在以及是否处于停课/结课状态——只要任意一行出现不可用数据，就应当终止导入并直接返回失败，确保整批数据的有效性。
 
-为此，我们在循环外层声明列表 `students = list()` 收集清洗并校验通过的学生数据字典；在每次遍历内部声明单条学生字典 `student = dict()`（即单行 `student_dict` 映射结构），先完成可直接映射的字段赋值，并通过 Python 三目运算符完成性别转换：
+为此，我们在 `for` 循环外层定义列表 `students = list()` 用于收集后续校验通过的学生数据字典；在每次循环体内部初始化单条学生字典 `student = dict()`，先将可直接映射的 `student_no`、`student_name`、`student_age`、`school_time` 填入字典，并使用 Python 三目运算符将 `性别` 转换为 `1` 或 `2`：
 
 ```python
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+        df = pd.read_excel(file)
+        students = list()
+        for index, row in df.iterrows():
+            student = dict()
+            student["student_no"] = row["学号"]
+            student["student_name"] = row["姓名"]
+            student['student_age'] = row["年龄"]
+            student["school_time"] = row["入学时间"]
+            student["student_gender"] = 1 if row["性别"] == "男" else 2
+```
+
+##### 8.2 外键名称提取与入库校验前置梳理
+
+在完成直映射字段清洗后，我们在 `for` 循环内继续提取出待查库的班级名称变量 `clazz_name = row["班级"]` 与课程名称变量 `course_name = row["课程"]`，并写好对应的查询与入库注释占位，得到本节结束时 `student_import` 的完整代码结构：
+
+```python
+    # 批量导入
     def student_import(self, request):
         # 接收excel文件
         file = request.FILES.get('file')
@@ -347,10 +460,7 @@ Name: 2, dtype: object
         return CustomerUtils.response_json_data(ResponseResult.success())
 ```
 
-##### 8.2 外键名称提取与下阶段入库校验思路
-
-在本节末尾，我们已在循环内提取好外键关联所需的名称变量 `clazz_name = row["班级"]` 与 `course_name = row["课程"]`，并预留好查询注释，为下一节继续完善批量入库梳理出清晰路径：
-
-1. 根据 `clazz_name` 查询 `Clazz` 表、根据 `course_name` 查询 `Course` 表，校验对应记录是否存在以及班级/课程状态是否可用；若存在无效或停课数据则直接中断并返回错误提示。
-2. 校验通过后，将查到的 `clazz_id` 与 `course_id` 补写入 `student` 字典，并追加至 `students` 列表。
-3. 待全部行校验收集完成后，再统一批量写入 `Student` 数据表，保证导入数据的完整性与一致性。
+至此，单条 `student` 映射字典与外键名称前置提取已全部搭好框架，明确了接下来的实现思路：
+1. 在循环内依据 `clazz_name` 与 `course_name` 查询数据库校验对应班级和课程是否存在且处于可用状态，一旦遇到不存在或不可用的记录即刻结束并返回失败提示。
+2. 校验通过后将查到的班级 ID 与课程 ID 补充进 `student` 字典，并加入 `students` 列表。
+3. 待全部行数据收集完毕后，再统一写入 `Student` 数据表。
