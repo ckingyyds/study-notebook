@@ -1,23 +1,9 @@
-### 第3节：Student 批量导入事务控制与 OpenPyXL 及 Fetch/Blob 导出实现
-
-#### 本节推进脉络总览
-
-本节（约 `44m44s`）紧接上一节 `student_import` 中已完成解析的 Excel 行字典，沿时间线推进「批量导入校验与事务控制落地」以及「条件导出前后端启步」两大主线：
-
-| 时间段 | 核心环节 | 涉及文件 / 模块 | 关键产出与结论 |
-| :--- | :--- | :--- | :--- |
-| `00:00 - 07:35` | 班级与课程存在性及开停课状态校验 | `student/views.py`、`kgc2617` (`clazz` / `course`) | 弃用 `.get()` 改用 `.filter().first()`，核查 `state` / `course_state` 状态字段并收集外键 ID |
-| `07:36 - 15:07` | `bulk_create` 批量写入与事务源码剖析 | `student/views.py`、`django/db/models/query.py` | 舍弃逐条 `.save()`，剖析 `with transaction.atomic(...)` 自动事务管理机制 |
-| `15:07 - 20:03` | 前端导入回调解注与首次 `AttributeError` 排错 | `src/views/student/index.vue`、`student/views.py` | 解开 `uploadSuccess`；排查 `'dict' object has no attribute '_is_pk_set'`，封装 `Student(**student)` 并补充 `batch_size=10` |
-| `20:03 - 27:48` | `IntegrityError` 捕获与 3 类失败场景全测 | `student/views.py`、`students.xlsx` | `try...except IntegrityError` 捕获学号重复；实测重复学号回滚、不存在课程、已结课班级 3 类拦截 |
-| `27:49 - 35:25` | 前端 `fetch` 二进制流接收与 `file-saver` 下载 | `src/views/student/index.vue` | 绕开 `axios` 拦截器使用 `fetch` + `response.blob()`，安装并引入 `file-saver` (`saveAs`) |
-| `35:26 - 44:44` | 后端 `student_export` 检索与 `openpyxl` 初始化 | `student/views.py` (`get`、`student_export`) | 分发 `action == 'export'`，改用 `request.GET.get(...)`；安装 `openpyxl` 并创建 `Workbook`、表名与表头 |
 
 ---
 
-#### 九、导入行数据的班级与课程存在性及开停课状态前置校验（00:00 - 07:35）
+### 十三、导入行数据的班级与课程存在性及开停课状态前置校验（00:00 - 07:35）
 
-##### 9.1 `Clazz` 存在性校验：放弃 `.get()` 而改用 `.filter().first()`
+#### 13.1 `Clazz` 存在性校验：放弃 `.get()` 而改用 `.filter().first()`
 
 在 `StudentView.student_import` 中，我们已经通过 `request.FILES.get('file')` 接收上传的 Excel 文件，并用 `pd.read_excel(file)` 解析出 `DataFrame` 逐行遍历：
 
@@ -36,7 +22,7 @@
             return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{clazz_name}班级不存在"))
 ```
 
-##### 9.2 核查数据库状态字段并补全班级/课程状态与外键 ID 校验
+#### 13.2 核查数据库状态字段并补全班级/课程状态与外键 ID 校验
 
 确认班级存在后，接下来需要判断该班级是否已经结课（以及后续课程是否已经停课）。我们先在 PyCharm 中查看模型字段名（`Clazz` 的状态字段为 `state`），随后打开 Navicat Premium 查看 `kgc2617` 库中 `clazz` 与 `course` 两张表的实际记录格式：
 
