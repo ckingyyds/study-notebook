@@ -228,6 +228,16 @@ from django.db import IntegrityError
    刷新列表后总数仍保持 `共7条`，证实异常回滚生效、无任何脏数据写入。
 
 报错可读性不高,我这里用字符串截取把学号取出来放到报错信息上
+```python
+try:  
+    # 批量新增  默认有事务管理   batch_size  每次新增的数据量  
+    Student.objects.bulk_create(students, batch_size=10)  
+    return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))  
+except IntegrityError as e:  
+    dup_no = str(e).split("'")[1]  
+    print(dup_no)  # 输出：20260020  
+    return CustomerUtils.response_json_data(ResponseResult.failure(message=f"学号{dup_no}有重复,导入失败"))
+```
 
 
 2. **场景二：课程不存在拦截**
@@ -250,9 +260,9 @@ clazz02班级已结课
 
 ---
 
-#### 十一、前端 fetch + file-saver 接收二进制流与条件导出设计（27:49 - 35:25）
+### 十五、前端 fetch + file-saver 接收二进制流与条件导出设计（27:49 - 35:25）
 
-##### 11.1 为什么导出改用原生 `fetch` + `response.blob()` 而非 `axios`
+#### 15.1 为什么导出改用原生 `fetch` + `response.blob()` 而非 `axios`
 
 完成导入后，我们开始开发查询栏的「导出」功能：支持带条件导出（复用搜索表单的姓名、班级、课程条件）与无条件全量导出（条件全空时导出全部学生）。
 
@@ -274,7 +284,7 @@ clazz02班级已结课
 
 这里有一个核心响应格式差异：此前的接口返回的都是 JSON 数据，而文件导出接口**后端返回的是 Excel 文件的二进制流**。由于项目中全局封装的 `axios` 实例配置了专门解包 JSON 结构的请求与响应拦截器，直接用它接收二进制下载流非常不便。因此这里采用 ES6 原生提供的异步请求函数 `fetch` 独立发起 GET 请求，并在拿到 `response` 后通过 `await response.blob()` 将响应体读取为二进制 `Blob` 对象。
 
-##### 11.2 安装并引入 `file-saver` 完成文件保存
+#### 15.2 安装并引入 `file-saver` 完成文件保存
 
 拿到二进制 `Blob` 数据后，直接看它是一堆不可读的字节流，需要将其保存为浏览器下载的 `.xlsx` 文件。我们在 WebStorm 终端按下 `Ctrl+C` 中断开发服务器，执行安装命令：
 
