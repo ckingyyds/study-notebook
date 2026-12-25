@@ -120,40 +120,7 @@ ValueError: Invalid format string
 ```
 
 ---
-
-### 十八、导入导出全技术栈复盘、考勤管理独立实践与七牛云资源中心预告（11:47 - 15:43）
-
-#### 18.1 学生模块批量导入导出全栈闭环复盘
-
-至此，`基础管理` 下的 `课程管理`、`班级管理` 与 `学生管理`（增删改查、批量导入、按条件二进制导出）核心业务已全部贯通。我们对本模块横跨前后端的导入导出技术栈做一次系统复盘：
-
-```
-[ 批量导入闭环 ]
-前端上传 .xlsx ──> Django 接收文件 ──> pandas 解析表格并校验 ──> 封装 Student 模型
-                                                                      │
-                                      Student.objects.bulk_create(...) ◄┘
-                                      (内部自带事务控制，无需手工开事务)
-
-[ 条件导出闭环 ]
-前端搜索框填条件 ──> fetch("/student/?action=export&...")
-                         │
-                         ▼
-后端 Q() 拼接过滤条件 ─> Student.objects.filter(q).all() ─> openpyxl 写入 Workbook
-                                                                      │
-前端 file-saver: saveAs(blob, "students.xlsx") ◄── HttpResponse(vnd.ms-excel)
-     │
-     └─ 可扩展：将固定文件名 'students.xlsx' 替换为结合系统 datetime 生成的动态文件名
-```
-
-- **导入侧要点**：后端依赖 `pandas` 解析 Excel，封装为模型实例列表；事务一致性在手动验证后进一步收口为 ORM 的批量创建方法 `bulk_create`，该方法内部已囊括事务控制，不必再显式手动管理事务。
-- **导出侧要点**：后端通过 `openpyxl` 构建工作簿并将 `HttpResponse` 的 `content_type` 设为 `"application/vnd.ms-excel"`，执行 `wb.save(response)` 以二进制形式响应；前端利用 `fetch` 的 `response.blob()` 获取二进制数据，再调用 `file-saver` 的 `saveAs(blob, 'students.xlsx')` 保存为本地 Excel（后续优化时可结合系统当前 `datetime` 动态拼接文件名）。
-
-#### 18.2 `考勤管理`独立实战设计与关联建模要点
-
-点击左侧菜单 `基础管理 -> 考勤管理`（前端路由 `http://localhost:9528/#/base/attendance`），可以看到该子模块留作我们独立完成实战训练：
-
-1. **参照前端组件逆推后端模型**：后续会把`考勤管理`对应的前端页面与表单组件补充进工程。我们需要根据前端页面所需的数据结构、表单字段格式与字段命名来设计 Django 后端模型（`models.py`）和数据库表结构，确保前后端字段名与数据格式保持高度统一。
-2. **核心考察点——多表业务关联**：前面我们已经实操了`课程管理`、`班级管理`与`学生管理`之间的外键关联设计。设计`考勤管理`时，要重点思考它与学生、班级、课程等已有模块之间的业务关联关系，独立完成模型关联、数据校验与接口处理。
+删除自己写了
 
 #### 18.3 `资源中心`架构区分与七牛云（`qiniu.com`）前置注册规划
 
