@@ -1,7 +1,7 @@
 
 ---
 
-### 十三、导入行数据的班级与课程存在性及开停课状态前置校验（00:00 - 07:35）
+### 十三、导入行数据的班级与课程存在性及开停课状态前置校验
 
 #### 13.1 `Clazz` 存在性校验：放弃 `.get()` 而改用 `.filter().first()`
 
@@ -77,20 +77,18 @@ id | course_name | course_no | course_time | course_state | created_at          
                 return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{course_name}课程不存在"))
 
             if not course.course_state:
-                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{clazz_name}课程已停课"))
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{course_name}课程已停课"))
             student["course_id"] = course.id
 
             students.append(student)
 ```
 
-> [!WARNING]
-> 第 117 行复用上方代码时保留了 `{clazz_name}`，实际提示成了 `f"{clazz_name}课程已停课"`。维护时建议将其修正为 `f"{course_name}课程已停课"`，以保证错误提示文本与课程字段一致。
 
 ---
 
-#### 十、bulk_create 事务机制解析、实例封装排错与异常回滚全测（07:36 - 27:48）
+### 十四、bulk_create 批量新增、实例封装排错与异常回滚全测
 
-##### 10.1 弃用逐条 `.save()` 循环，剖析 `bulk_create` 底层事务源码
+#### 14.1 弃用逐条 `.save()` 循环，剖析 `bulk_create` 底层事务源码
 
 当 `for index, row in df.iterrows():` 循环结束后，`students` 列表就收集齐了全部待入库的学生信息。如果按照常规单条保存思路编写如下循环：
 
@@ -104,23 +102,7 @@ id | course_name | course_no | course_time | course_state | created_at          
 
 我们希望整批数据满足事务语义——**要么全部成功，要么全部失败**。为此我们弃用逐条 `.save()`，改用 Django ORM 提供的批量新增方法 `Student.objects.bulk_create(students)`。点进 Django 源码 `django/db/models/query.py` 的 `QuerySet.bulk_create`（第 747 行定义，核心执行逻辑位于第 801–815 行），可以看到其内部实现：
 
-```
-        self._for_write = True
-        fields = [f for f in opts.concrete_fields if not f.generated]
-        objs = list(objs)
-        self._prepare_for_bulk_create(objs)
-        with transaction.atomic(using=self.db, savepoint=False):
-            objs_without_pk, objs_with_pk = partition(lambda o: o._is_pk_set(), objs)
-            if objs_with_pk:
-                returned_columns = self._batched_insert(
-                    objs_with_pk,
-                    fields,
-                    batch_size,
-                    on_conflict=on_conflict,
-                    update_fields=update_fields,
-                    unique_fields=unique_fields,
-                )
-```
+略源码
 
 从源码中可以清晰确认两点：
 1. `bulk_create` 会先调用 `self._prepare_for_bulk_create(objs)` 对传入的对象列表做预处理。
@@ -134,7 +116,7 @@ id | course_name | course_no | course_time | course_state | created_at          
         return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
 ```
 
-##### 10.2 解开前端 `src/views/student/index.vue` 的 `uploadSuccess` 回调
+#### 14.2 解开前端 `src/views/student/index.vue` 的 `uploadSuccess` 回调
 
 准备从前端页面发起测试上传前，此时表格中已有 `4` 条数据（`student5`、`student3`、`student2`、`student1`），而桌面 `students.xlsx` 中准备了 `3` 条新数据。为了在上传完成后能看到提示、关闭弹窗并自动刷新列表，我们先打开 `src/views/student/index.vue`。
 
@@ -176,7 +158,7 @@ id | course_name | course_no | course_time | course_state | created_at          
 
 需要特别注意这里的设计原因：`<el-upload>` 是通过 `:action="uploadServer"` 以组件默认表单形式发请求的，**没有经过项目封装的 `axios` 请求/响应拦截器**。因此我们在 `uploadSuccess` 中必须自己判断 `response.code == 20000` 来分别调用 `this.$notify.success` 或 `this.$notify.error`，再关闭弹窗 `this.uploadDialogFormVisible = false` 并调用 `this.tableDataPage()` 重载表格；当后端抛出未捕获异常返回 HTTP 500 等错误状态码时，则会触发 `uploadError` 弹出 `'数据导入失败'`。
 
-##### 10.3 首次上传踩坑：`AttributeError` 报错、`Student(**student)` 封装与 `batch_size=10`
+#### 14.3 首次上传踩坑：`AttributeError` 报错、`Student(**student)` 封装与 `batch_size=10`
 
 回到前端点击「导入」并选择 `students.xlsx` 上传，右上角直接弹出红色错误通知 `数据导入失败`，同时弹窗没有关闭。切回 PyCharm 终端查看完整堆栈：
 
@@ -208,7 +190,7 @@ AttributeError: 'dict' object has no attribute '_is_pk_set'
         return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
 ```
 
-##### 10.4 学号重复 `IntegrityError` 捕获与 3 类异常拦截全场景验证
+#### 14.4 学号重复 `IntegrityError` 捕获与 3 类异常拦截全场景验证
 
 为了检验边界异常与事务回滚是否生效，我们依次进行了 3 组破坏性测试：
 
