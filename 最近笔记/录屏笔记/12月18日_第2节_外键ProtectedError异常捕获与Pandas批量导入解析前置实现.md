@@ -96,7 +96,7 @@ from django.db.models import Q, ProtectedError
 
 ---
 
-#### 六、el-upload 拖拽上传配置与 uploadServer 导入链路排错（06:59 - 20:45）
+### 十、el-upload 拖拽上传配置与 uploadServer 导入链路排错（06:59 - 20:45）
 
 ##### 6.1 Element UI `Upload` 上传组件文档要点解析
 
