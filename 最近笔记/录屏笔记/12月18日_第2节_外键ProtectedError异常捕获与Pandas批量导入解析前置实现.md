@@ -96,7 +96,7 @@ from django.db.models import Q, ProtectedError
 
 ---
 
-### 十、el-upload 拖拽上传配置与 uploadServer 导入链路排错（06:59 - 20:45）
+### 十、el-upload 拖拽上传配置与 uploadServer 导入链路排错
 
 #### 6.1 Element UI `Upload` 上传组件文档要点解析
 
@@ -190,10 +190,15 @@ import {uploadServer} from '@/settings'
 2. **桌面创建空白 `students.xlsx` 并首次触发上传失败**
    我们在桌面新建空白 Excel 文件并命名为 `students.xlsx`，打开 Chrome DevTools 的 `Network` 面板，在学生管理页点击「导入」并拖入 `students.xlsx`。界面未有预期成功提示，DevTools `Network` 面板显示 `student/?action=import` 状态为 `(failed) net::ERR_CONNECTION_REFUSED`。此时我们首先以为是因为后端还没有编写对应的 `import` 接口，想先在后端补一个临时测试分支来验证它发起的是 `POST` 还是 `GET` 请求。
 
-3. **误将 `action == 'import'` 写进 `clazz/views.py`**
-   回到 PyCharm 后，我们误在 `clazz/views.py` 的 `ClazzView.post` 中添加了 `elif action == 'import':` 测试分支：
+3. 将其移入 `StudentView.post` 中：
 
 ```python
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'save':
+            return self.student_save(request)
+        elif action == 'page':
+            return self.student_page(request)
         elif action == 'import':
             print("文件上传请求已接收")
             return CustomerUtils.response_json_data(ResponseResult.success())
@@ -209,32 +214,6 @@ import {uploadServer} from '@/settings'
   uploadServer:'http://localhost:8000',
 ```
 
-5. **重新上传触发 `500` 与 `ValueError` 堆栈，发现接口写错视图类**
-   修正 `src/settings.js` 后再次上传 `students.xlsx`，`Network` 中已能看到 `OPTIONS` 预检请求返回 `200 OK`，紧随其后的 `POST http://localhost:8000/student/?action=import` 却返回了 `500`；查看后端 PyCharm 终端报错如下：
-
-```
-  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\core\handlers\base.py", line 332, in check_response
-    raise ValueError(
-ValueError: The view student.views.view didn't return an HttpResponse object. It returned None instead.
-[18/Dec/2026 09:50:12] "POST /student/?action=import HTTP/1.1" 500 69763
-```
-
-   回到 PyCharm 检查才发现，刚才把 `elif action == 'import':` 错写到了 `clazz/views.py` 的 `ClazzView.post` 中，导致 `StudentView.post` 未匹配到任何分支而返回了 `None`。
-
-6. **从 `StudentView.get` 挪回 `StudentView.post` 并验证 `200 OK`**
-   删掉 `clazz/views.py` 中的误写代码后，切换到 `student/views.py` 时一度顺手将 `elif action == 'import':` 贴进了 `StudentView.get`；随即意识到刚刚 `Network` 已明确显示请求方法为 `POST`，于是将其移入 `StudentView.post` 中：
-
-```python
-    def post(self, request):
-        action = request.GET.get('action')
-        if action == 'save':
-            return self.student_save(request)
-        elif action == 'page':
-            return self.student_page(request)
-        elif action == 'import':
-            print("文件上传请求已接收")
-            return CustomerUtils.response_json_data(ResponseResult.success())
-```
 
    再次从前端上传 `students.xlsx`，`Network` 中 `POST http://localhost:8000/student/?action=import` 返回 `200 OK`，后端终端也成功打印出请求日志：
 
@@ -243,7 +222,7 @@ ValueError: The view student.views.view didn't return an HttpResponse object. It
 [18/Dec/2026 09:51:41] "POST /student/?action=import HTTP/1.1" 200 54
 ```
 
-7. **抽离 `self.student_import(request)` 成员方法**
+5. **抽离 `self.student_import(request)` 成员方法**
    确认上传请求链路完全畅通后，我们在 `StudentView.post` 中将 `import` 分支抽离为独立方法 `self.student_import(request)`，并先用 `pass` 占位：
 
 ```python
@@ -263,9 +242,9 @@ ValueError: The view student.views.view didn't return an HttpResponse object. It
 
 ---
 
-#### 七、后端接收上传文件与 pandas 解析 Excel 学生表行数据（20:46 - 31:20）
+### 十一、后端接收上传文件与 pandas 解析 Excel 学生表行数据（20:46 - 31:20）
 
-##### 7.1 通过 `request.FILES.get('file')` 接收上传文件
+#### 11.1 通过 `request.FILES.get('file')` 接收上传文件
 
 创建 `student_import(self, request)` 方法后，我们先在方法内写好批量导入的 3 步注释骨架：
 1. `# 接收excel文件`
@@ -286,22 +265,12 @@ ValueError: The view student.views.view didn't return an HttpResponse object. It
         return CustomerUtils.response_json_data(ResponseResult.success())
 ```
 
-##### 7.2 安装并导入 `pandas` 与 `pd.read_excel` 初步解析
+#### 11.2 安装并导入 `pandas` 与 `pd.read_excel` 初步解析
 
 接下来需要解析上传的 Excel 文件，我们选择使用 `pandas` 库。在 PyCharm 终端执行安装时发生了一个小插曲：
 
-1. **包名少写字母 `s` 误输入**：最初误输入了 `pip install panda`，看到终端开始下载 `panda-0.3.1.tar.gz (5.8 kB)` 时发现拼写不对，立即手动中断了安装：
 
-```
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip install panda
-Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple
-Collecting panda
-  Downloading panda-0.3.1.tar.gz (5.8 kB)
-  Installing build dependencies ... canceled
-ERROR: Operation cancelled by user
-```
-
-2. **执行正确的 `pip install pandas`**：补全包名后执行安装命令：
+1. **执行`pip install pandas`**：补全包名后执行安装命令：
 
 ```bash
 pip install pandas
@@ -337,7 +306,7 @@ import pandas as pd
         return CustomerUtils.response_json_data(ResponseResult.success())
 ```
 
-##### 7.3 构造 `students.xlsx` 测试表与逐行字段提取验证
+#### 11.3 构造 `students.xlsx` 测试表与逐行字段提取验证
 
 为了实际测试 Excel 解析效果，我们打开桌面的空白 `students.xlsx` 填写表头与 3 条学生测试数据。在填写班级和课程列时，由于此前关闭了后端服务导致前端列表无数据，我们先重新启动后端并登录系统核对了当前数据库中已有的合法班级名（`clazz03`）和课程名（`AI应用开发`），并将测试过程中临时多填的 `clazz05` 改回 `clazz03`、将第 2 条记录性别改为 `女`，最终保存的 `students.xlsx` 内容如下：
 
@@ -390,9 +359,9 @@ Name: 2, dtype: object
 
 ---
 
-#### 八、构建 student_dict 数据清洗映射与外键名称前置梳理（31:21 - 38:02）
+### 十二、构建 student_dict 数据清洗映射与外键名称前置梳理（31:21 - 38:02）
 
-##### 8.1 批量数据结构设计与直映射字段清洗
+#### 12.1 批量数据结构设计与直映射字段清洗
 
 能够按列名逐行读取数据后，这些原始中文列值还不能直接写入 `Student` 数据表：
 - Excel 中的 `性别` 是 `"男"` / `"女"` 字符串，而数据库字段 `student_gender` 约定使用数值 `1` / `2` 存储。
@@ -417,7 +386,7 @@ Name: 2, dtype: object
             student["student_gender"] = 1 if row["性别"] == "男" else 2
 ```
 
-##### 8.2 外键名称提取与入库校验前置梳理
+#### 12.2 外键名称提取与入库校验前置梳理
 
 在完成直映射字段清洗后，我们在 `for` 循环内继续提取出待查库的班级名称变量 `clazz_name = row["班级"]` 与课程名称变量 `course_name = row["课程"]`，并写好对应的查询与入库注释占位，得到本节结束时 `student_import` 的完整代码结构：
 
