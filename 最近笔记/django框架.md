@@ -18553,3 +18553,1489 @@ A 遇到查不到的班级名时，结果是「不筛选」而不是「查无结
 在完成分页检索闭环后，本节末尾也梳理了学生模块的后续推进计划：
 1. **常规增删改与下拉联动**：基于既有流程补全学生“新增”“编辑”“删除”功能；其中新增与编辑弹窗中的“班级”和“课程”不再手工输入文本，而是参考 [src/views/student/index.vue](file:///D:/PythonCode/vue_admin_2617/src/views/student/index.vue) 中预留的 `showAddForm` 逻辑，分别请求班级列表与课程列表接口填充 `clazzs`、`courses` 下拉选框并提交 `clazz_id` 与 `course_id`。
 2. **基于 `pandas` 的 Excel 批量导入导出预告**：结合前端已预留的 `uploadServer + '/student/?action=import'`（`<el-upload>` 拖拽上传 Excel）及 `exportExcel` 注释骨架，后续将引入 `pandas` 读取上传的 Excel 表格数据，解析每行并封装为 `Student` 模型对象完成批量导入入库，同时支持按当前搜索条件导出 `.xlsx` 文件；在多条数据批量导入入库时，工程实践中还需结合数据库事务与异常回滚控制，保证批量写入的原子性与数据一致性。
+
+
+
+---
+
+### 五、学生跨表分页回顾与停课班级/课程下拉禁用设计
+
+#### 5.1 学生模型外键关联与双向名称/ID 转换**回顾**
+
+在开始新增与编辑之前，我们先结合模型设计与 `StudentView.post` 梳理已有的学生列表架构。学生表通过外键分别关联班级与课程模型，且删除策略均为保护模式（`on_delete=models.PROTECT`），确保班级或课程下仍有关联学生时禁止被直接删除。开课前基线模型 `student/models.py` 的核心字段如下：
+
+```
+class Student(models.Model):
+    student_no = models.CharField(max_length=255, unique=True, verbose_name="学号")
+    student_name = models.CharField(max_length=255, verbose_name="名字")
+    student_age = models.IntegerField(default=18, verbose_name="年龄")
+    student_gender = models.IntegerField(default=1)
+    school_time = models.DateField(verbose_name="入学时间")
+    # 数据关联
+    clazz = models.ForeignKey(Clazz, on_delete=models.PROTECT)
+    course = models.ForeignKey(Course, on_delete=models.PROTECT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+```
+
+> [!NOTE]
+> `student_no` 在数据库层设置了 `unique=True` 唯一约束，这为后续合并保存接口触发学号重复时的 `IntegrityError` 异常捕获提供了数据库保障。
+
+回到学生分页查询接口 `StudentView.post`（`student/views.py`），它的查询与返回存在一组互逆的数据转换：前端搜索栏传入的是班级名称和课程名称字符串，但学生表存的是外键 ID；因此查询时先用名称反查 `Clazz` / `Course` 拿到 `id` 拼接 `Q` 条件，组装列表返回时再通过 `student.clazz.clazz_name` 和 `student.course.course_name` 正向关联把 ID 转回名称：
+
+```
+class StudentView(View):
+
+    def post(self, request):
+        user_search = CustomerUtils.get_params(request)
+        student_name = user_search.get("student_name")
+        clazz_name = user_search.get("clazz")
+        course_name = user_search.get("course")
+        print(user_search)
+        q = Q()
+        if student_name.strip():
+            q &= Q(student_name__icontains=student_name)
+
+        if clazz_name.strip():
+            # 根据班级名字查询班级id
+            clazz = Clazz.objects.filter(clazz_name=clazz_name).first()
+            if clazz:
+                q &= Q(clazz_id=clazz.id)
+        if course_name.strip():
+            course = Course.objects.filter(course_name=course_name).first()
+            if course:
+                q &= Q(course_id=course.id)
+
+        students = Student.objects.filter(q).all()
+        student_lst = list()
+        for student in students:
+            student_lst.append({
+                "id": student.id,
+                "student_name": student.student_name,
+                "student_no": student.student_no,
+                "student_age": student.student_age,
+                "student_gender": student.student_gender,
+                "clazz_name": student.clazz.clazz_name,
+                "course_name": student.course.course_name,
+                "school_time": student.school_time,
+            })
+        return CustomerUtils.response_page_data(request, student_lst)
+```
+
+#### 5.2 停课班级/课程的“全量查询 + 选项禁用”业务方案
+
+进入学生新增表单时，除了姓名、学号、性别、入学时间、年龄外，班级和课程需要通过下拉框选择。这里有一个与此前用户管理模块（部门、角色下拉）截然不同的业务约束：**班级存在“正常/结课”状态，课程存在“开课/停课”状态**，已停课或已结课的选项不能再被新分配给学生。
+
+如果采用“后端只查开课状态数据”的过滤方案，虽然新增时不会选到停课项，但会导致一个严重隐患：**老学生原先就读的班级或课程后来停课/结课了，编辑回显时由于下拉数据源里缺少对应 `id`，选择器无法匹配出名称，只能显示孤立的数字 ID**。
+
+==🔴***因此，我们确立了更稳妥的方案——全量查询列表 + 前端禁用停课项：==***
+
+1. 后端列表接口依然返回全部班级和全部课程，保证历史数据在编辑时能正常回显名称。
+2. 参照 Element UI 官方 `Select` 选择器文档中的禁用选项写法，在 `<el-option>` 上绑定 `:disabled` 属性；当属性为真值（`true` 或非零真值）时，该选项在下拉列表中灰显且不可点击：
+
+```
+<template>
+  <el-select v-model="value" placeholder="请选择">
+    <el-option
+      v-for="item in options"
+      :key="item.value"
+      :label="item.label"
+      :value="item.value"
+      :disabled="item.disabled">
+    </el-option>
+  </el-select>
+</template>
+```
+
+---
+
+### 六、禁用布尔值反转排错与 `clazzList`/`courseList` 下拉封装
+
+#### 6.1 对接 `clazzList` 与精简后端 `CourseView.course_list` 返回字段
+
+检查前后端已有列表接口时，`course` 模块的 `src/api/course/index.js` 和后端 `CourseView.course_list` 已在开课前就绪，而 `src/api/clazz/index.js` 中缺少无参获取全量班级列表的函数。我们在 `src/api/clazz/index.js` 第 9 行补上 `clazzList`：
+
+```javascript
+export const clazzList = () => instance.get('clazz/?action=list')
+```
+
+接着查看 `src/views/student/index.vue` 的弹窗模板骨架（开课前已预置好 `<el-dialog>` 与两个 `<el-select>`），其中 `<el-option>` 的 `:disabled`、`:label`、`:value` 绑定字段如下：
+
+```
+<el-form-item label="班级" :label-width="formLabelWidth" prop="clazz_id">
+  <el-select v-model="form.clazz_id" placeholder="请选择" style="width: 100%">
+    <el-option
+      v-for="clazz in clazzs"
+      :key="clazz.id"
+      :label="clazz.clazz_name"
+      :disabled=clazz.state
+      :value="clazz.id"
+    >
+    </el-option>
+  </el-select>
+</el-form-item>
+
+<el-form-item label="课程" :label-width="formLabelWidth" prop="course_id">
+  <el-select v-model="form.course_id" placeholder="请选择" style="width: 100%">
+    <el-option
+      v-for="course in courses"
+      :key="course.id"
+      :label="course.course_name"
+      :disabled=course.course_state
+      :value="course.id"
+    >
+    </el-option>
+  </el-select>
+</el-form-item>
+```
+
+我们在 `showAddForm()` 中先调用 `courseList()` 并用 `console.log(JSON.stringify(...))` 打印返回值，观察到浏览器控制台输出了每门课的完整数据库字段（包含 `course_no`、`course_time`、`created_at`、`updated_at` 等无关列）：
+
+```
+[{"id":3,"course_name":"UI设计","course_no":"UI001","course_time":3,"course_state":0,"created_at":"2026-12-17","updated_at":"2026-12-17"},{"id":2,"course_name":"Web应用开发","course_no":"WEB001","course_time":4,"course_state":1,"created_at":"2026-12-17","updated_at":"2026-12-17"},{"id":1,"course_name":"AI应用开发","course_no":"AI001","course_time":5,"course_state":1,"created_at":"2026-12-17","updated_at":"2026-12-17"}]
+```
+
+下拉渲染其实只关心 `id`、`course_name` 和 `course_state` 三个字段。为了减少无用载荷传输，我们在后端 `course/views.py` 的 `CourseView.course_list` 中使用 `.values("id","course_name","course_state")` 对查询结果做列裁剪：
+
+```python
+def course_list(self, request):
+    courses = list(Course.objects.all().values("id","course_name","course_state"))
+    return CustomerUtils.response_json_data(ResponseResult.success_data(courses))
+```
+
+修改后重新点击“新增”，控制台输出的 JSON 立刻精简为只含 3 个核心键：
+
+```
+[{"id":3,"course_name":"UI设计","course_state":0},{"id":2,"course_name":"Web应用开发","course_state":1},{"id":1,"course_name":"AI应用开发","course_state":1}]
+```
+
+#### 6.2 排查 `1/0` 禁用状态反转 Bug 与 `.map()` 转换落地
+
+将 `res.data` 直接赋值给 `this.courses` 并重启前端测试时，打开“课程”下拉框立刻发现了状态反转的问题：**在课程管理中，停课的 `UI设计`（`course_state` 为 `0`）反而成了唯一可选选项，而正常开课的 `Web应用开发` 和 `AI应用开发`（`course_state` 为 `1`）却显示禁选图标无法点击**。
+
+原因在于语义定义与组件属性恰好相反：
+
+- **业务状态语义**：`1` 表示正常/开课，`0` 表示停课/结课。
+- **Element UI `:disabled` 语义**：值为真（`true` / `1`）时禁用，值为假（`false` / `0`）时启用。
+
+排错过程中，我们起初尝试直接在 `<el-option>` 模板上写三元表达式做取反测试：
+
+```html
+:disabled=course.course_state ? 0:1
+```
+
+保存并重启后发现页面下拉框并未生效（在模板中不加引号的属性表达式解析受限）。于是我们立刻删掉模板里的临时表达式，恢复为干净的 `:disabled=course.course_state`，转而在 `showAddForm()` 的 `.then()` 回调中使用数组 `.map()` 对 `course_state` 做反转映射，并用 `console.log(JSON.stringify(courses))` 先核对数据：
+
+```javascript
+import {courseList} from "@/api/course";
+
+courseList().then(res => {
+  let courses = res.data.map(item => {
+    return {
+      id: item.id,
+      course_name: item.course_name,
+      course_state: item.course_state ? 0 : 1
+    }
+  })
+  console.log(JSON.stringify(courses))
+})
+```
+
+点击“新增”后，控制台打印出反转后的正确状态结构（`UI设计` 转为 `1`，两个开课项转为 `0`）：
+
+```
+[{"id":3,"course_name":"UI设计","course_state":1},{"id":2,"course_name":"Web应用开发","course_state":0},{"id":1,"course_name":"AI应用开发","course_state":0}]
+```
+
+确认无误后，将转换结果直接赋给 `this.courses`，同时取消注释并启用 `clazzList` 的 `.map()` 转换逻辑（其中班级模型状态字段名为 `state`，通过 `state == 1 ? false : true` 映射为布尔禁用值）。`src/views/student/index.vue` 中完整的 `showAddForm()` 代码如下：
+
+```javascript
+showAddForm() {
+  //获取班级列表数据
+  clazzList().then(resp => {
+    this.clazzs = resp.data.map((item) => {
+      let { id, clazz_name, state } = item
+      let st = state == 1 ? false : true
+      return {
+        id,
+        clazz_name,
+        'state': st
+      }
+    })
+  })
+  // 获取课程列表数据
+  courseList().then(res => {
+    this.courses = res.data.map(item => {
+      return {
+        id: item.id,
+        course_name: item.course_name,
+        course_state: item.course_state ? 0 : 1
+      }
+    })
+  })
+  this.dialogFormVisible = true
+},
+```
+
+再次在浏览器中点击“新增”，班级下拉与课程下拉均正常加载，且停课的 `UI设计` 变为灰色不可选，正常开课课程与班级均可顺利点选。
+
+---
+
+### 七、后端统一 `student_save` 增改判重接口与新增联调
+
+#### 7.1 拆分 `StudentView.post` 与前端 `studentSave` / `submitForm` 统一抽象
+
+此前 `StudentView.post` 直接承载分页查询逻辑。随着新增与编辑提交也要走 `POST` 请求，我们需要先在 `student/views.py` 中按查询参数 `action` 做路由分发，把原来的分页逻辑拆入 `student_page(self, request)`。起初我们打算把新增动作命名为 `action=add`（前端同步试写了 `studentAdd`），但考虑到后续编辑保存提交的表单字段与新增几乎完全一致，只是编辑数据多了一个主键 `id`，如果把判断“新增还是更新”下沉到后端，前端只需调用同一个保存接口，连 `if (this.form.id)` 的前端分支都能省去。
+
+于是我们将前后端约定统一重命名为 `save`：
+
+1. 在 `src/api/student/index.js` 中新增统一保存方法 `studentSave`：
+
+```javascript
+export const studentSave = (formData) =>instance.post("student/?action=save", formData)
+```
+
+2. 在 `src/views/student/index.vue` 的 `submitForm()` 中，表单校验通过后直接调用 `studentSave(this.form)`，成功后使用 `this.$message.success(res.message)` 提示、调用 `this.tableDataPage()` 刷新表格并关闭弹窗：
+
+```javascript
+submitForm() {
+  this.$refs.formData.validate(val => {
+    if (val) {
+      studentSave(this.form).then(res => {
+        this.$message.success(res.message)
+        this.tableDataPage()
+        this.dialogFormVisible = false
+      })
+    } else {
+      this.$notify.warning('请填写完整的表单数据')
+    }
+  })
+},
+```
+
+3. 在 `student/views.py` 中拆分 `post()` 分发逻辑，并先写出仅打印请求参数、返回成功响应的 `student_save` 桩函数，用于核对前端实际提交的 JSON 载荷结构：
+
+```python
+class StudentView(View):
+
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'save':
+            return self.student_save(request)
+        elif action == 'page':
+            return self.student_page(request)
+
+    def student_save(self, request):
+        student_dict = CustomerUtils.get_params(request)
+        print(student_dict)
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 7.2 联调打印载荷字段与 `student_save` 判重入库实现
+
+在浏览器弹窗中填写测试学生 `student4`（学号 `2026004`、年龄 `21`、性别男、入学时间 `2026-12-16`、选择班级与课程）并点击“确定”，后端终端输出如下日志：
+
+```
+[18/Dec/2026 09:04:14] "GET /course/?action=list HTTP/1.1" 200 278
+[18/Dec/2026 09:04:14] "GET /clazz/?action=list HTTP/1.1" 200 760
+[18/Dec/2026 09:04:33] "OPTIONS /student/?action=save HTTP/1.1" 200 0
+{'student_no': '2026004', 'student_name': 'student4', 'student_age': '21', 'student_gender': 1, 'clazz_id': 8, 'course_id': 1, 'school_time': '2026-12-16'}
+[18/Dec/2026 09:04:33] "POST /student/?action=save HTTP/1.1" 200 54
+{'page': 1, 'size': 5, 'student_name': '', 'clazz': '', 'course': ''}
+[18/Dec/2026 09:04:33] "POST /student/?action=page HTTP/1.1" 200 690
+```
+
+观察 `student_dict` 的键名可以发现一个关键优势：虽然用户在前端下拉框点选的是班级名和课程名，但因为 `<el-option>` 绑定了 `:value="clazz.id"` 与 `:value="course.id"`，提交到后端的直接就是 `'clazz_id': 8` 和 `'course_id': 1`！而 Django 模型中的外键 `clazz` / `course` 在数据库层对应的底层字段名正是 `clazz_id` 与 `course_id`，所以后端**不需要再像分页查询那样根据名称反查 ID**，可以直接把 `student_dict` 解包传入模型操作。
+
+同时，由于 `student_no` 具有唯一约束，无论是新增还是编辑修改学号，都有可能触发数据库唯一键冲突。我们在 `student/views.py` 顶部导入 `IntegrityError`（`from django.db import IntegrityError`），在 `student_save` 中通过 `if "id" in student_dict:` 区分更新与新增，并用 `try...except IntegrityError` 统一拦截学号重复错误：
+
+```python
+from django.db import IntegrityError
+```
+
+```python
+def student_save(self, request):
+    student_dict = CustomerUtils.get_params(request)
+    try:
+        if "id" in student_dict:
+            Student.objects.filter(id=student_dict["id"]).update(**student_dict)
+        else:
+            Student(**student_dict).save()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+    except IntegrityError as e:
+        return CustomerUtils.response_json_data(ResponseResult.failure(message="学号重复"))
+```
+
+代码保存后，重新在前端输入 `student4`（学号 `2026004`、年龄 `21`、性别男、入学时间 `2026-12-16`、班级 `clazz03`、课程 `Web应用开发`）点击确定，页面弹出绿色“操作成功”提示，表格总条数变为 `4` 条，`student4` 正确展示在列表中。
+
+---
+
+### 八、学生编辑回显 `studentOne` 闭环与前后端融合保存原理
+
+#### 8.1 补全 `studentOne`、`handleEdit` 与 `StudentView.get` 回显接口
+
+新增跑通后，我们把注意力转向行操作区的“编辑”按钮。编辑操作打开的是同一个 `<el-dialog>` 弹窗，因此除了复用班级/课程下拉数据加载逻辑（保证停课项也能正常回显名称）外，还需要根据当前行 `row.id` 请求一条完整学生详情回填到 `this.form`。
+
+1. 在 `src/api/student/index.js` 中追加 `studentOne` 接口，当前文件完整接口定义如下：
+
+```javascript
+import  instance from '@/utils/request'
+
+// 学生数据分页
+export  const  studentPage = (formData) =>instance.post("student/?action=page", formData)
+export  const  studentSave = (formData) =>instance.post("student/?action=save", formData)
+export  const  studentOne = (id) =>instance.get("student/?action=one", {params: {id}})
+```
+
+2. 在 `src/views/student/index.vue` 中编写 `handleEdit(index, row)`：依次调用 `clazzList()`、`courseList()` 渲染带禁用状态的下拉项，再调用 `studentOne(row.id)` 将返回的详情对象赋给 `this.form`，最后显示弹窗：
+
+```javascript
+handleEdit(index, row) {
+  //获取班级列表数据
+  clazzList().then(resp => {
+    this.clazzs = resp.data.map((item) => {
+      let { id, clazz_name, state } = item
+      let st = state == 1 ? false : true
+      return {
+        id,
+        clazz_name,
+        'state': st
+      }
+    })
+  })
+  // 获取课程列表数据
+  courseList().then(res => {
+    this.courses = res.data.map(item => {
+      return {
+        id: item.id,
+        course_name: item.course_name,
+        course_state: item.course_state ? 0 : 1
+      }
+    })
+  })
+  // 发送异步请求 获取学生详细信息
+  studentOne(row.id).then(res => {
+    this.form = res.data
+  })
+
+  this.dialogFormVisible = true
+},
+```
+
+3. 在后端 `student/views.py` 的 `StudentView` 中补充 `get(self, request)` 方法处理 `action == 'one'` 请求：
+
+```python
+def get(self, request):
+    action = request.GET.get('action')
+    if action == 'one':
+        student = Student.objects.filter(pk=request.GET.get('id')).values().first()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(student))
+```
+
+> [!TIP]
+> 这里刻意使用 `.filter(pk=...).values().first()` 而不是 `.get(pk=...)`：因为 `.get()` 返回的是 `Student` 模型实例对象，无法直接被 JSON 序列化返回；而 `.values().first()` 会直接返回一个标准字典，并且外键字段自动以 `clazz_id`、`course_id` 键名呈现，正好与前端 `this.form` 的绑定字段以及主键 `id` 无缝对接。
+
+#### 8.2 `student5` 编辑验证与“无 ID 新增 / 有 ID 更新”融合原理
+
+在浏览器列表中点击 `student4` 所在行的“编辑”按钮，弹窗弹出后姓名、学号、性别、入学时间、年龄、班级与课程全部准确回显。接着我们将姓名修改为 `student5`、学号修改为 `2026005`，点击“确定”提交：页面提示“操作成功”，表格中原来那条记录直接更新为 `student5`（学号 `2026005`），总条数依然维持 `4` 条，说明后端确实走了更新分支而非重复新增。
+
+结合弹窗关闭钩子 `clearInfo()`（基线代码中重置 `this.form` 为不含 `id` 键的对象），我们可以看清整个“前后端融合保存”的设计原理：
+
+- **新增链路**：打开弹窗时 `this.form` 中没有 `id` 键 -> 点击确定调用 `studentSave(this.form)` -> 后端 `"id" in student_dict` 为 `False` -> 执行 `Student(**student_dict).save()` 插入新记录。
+- **编辑链路**：点击编辑调用 `studentOne(row.id)`，将包含 `id` 的字典整体赋给 `this.form` -> 点击确定仍调用同一个 `studentSave(this.form)` -> 后端 `"id" in student_dict` 为 `True` -> 执行 `Student.objects.filter(id=student_dict["id"]).update(**student_dict)` 按主键更新。
+
+这也正是 Django `ModelForm.save()` 既能创建又能更新同一套底层逻辑在前后分离架构下的清晰复现。
+
+
+
+
+---
+
+### 九、删课删班外键保护 ProtectedError 捕获与 # TODO 工程实践（00:00 - 06:58）
+
+#### 5.1 业务动因与删除 500 报错复现
+
+在学生表 `Student` 的模型设计中，`clazz` 与 `course` 外键均配置了删除保护策略。当某条班级或课程记录已经被学生关联引用时，直接在前端页面点击删除并确认，前端会直接弹出红色的 `Request failed with status code 500` 错误提示，无法返回友好的业务提示信息。
+
+我们在浏览器中分别进入班级管理页（`localhost:9528/#/base/clazz`）与课程管理页（`localhost:9528/#/base/course`），对已关联学生的班级 `clazz03` 和课程 `AI应用开发` 执行删除确认操作，观察页面均弹出 `500` 报错，同时 PyCharm 后端终端抛出如下异常堆栈：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\course\views.py", line 48, in delete
+    Course.objects.filter(id=id).delete()
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\query.py", line 1200, in delete
+    collector.collect(del_query)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\deletion.py", line 350, in collect
+    raise ProtectedError(
+django.db.models.deletion.ProtectedError: ("Cannot delete some instances of model 'Course' because they are referenced through protected foreign keys: 'Student.course'.", {<Student: Student object (2)>})
+[18/Dec/2026 09:32:57] "DELETE /course/?id=1 HTTP/1.1" 500 90876
+```
+
+从堆栈末尾可以确认，Django 底层抛出的异常类型为 `django.db.models.deletion.ProtectedError`，且直接触发了 HTTP `500` 响应。
+
+#### 5.2 `ProtectedError` 导包排查与异常捕获实现
+
+定位到异常名称后，我们打开 `course/views.py` 准备在 `CourseView.delete` 中补充 `try ... except` 捕获逻辑，过程中依次遇到并排查了如下两个现场问题：
+
+1. **未闭合 `except` 语法报错与导包路径误判**：我们先将删除代码放入 `try:` 块并写到一半的 `except pro`（随后尝试补全未果、暂留不完整的 `except`），导致 Django 自动重载时终端立即抛出语法错误：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\django_vue_back2617\urls.py", line 23, in <module>
+    from course.views import CourseView
+  File "E:\PycharmProjects\python2617\django_vue_back2617\course\views.py", line 51
+    except
+          ^
+SyntaxError: expected ':'
+```
+
+   接着我们尝试在文件顶部 `from django.db import IntegrityError,` 后继续输入补全 `ProtectedError`，但补全列表中并不包含该异常。
+
+2. **再次复现堆栈确认模块归属**：我们临时移除未写完的 `try ... except` 恢复服务运行，再次在前端点击删除 `AI应用开发` 复现后端终端堆栈：
+
+```
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\deletion.py", line 350, in collect
+    raise ProtectedError(
+django.db.models.deletion.ProtectedError: ("Cannot delete some instances of model 'Course' because they are referenced through protected foreign keys: 'Student.course'.", {<Student: Student object (2)>})
+[18/Dec/2026 09:34:44] "DELETE /course/?id=1 HTTP/1.1" 500 90741
+```
+
+   结合堆栈与 PyCharm 快速修复提示，确认其可通过 `from django.db.models import ProtectedError` 导入（底层定义位于 `django.db.models.deletion`）。
+
+确认导包路径后，我们在 `course/views.py` 顶部导入 `ProtectedError`，并在 `CourseView.delete` 中完成异常捕获与业务提示返回（此时方法上方仍保留原有的 `# TODO 没有考虑业务关联` 注释）：
+
+```python
+from django.db import IntegrityError
+from django.db.models import ProtectedError
+...
+
+    # TODO 没有考虑业务关联
+    def delete(self, request):
+        id = request.GET.get('id')
+        try:
+            Course.objects.filter(id=id).delete()
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except ProtectedError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="课程被占用"))
+```
+
+随后切换到 `clazz/views.py`，删掉此前预留的 `# TODO 删除班级信息时 暂未考虑业务关联` 注释，同样导入 `from django.db.models import ProtectedError`，并在 `ClazzView.delete` 中实现外键占用拦截：
+
+```python
+from django.db import IntegrityError
+from django.db.models import Q, ProtectedError
+...
+
+    def delete(self, request):
+        id = request.GET.get('id')
+        try:
+            Clazz.objects.filter(id=id).delete()
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except ProtectedError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="班级被占用"))
+```
+
+#### 5.3 `# TODO` 标记工程规范与联调验证
+
+在编写业务代码时，如果某些边界校验或关联处理暂未完成（例如此前在删课、删班处暂未处理外键关联），建议在对应方法上方标注 `# TODO 说明文本` 作为待办标记：
+
+- 打开 PyCharm 底部工具栏的 `TODO` 视图，IDE 会自动扫描整个项目中的待办注释。例如此时在 `TODO` 面板中即可看到 `course\views.py` 的 `(46, 7) # TODO 没有考虑业务关联` 条目，点击条目即可直接跳转定位到对应代码行，避免后续遗漏。
+- 待相关逻辑补充完成后，再将已解决的 `# TODO` 注释删除；因此我们在演示完 `TODO` 面板后，也将 `course/views.py` 中的 `# TODO 没有考虑业务关联` 清理掉。
+
+最后回到前端浏览器验证删除拦截效果：
+- 在课程管理页点击删除 `AI应用开发` 并确认，页面顶部正确弹出错误提示 `"课程被占用"`。
+- 在班级管理页点击删除 `clazz03` 并确认，页面顶部正确弹出错误提示 `"班级被占用"`，不再出现 `500` 报错。
+
+---
+
+### 十、el-upload 拖拽上传配置与 uploadServer 导入链路排错
+
+#### 6.1 Element UI `Upload` 上传组件文档要点解析
+
+完成班级、课程与学生的基础增删改查后，我们开始开发学生列表页的 Excel 批量导入功能。前端点击「导入」按钮后会弹出上传对话框，其核心基于 Element UI `2.15.14` 的 `el-upload` 组件实现。
+
+先查阅 Element UI 官方文档中「拖拽上传」的参考写法（只读模板）：
+
+```
+<el-upload
+  class="upload-demo"
+  drag
+  action="https://jsonplaceholder.typicode.com/posts/"
+  multiple>
+  <i class="el-icon-upload"></i>
+  <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
+  <div class="el-upload__tip" slot="tip">只能上传jpg/png文件，且不超过500kb</div>
+</el-upload>
+```
+
+结合文档 `Attribute` 参数表，本节重点关注以下属性与钩子：
+
+| 属性 / 钩子 | 类型 | 默认值 | 作用说明 |
+| :--- | :--- | :--- | :--- |
+| `action` | `string` | `—` | 必选参数，文件拖拽或选择后自动提交的上传接口地址 |
+| `headers` | `object` | `—` | 设置上传的请求头部 |
+| `multiple` | `boolean` | `—` | 是否支持多选文件 |
+| `data` | `object` | `—` | 上传时附带的额外参数 |
+| `name` | `string` | `file` | 上传的文件字段名（决定后端接收参数键名） |
+| `with-credentials` | `boolean` | `false` | 支持发送 cookie 凭证信息 |
+| `show-file-list` | `boolean` | `true` | 是否显示已上传文件列表 |
+| `drag` | `boolean` | `false` | 是否启用拖拽上传 |
+| `on-success` | `function(response, file, fileList)` | `—` | 文件上传成功时的回调钩子 |
+| `on-error` | `function(err, file, fileList)` | `—` | 文件上传失败时的回调钩子 |
+| `on-progress` | `function(event, file, fileList)` | `—` | 文件上传时的进度回调钩子 |
+
+#### 6.2 现有 `el-upload` 对话框骨架与 `uploadServer` 拼接剖析
+
+查看开课前 `src/views/student/index.vue` 中已预置的导入弹窗模板（只读结构解析，未改动功能代码）：
+
+```
+    <div class="upload">
+      <el-dialog title="导入数据" :visible.sync="uploadDialogFormVisible" @close="clearInfo" width="30%">
+        <!--
+        action:文件上传的后台接口   http://localhost:8000/students/import   post
+        -->
+        <el-upload
+          class="upload-demo"
+          drag
+          :on-success="uploadSuccess"
+          :on-error="uploadError"
+          :action="uploadServer"
+        >
+          <i class="el-icon-upload"></i>
+          <div class="el-upload__text">将文件拖到此处，或<em>点击上传</em></div>
+          <div class="el-upload__tip" slot="tip">只能上传excel文件，且不超过500kb</div>
+        </el-upload>
+      </el-dialog>
+
+    </div>
+```
+
+在同文件的 `<script>` 部分，`uploadServer` 从全局配置文件导入并在 `data()` 中拼接具体业务接口路径：
+
+```
+import {uploadServer} from '@/settings'
+...
+  data() {
+    return {
+      uploadServer: uploadServer + '/student/?action=import',
+```
+
+由于 `el-upload` 内部自带异步上传机制、并未复用封装好的 Axios 实例，为了避免把服务器地址硬编码在组件里导致后续部署切换环境时逐一修改，项目将基础服务器地址抽离到了全局配置 `src/settings.js` 中。查看开课前 `src/settings.js` 的原配置（只读对比）：
+
+```
+//  第三方服务器的地址
+  uploadServer:''
+```
+
+#### 6.3 导入链路现场排错实录
+
+为了确认 `el-upload` 实际发起的请求方式并打通前后端联通，我们按实操顺序推进配置与联调，现场依次经历了以下几轮修改与排查：
+
+1. **配置 `src/settings.js` 时端口误写为 `8080`**
+   我们先修改 `src/settings.js`，准备填写后端服务地址时误将端口写成了 `8080`（同时顺手把 `src/views/student/index.vue` 第 161 行的提示注释从 `/students/import` 改成了 `http://localhost:8000/student/?action=import`）：
+
+```javascript
+//  第三方服务器的地址
+  uploadServer:'http://localhost:8080',
+```
+
+2. **桌面创建空白 `students.xlsx` 并首次触发上传失败**
+   我们在桌面新建空白 Excel 文件并命名为 `students.xlsx`，打开 Chrome DevTools 的 `Network` 面板，在学生管理页点击「导入」并拖入 `students.xlsx`。界面未有预期成功提示，DevTools `Network` 面板显示 `student/?action=import` 状态为 `(failed) net::ERR_CONNECTION_REFUSED`。此时我们首先以为是因为后端还没有编写对应的 `import` 接口，想先在后端补一个临时测试分支来验证它发起的是 `POST` 还是 `GET` 请求。
+
+3. 将其移入 `StudentView.post` 中：
+
+```python
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'save':
+            return self.student_save(request)
+        elif action == 'page':
+            return self.student_page(request)
+        elif action == 'import':
+            print("文件上传请求已接收")
+            return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+   随后返回前端再次拖入 `students.xlsx`，页面右上角通过 `uploadError` 钩子弹出 `"数据导入失败"`；重启后端与前端服务后再次上传，依然提示 `"数据导入失败"`，且后端终端无任何请求打印。
+
+4. **定位 `Network` 中的 `8080` 端口错误并修正 `src/settings.js`**
+   再次点开 Chrome DevTools `Network` 中失败的 `student/?action=import` 条目查看 `Headers`，发现 `Request URL` 竟然是 `http://localhost:8080/student/?action=import`，而 Django 后端运行在 `8000` 端口。立即修改 `src/settings.js` 修正端口：
+
+```javascript
+//  第三方服务器的地址
+  uploadServer:'http://localhost:8000',
+```
+
+
+   再次从前端上传 `students.xlsx`，`Network` 中 `POST http://localhost:8000/student/?action=import` 返回 `200 OK`，后端终端也成功打印出请求日志：
+
+```
+文件上传请求已接收
+[18/Dec/2026 09:51:41] "POST /student/?action=import HTTP/1.1" 200 54
+```
+
+5. **抽离 `self.student_import(request)` 成员方法**
+   确认上传请求链路完全畅通后，我们在 `StudentView.post` 中将 `import` 分支抽离为独立方法 `self.student_import(request)`，并先用 `pass` 占位：
+
+```python
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'save':
+            return self.student_save(request)
+        elif action == 'page':
+            return self.student_page(request)
+        elif action == 'import':
+            return self.student_import(request)
+...
+    # 批量导入
+    def student_import(self, request):
+        pass
+```
+
+---
+
+### 十一、后端接收上传文件与 pandas 解析 Excel 学生表行数据
+
+#### 11.1 通过 `request.FILES.get('file')` 接收上传文件
+
+创建 `student_import(self, request)` 方法后，我们先在方法内写好批量导入的 3 步注释骨架：
+1. `# 接收excel文件`
+2. `# 解析excel文件中的数据`
+3. `# 添加数据到数据库`
+
+由于 Element UI `<el-upload>` 组件的 `name` 属性默认值为 `'file'`，Django 后端可以直接通过 `request.FILES.get('file')` 获取前端上传的文件对象：
+
+```python
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+
+        # 添加数据到数据库
+        print("文件上传请求已接收")
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 11.2 安装并导入 `pandas` 与 `pd.read_excel` 初步解析
+
+接下来需要解析上传的 Excel 文件，我们选择使用 `pandas` 库。在 PyCharm 终端执行安装时发生了一个小插曲：
+
+
+1. **执行`pip install pandas`**：补全包名后执行安装命令：
+
+```bash
+pip install pandas
+```
+
+   终端显示当前虚拟环境 `django_vue_back` 中已安装 `pandas (2.3.3)` 及其依赖：
+
+```
+Requirement already satisfied: pandas in d:\anaconda3\envs\django_vue_back\lib\site-packages (2.3.3)
+Requirement already satisfied: numpy>=1.22.4 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from pandas) (2.2.6)
+Requirement already satisfied: python-dateutil>=2.8.2 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from pandas) (3.0.0)
+Requirement already satisfied: pytz>=2020.1 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from pandas) (2026.6)
+Requirement already satisfied: tzdata>=2022.7 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from pandas) (2026.6)
+Requirement already satisfied: six>=1.6 in d:\anaconda3\envs\django_vue_back\lib\site-packages (from python-dateutil>=2.8.2->pandas) (1.17.0)
+```
+
+随后我们在 `student/views.py` 文件顶部导入 `import pandas as pd`，并在 `student_import` 中调用 `df = pd.read_excel(file)` 读取 Excel 生成 `DataFrame`，再通过 `df.iterrows()` 遍历打印行索引 `index` 与行对象 `row` 验证解析结果：
+
+```python
+import pandas as pd
+...
+
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+        df = pd.read_excel(file)
+        for index, row in df.iterrows():
+            print(index, row)
+        # 添加数据到数据库  Student
+        print("文件上传请求已接收")
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 11.3 构造 `students.xlsx` 测试表与逐行字段提取验证
+
+为了实际测试 Excel 解析效果，我们打开桌面的空白 `students.xlsx` 填写表头与 3 条学生测试数据。在填写班级和课程列时，由于此前关闭了后端服务导致前端列表无数据，我们先重新启动后端并登录系统核对了当前数据库中已有的合法班级名（`clazz03`）和课程名（`AI应用开发`），并将测试过程中临时多填的 `clazz05` 改回 `clazz03`、将第 2 条记录性别改为 `女`，最终保存的 `students.xlsx` 内容如下：
+
+| 学号 | 姓名 | 年龄 | 性别 | 班级 | 课程 | 入学时间 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `20260020` | `student20` | `21` | `男` | `clazz03` | `AI应用开发` | `2026/12/10` |
+| `20260021` | `student21` | `22` | `女` | `clazz03` | `AI应用开发` | `2026/12/11` |
+| `20260022` | `student22` | `23` | `男` | `clazz03` | `AI应用开发` | `2026/12/12` |
+
+回到前端点击「导入」并选择 `students.xlsx` 上传，PyCharm 后端终端成功打印出 `df.iterrows()` 遍历得到的每一行 `Series` 数据（日期自动解析为 `YYYY-MM-DD 00:00:00` 格式）：
+
+```
+Name: 0, dtype: object
+1 学号           20260021
+姓名          student21
+年龄                 22
+性别                  女
+班级            clazz03
+课程             AI应用开发
+入学时间    2026-12-11 00:00:00
+Name: 1, dtype: object
+2 学号           20260022
+姓名          student22
+年龄                 23
+性别                  男
+班级            clazz03
+课程             AI应用开发
+入学时间    2026-12-12 00:00:00
+Name: 2, dtype: object
+文件上传请求已接收
+[18/Dec/2026 10:00:46] "POST /student/?action=import HTTP/1.1" 200 54
+```
+
+接着在 `student/views.py` 中调整遍历打印语句，直接按表头中文列名精确提取每行中的 7 个字段值（不需要使用 `index`）：
+
+```python
+        for index, row in df.iterrows():
+            print(row["学号"], row["姓名"], row["年龄"], row["性别"], row["班级"], row["课程"], row["入学时间"])
+```
+
+再次在前端上传 `students.xlsx` 验证，后端终端清晰输出拆分后的 3 行字段与 `200` 成功响应：
+
+```
+20260020 student20 21 男 clazz03 AI应用开发 2026-12-10 00:00:00
+20260021 student21 22 女 clazz03 AI应用开发 2026-12-11 00:00:00
+20260022 student22 23 男 clazz03 AI应用开发 2026-12-12 00:00:00
+文件上传请求已接收
+[18/Dec/2026 10:03:11] "POST /student/?action=import HTTP/1.1" 200 54
+```
+
+---
+
+### 十二、构建 student_dict 数据清洗映射与外键名称前置梳理
+
+#### 12.1 批量数据结构设计与直映射字段清洗
+
+能够按列名逐行读取数据后，这些原始中文列值还不能直接写入 `Student` 数据表：
+- Excel 中的 `性别` 是 `"男"` / `"女"` 字符串，而数据库字段 `student_gender` 约定使用数值 `1` / `2` 存储。
+- Excel 中的 `班级` 和 `课程` 是名称文本，而 `Student` 模型外键需要存入对应的主键 ID；并且入库前必须判断表格中的班级、课程是否真实存在以及是否处于停课/结课状态——只要任意一行出现不可用数据，就应当终止导入并直接返回失败，确保整批数据的有效性。
+
+为此，我们在 `for` 循环外层定义列表 `students = list()` 用于收集后续校验通过的学生数据字典；在每次循环体内部初始化单条学生字典 `student = dict()`，先将可直接映射的 `student_no`、`student_name`、`student_age`、`school_time` 填入字典，并使用 Python 三目运算符将 `性别` 转换为 `1` 或 `2`：
+
+```python
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+        df = pd.read_excel(file)
+        students = list()
+        for index, row in df.iterrows():
+            student = dict()
+            student["student_no"] = row["学号"]
+            student["student_name"] = row["姓名"]
+            student['student_age'] = row["年龄"]
+            student["school_time"] = row["入学时间"]
+            student["student_gender"] = 1 if row["性别"] == "男" else 2
+```
+
+#### 12.2 外键名称提取与入库校验前置梳理
+
+在完成直映射字段清洗后，我们在 `for` 循环内继续提取出待查库的班级名称变量 `clazz_name = row["班级"]` 与课程名称变量 `course_name = row["课程"]`，并写好对应的查询与入库注释占位，得到本节结束时 `student_import` 的完整代码结构：
+
+```python
+    # 批量导入
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+        df = pd.read_excel(file)
+        students = list()
+        for index, row in df.iterrows():
+            student = dict()
+            student["student_no"] = row["学号"]
+            student["student_name"] = row["姓名"]
+            student['student_age'] = row["年龄"]
+            student["school_time"] = row["入学时间"]
+            student["student_gender"] = 1 if row["性别"] == "男" else 2
+
+            # 根据班级名称查询班级信息
+            clazz_name = row["班级"]
+
+            # 根据课程名字查询课程信息
+            course_name = row["课程"]
+
+            # 添加数据到数据库  Student
+        print("文件上传请求已接收")
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+至此，单条 `student` 映射字典与外键名称前置提取已全部搭好框架，明确了接下来的实现思路：
+1. 在循环内依据 `clazz_name` 与 `course_name` 查询数据库校验对应班级和课程是否存在且处于可用状态，一旦遇到不存在或不可用的记录即刻结束并返回失败提示。
+2. 校验通过后将查到的班级 ID 与课程 ID 补充进 `student` 字典，并加入 `students` 列表。
+3. 待全部行数据收集完毕后，再统一写入 `Student` 数据表。
+
+
+
+
+
+
+---
+
+### 十三、导入行数据的班级与课程存在性及开停课状态前置校验
+
+#### 13.1 `Clazz` 存在性校验：放弃 `.get()` 而改用 `.filter().first()`
+
+在 `StudentView.student_import` 中，我们已经通过 `request.FILES.get('file')` 接收上传的 Excel 文件，并用 `pd.read_excel(file)` 解析出 `DataFrame` 逐行遍历：
+
+1. **直接可用字段**：`学号`（`student_no`）、`姓名`（`student_name`）、`年龄`（`student_age`）、`入学时间`（`school_time`）和 `性别`（`1 if row["性别"] == "男" else 2`）已直接写入字典 `student`。
+2. **外键关联字段**：Excel 中填写的是直观的名称文本（`row["班级"]`、`row["课程"]`），而数据库 `student` 表存储的是外键 ID（`clazz_id`、`course_id`），且班级和课程可能处于被禁用状态，因此入库前必须依次校验「是否存在」与「是否可用」。
+
+编写班级查询逻辑时，最初在第 101 行写下了 `clazz = Clazz.objects.get(clazz_name=clazz_name)`；但紧接着我们在写 `if not clazz:` 时意识到，如果表格里填了一个不存在的班级名，`.get()` 会直接抛出 `DoesNotExist` 异常导致接口崩溃，根本走不到 `if not clazz:` 分支。
+
+因此我们将查询改写为 `.filter(clazz_name=clazz_name).first()`——查不到时安全返回 `None`，方便在 `if not clazz:` 中通过格式化字符串明确提示具体哪个班级不存在：
+
+```python
+        # 根据班级名称查询班级信息
+        clazz_name = row["班级"]
+        clazz = Clazz.objects.filter(clazz_name=clazz_name).first()
+        if not clazz:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{clazz_name}班级不存在"))
+```
+
+#### 13.2 核查数据库状态字段并补全班级/课程状态与外键 ID 校验
+
+确认班级存在后，接下来需要判断该班级是否已经结课（以及后续课程是否已经停课）。我们先在 PyCharm 中查看模型字段名（`Clazz` 的状态字段为 `state`），随后打开 Navicat Premium 查看 `kgc2617` 库中 `clazz` 与 `course` 两张表的实际记录格式：
+
+```
+-- clazz 表
+id | clazz_name | student_number | clazz_room | headmaster | state | clazz_time | created_time        | updated_time
+2  | clazz02    | 20             | 第二教室   | 李老师     | 0     | 2026-12-17 | 2026-12-17 00:00... | 2026-12-17 00:00...
+3  | clazz03    | 17             | 第一教室   | 李老师     | 1     | 2026-12-08 | 2026-12-17 01:46... | 2026-12-17 01:46...
+8  | clazz01    | 20             | 第三教室   | 王         | 1     | 2026-12-16 | 2026-12-17 00:00... | 2026-12-17 00:00...
+
+-- course 表
+id | course_name | course_no | course_time | course_state | created_at          | updated_at
+1  | AI应用开发  | AI001     | 5           | 1            | 2026-12-17 10:...   | 2026-12-17 10:...
+2  | Web应用开发 | WEB001    | 4           | 1            | 2026-12-17 10:...   | 2026-12-17 10:...
+3  | UI设计      | UI001     | 3           | 0            | 2026-12-17 10:...   | 2026-12-17 10:...
+```
+
+可以看到两张表都使用 `0` / `1` 标识状态（`1` 为可用，`0` 为结课/停课，恰好能直接对应 Python 布尔判定），但字段命名不同：`clazz` 表叫 `state`，`course` 表叫 `course_state`。
+
+回到 `student/views.py`，我们依次补全班级结课校验、`clazz_id` 写入、课程存在性校验、课程停课校验、`course_id` 写入，并在循环末尾将清洗好的字典 `student` 追加进 `students` 列表（第 85–120 行）：
+
+```python
+    def student_import(self, request):
+        # 接收excel文件
+        file = request.FILES.get('file')
+        # 解析excel文件中的数据
+        df = pd.read_excel(file)
+        students = list()
+        for index, row in df.iterrows():
+            student = dict()
+            student["student_no"] = row["学号"]
+            student["student_name"] = row["姓名"]
+            student['student_age'] = row["年龄"]
+            student["school_time"] = row["入学时间"]
+            student["student_gender"] = 1 if row["性别"] == "男" else 2
+
+            # 根据班级名称查询班级信息
+            clazz_name = row["班级"]
+            clazz = Clazz.objects.filter(clazz_name=clazz_name).first()
+            if not clazz:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{clazz_name}班级不存在"))
+
+            if not clazz.state:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{clazz_name}班级已结课"))
+            # 添加班级id
+            student["clazz_id"] = clazz.id
+
+            # 根据课程名字查询课程信息
+            course_name = row["课程"]
+            course = Course.objects.filter(course_name=course_name).first()
+            if not course:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{course_name}课程不存在"))
+
+            if not course.course_state:
+                return CustomerUtils.response_json_data(ResponseResult.failure(message=f"{course_name}课程已停课"))
+            student["course_id"] = course.id
+
+            students.append(student)
+```
+
+
+---
+
+### 十四、bulk_create 批量新增、实例封装排错与异常回滚全测
+
+#### 14.1 弃用逐条 `.save()` 循环，剖析 `bulk_create` 底层事务源码
+
+当 `for index, row in df.iterrows():` 循环结束后，`students` 列表就收集齐了全部待入库的学生信息。如果按照常规单条保存思路编写如下循环：
+
+```
+        # 遍历学生信息列表
+        for st in students:
+            Student(**st).save()
+```
+
+这种方式存在严重的原子性缺陷：每次调用 `.save()` 都会立刻把该条数据持久化进数据库。假如一次导入 10 条数据，前 9 条学号不重复且成功写入，第 10 条却因学号重复保存失败，最终就会出现**部分成功、部分失败**的脏数据局面，后续排查和清理极为麻烦。
+
+我们希望整批数据满足事务语义——**要么全部成功，要么全部失败**。为此我们弃用逐条 `.save()`，改用 Django ORM 提供的批量新增方法 `Student.objects.bulk_create(students)`。点进 Django 源码 `django/db/models/query.py` 的 `QuerySet.bulk_create`（第 747 行定义，核心执行逻辑位于第 801–815 行），可以看到其内部实现：
+
+略源码
+
+从源码中可以清晰确认两点：
+1. `bulk_create` 会先调用 `self._prepare_for_bulk_create(objs)` 对传入的对象列表做预处理。
+2. 真正的批量插入 `self._batched_insert(...)` 完整包裹在 `with transaction.atomic(using=self.db, savepoint=False):` 事务上下文中。一旦插入过程中抛出异常，上下文自动执行 `rollback` 全部回退；全部 SQL 执行无误才会统一 `commit`，因此我们无需再手动编写开启/提交/回滚事务的代码。
+
+于是在 `student_import` 末尾删掉草稿循环，写出首次联调版本的批量创建与成功响应（第 121–123 行）：
+
+```python
+        # 批量新增  默认有事务管理
+        Student.objects.bulk_create(students)
+        return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
+```
+
+#### 14.2 解开前端 `src/views/student/index.vue` 的 `uploadSuccess` 回调
+
+准备从前端页面发起测试上传前，此时表格中已有 `4` 条数据（`student5`、`student3`、`student2`、`student1`），而桌面 `students.xlsx` 中准备了 `3` 条新数据。为了在上传完成后能看到提示、关闭弹窗并自动刷新列表，我们先打开 `src/views/student/index.vue`。
+
+在 `<template>` 第 163–173 行的 `<el-upload>` 组件中，已经绑定了 `:on-success="uploadSuccess"`、`:on-error="uploadError"` 和 `:action="uploadServer"`；而 `<script>` 的 `methods`（第 242–254 行）中，`uploadSuccess` 内部逻辑此前仍处于注释状态：
+
+```
+    uploadSuccess(response) {
+      // 请求时上传组件默认的形式  没有通过axios实例
+      // if (response.code == 20000) {
+      //   this.$notify.success(response.message)
+      // } else {
+      //   this.$notify.error(response.message)
+      // }
+      // this.uploadDialogFormVisible = false
+      // this.tableDataPage()
+    },
+    uploadError(err) {
+      this.$notify.error('数据导入失败')
+    },
+```
+
+取消第 244–250 行的注释，使上传回调逻辑生效：
+
+```javascript
+    uploadSuccess(response) {
+      // 请求时上传组件默认的形式  没有通过axios实例
+      if (response.code == 20000) {
+        this.$notify.success(response.message)
+      } else {
+        this.$notify.error(response.message)
+      }
+      this.uploadDialogFormVisible = false
+      this.tableDataPage()
+    },
+    uploadError(err) {
+      this.$notify.error('数据导入失败')
+    },
+```
+
+需要特别注意这里的设计原因：`<el-upload>` 是通过 `:action="uploadServer"` 以组件默认表单形式发请求的，**没有经过项目封装的 `axios` 请求/响应拦截器**。因此我们在 `uploadSuccess` 中必须自己判断 `response.code == 20000` 来分别调用 `this.$notify.success` 或 `this.$notify.error`，再关闭弹窗 `this.uploadDialogFormVisible = false` 并调用 `this.tableDataPage()` 重载表格；当后端抛出未捕获异常返回 HTTP 500 等错误状态码时，则会触发 `uploadError` 弹出 `'数据导入失败'`。
+
+#### 14.3 首次上传踩坑：`AttributeError` 报错、`Student(**student)` 封装与 `batch_size=10`
+
+回到前端点击「导入」并选择 `students.xlsx` 上传，右上角直接弹出红色错误通知 `数据导入失败`，同时弹窗没有关闭。切回 PyCharm 终端查看完整堆栈：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\student\views.py", line 36, in post
+    return self.student_import(request)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\student\views.py", line 122, in student_import
+    Student.objects.bulk_create(students)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\query.py", line 804, in bulk_create
+    self._prepare_for_bulk_create(objs)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\db\models\query.py", line 680, in _prepare_for_bulk_create
+    if not obj._is_pk_set():
+AttributeError: 'dict' object has no attribute '_is_pk_set'
+[18/Dec/2026 10:38:03] "POST /student/?action=import HTTP/1.1" 500 102421
+```
+
+**根因定位**：`bulk_create` 底层第 680 行和第 806 行都会调用模型实例的方法 `obj._is_pk_set()` 来检查主键字段是否已赋值，而我们往 `students` 列表里追加的还是普通字典 `student`。
+
+我们将第 120 行的 `students.append(student)` 改为 `students.append(Student(**student))`，把字典解包封装为 `Student` 模型实例，重启后重新上传 `students.xlsx`：前端右上角成功弹出绿色通知 `批量导入成功`，列表数据由 `共4条` 变为 `共7条`，新增的 `student20`（`20260020`）、`student21`（`20260021`）、`student22`（`20260022`）全部正确入库。
+
+随后，我们又进一步为 `bulk_create` 补充了批次大小参数 `batch_size`（操作时先输入了 `100`，随后调整为 `10`），用于控制单次向数据库批量 `INSERT` 的条数——当一次性导入上千条数据时，分批插入可以避免单条 SQL 数据量过大导致超时或阻塞（第 120–123 行）：
+
+```python
+            students.append(Student(**student))
+        # 批量新增  默认有事务管理   batch_size  每次新增的数据量
+        Student.objects.bulk_create(students, batch_size=10)
+        return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
+```
+
+#### 14.4 学号重复 `IntegrityError` 捕获与 3 类异常拦截全场景验证
+
+为了检验边界异常与事务回滚是否生效，我们依次进行了 3 组破坏性测试：
+
+1. **场景一：重复学号触发 `IntegrityError` 与捕获改造**
+   保持 `students.xlsx` 中 `20260020`～`20260022` 不变再次上传，前端弹出 `数据导入失败`，PyCharm 终端打印 MySQL 唯一索引冲突异常：
+
+```
+django.db.utils.IntegrityError: (1062, "Duplicate entry '20260020' for key 'student_no'")
+[18/Dec/2026 10:41:43] "POST /student/?action=import HTTP/1.1" 500 229747
+```
+
+   为了让前端用户明确看到具体是哪条学号重复，我们准备捕获 `IntegrityError`。切回 `student/views.py` 顶部第 12 行查看导包区，确认此前学生模块已经导入了 `IntegrityError`（第 12 行）：
+
+```python
+from django.db import IntegrityError
+```
+
+   于是我们在 `student_import` 中用 `try...except IntegrityError as e:` 包裹批量创建与成功响应（第 122–126 行）：
+
+```python
+        try:
+        # 批量新增  默认有事务管理   batch_size  每次新增的数据量
+            Student.objects.bulk_create(students, batch_size=10)
+            return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
+        except IntegrityError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message=str(e)))
+```
+
+   保存后再次上传重复的 `students.xlsx`，前端不再返回 500 笼统报错，而是进入 `uploadSuccess` 的 `else` 分支弹出精准提示：
+
+```
+(1062, "Duplicate entry '20260020' for key 'student_no'")
+```
+
+   刷新列表后总数仍保持 `共7条`，证实异常回滚生效、无任何脏数据写入。
+
+报错可读性不高,我这里用字符串截取把学号取出来放到报错信息上
+```python
+try:  
+    # 批量新增  默认有事务管理   batch_size  每次新增的数据量  
+    Student.objects.bulk_create(students, batch_size=10)  
+    return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))  
+except IntegrityError as e:  
+    dup_no = str(e).split("'")[1]  
+    print(dup_no)  # 输出：20260020  
+    return CustomerUtils.response_json_data(ResponseResult.failure(message=f"学号{dup_no}有重复,导入失败"))
+```
+
+
+2. **场景二：课程不存在拦截**
+   在 WPS 中打开 `students.xlsx`，将 3 名学生的学号改为不重复的 `20260030`、`20260031`、`20260032`，并将其中一行的课程修改为数据库中不存在的 `Java应用开发`。保存并关闭文件后上传，前端弹出错误提示：
+
+```
+Java应用开发课程不存在
+```
+
+   列表总数依然为 `共7条`，整批数据均未写入。
+
+3. **场景三：已结课班级拦截**
+   在 `students.xlsx` 中把课程改回正常的 `AI应用开发`，再把其中一行的班级改为已结课的 `clazz02`（`state=0`）。保存后再次上传，前端弹出错误提示：
+
+```
+clazz02班级已结课
+```
+
+   列表总数仍停留在 `共7条`。至此，批量导入的业务前置校验与事务异常回滚全部验证闭环。
+
+---
+
+### 十五、前端 fetch + file-saver 接收二进制流与条件导出设计（27:49 - 35:25）
+
+#### 15.1 为什么导出改用原生 `fetch` + `response.blob()` 而非 `axios`
+
+完成导入后，我们开始开发查询栏的「导出」功能：支持带条件导出（复用搜索表单的姓名、班级、课程条件）与无条件全量导出（条件全空时导出全部学生）。
+
+先查看 `src/views/student/index.vue` 第 255–265 行中预置的 `exportExcel()` 注释骨架：
+
+```
+    async exportExcel() {
+      // 发送异步请求导出数据
+      // const response = await fetch(uploadServer + '/student/?action=export&student_name='
+      //   + this.searchForm.student_name + '&clazz='
+      //   + this.searchForm.clazz + '&course='
+      //   + this.searchForm.course)
+      // 获取响应的excel的二进制数据
+      // const blob = await response.blob()
+      // 如何将二进制数据保存为 .excel文件  npm install file-saver  参数1  接收的二进制数据  参数2 导出文件的名字
+      // saveAs(blob, 'students.xlsx')
+    },
+```
+
+这里有一个核心响应格式差异：此前的接口返回的都是 JSON 数据，而文件导出接口**后端返回的是 Excel 文件的二进制流**。由于项目中全局封装的 `axios` 实例配置了专门解包 JSON 结构的请求与响应拦截器，直接用它接收二进制下载流非常不便。因此这里采用 ES6 原生提供的异步请求函数 `fetch` 独立发起 GET 请求，并在拿到 `response` 后通过 `await response.blob()` 将响应体读取为二进制 `Blob` 对象。
+
+#### 15.2 安装并引入 `file-saver` 完成文件保存
+
+拿到二进制 `Blob` 数据后，直接看它是一堆不可读的字节流，需要将其保存为浏览器下载的 `.xlsx` 文件。我们在 WebStorm 终端按下 `Ctrl+C` 中断开发服务器，执行安装命令：
+
+```bash
+npm install file-saver
+```
+
+终端返回依赖确认信息（当前项目 `node_modules` 中已存在可用依赖）：
+
+```
+npm warn EBADENGINE }
+
+up to date in 4s
+
+167 packages are looking for funding
+  run `npm fund` for details
+```
+
+接着在 `src/views/student/index.vue` 的 `<script>` 顶部（第 181 行）显式导入 `saveAs`，与原有 `uploadServer` 等导入语句并列：
+
+```javascript
+import {saveAs} from 'file-saver'
+import {uploadServer} from '@/settings'
+import {studentOne, studentPage, studentRemove, studentSave} from '@/api/student'
+import {courseList} from '@/api/course'
+import {clazzList} from '@/api/clazz'
+```
+
+最后取消 `exportExcel()`（第 255–265 行）中的代码注释，调用 `saveAs(blob, 'students.xlsx')` 完成二进制流到导出文件的保存闭环：
+
+```javascript
+    async exportExcel() {
+      // 发送异步请求导出数据  ajax    fetch
+      const response = await fetch(uploadServer + '/student/?action=export&student_name='
+        + this.searchForm.student_name + '&clazz='
+        + this.searchForm.clazz + '&course='
+        + this.searchForm.course)
+      // 获取响应的excel的二进制数据
+      const blob = await response.blob()
+      // 如何将二进制数据保存为 .excel文件  npm install file-saver  参数1  接收的二进制数据  参数2 导出文件的名字
+      saveAs(blob, 'students.xlsx')
+    },
+```
+
+---
+
+### 十六、后端 student_export 条件检索与 openpyxl 工作簿初始化（35:26 - 44:44）
+
+#### 16.1 在 `StudentView.get` 中分发 `action == 'export'`
+
+前端 `fetch` 发起的是携带 URL 查询参数的 GET 请求（`?action=export&student_name=...`）。因此我们先在 `student/views.py` 的 `StudentView.get` 方法（第 23–29 行）中添加 `export` 分支，转发给独立的成员方法 `self.student_export(request)`：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            student = Student.objects.filter(pk=request.GET.get('id')).values().first()
+            return CustomerUtils.response_json_data(ResponseResult.success_data(student))
+        elif action == 'export':
+            return self.student_export(request)
+```
+
+#### 16.2 核对 `Q` 对象导包并改用 `request.GET.get(...)` 构建条件查询
+
+随后定义 `student_export(self, request)` 方法（第 130 行起）。因为导出的筛选条件与分页列表完全一致，我们直接复用了 `student_page` 中基于 Django `Q` 对象的动态条件拼接代码，并确认 `student/views.py` 顶部第 1 行已正确导入 `Q`：
+
+```python
+from django.db.models import Q
+```
+
+粘贴过来后，必须修正一个关键差异：`student_page` 处理的是前端传来的请求体参数，使用的是 `CustomerUtils.get_params(request)`；而本次导出请求是通过 `fetch` 在 URL 后直接拼接的 GET 查询参数，所以第 132–134 行必须改回 `request.GET.get(...)` 取参（同时删去多余的 `print(user_search)`），最终查出待导出的 `students` 查询集（第 130–149 行）：
+
+```python
+    def student_export(self, request):
+        # 查询所有需要导出的数据
+        student_name = request.GET.get("student_name")
+        clazz_name = request.GET.get("clazz")
+        course_name = request.GET.get("course")
+        q = Q()
+        if student_name.strip():
+            q &= Q(student_name__icontains=student_name)
+
+        if clazz_name.strip():
+            # 根据班级名字查询班级id
+            clazz = Clazz.objects.filter(clazz_name=clazz_name).first()
+            if clazz:
+                q &= Q(clazz_id=clazz.id)
+        if course_name.strip():
+            course = Course.objects.filter(course_name=course_name).first()
+            if course:
+                q &= Q(course_id=course.id)
+
+        # 需要导出的数据  excel   openpyxl
+        students = Student.objects.filter(q).all()
+```
+
+#### 16.3 安装 `openpyxl` 并初始化 `Workbook`、工作表名与表头
+
+查出 `students` 后，接下来需要将数据写入 Excel 文件。由于数据库里的 `clazz_id`、`course_id` 和性别数值在导出时都要反向映射回可读的中文名称，我们先在 PyCharm 虚拟环境 `(django_vue_back)` 终端安装/检查开源 Excel 处理库 `openpyxl`,这个依赖库可以写数据进excel：
+
+```bash
+pip install openpyxl
+```
+
+终端输出显示当前环境中已经安装好 `openpyxl (3.1.5)` 及依赖 `et-xmlfile (2.0.0)`：
+
+```
+(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>pip  install openpyxl
+Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple
+Requirement already satisfied: openpyxl in d:\anaconda3\envs\django_vue_back\lib\site-packages (3.1.5)
+Requirement already satisfied: et-xmlfile in d:\anaconda3\envs\django_vue_back\lib\site-packages (from openpyxl) (2.0.0)
+```
+
+确认 `student/views.py` 顶部第 11 行已导入工作簿类 `Workbook`：
+
+```python
+from openpyxl.workbook import Workbook
+```
+
+接着在 `student_export` 中依次完成：创建工作簿 `Workbook()`、通过 `wb.active` 获取当前激活的工作表 `ws`、设置工作表名称 `ws.title = "学生信息表"`、参照 `students.xlsx` 定义表头列表并通过 `ws.append(header)` 写入首行，最后开始编写 `for student in students:` 遍历写出数据行（第 150–164 行）：
+
+**业务动因**：数据库模型 `Student` 中保存的数据并不完全适合直接展示给业务人员阅读——例如性别字段 `student_gender` 在库里存储的是数值 `1` / `2`，班级和课程在表里存的是关联外键关系。因此我们在遍历 `students` 写入工作表 `ws` 之前，需要完成以下转换与取值：
+
+1. **枚举数值转可读文本**：数据库中 `student.student_gender` 存 `1` 代表男、`2` 代表女，我们在循环体顶部先通过三元表达式 `gender = "男" if student.student_gender == 1 else "女"` 转成中文，再放入列表。
+2. **标量字段直接读取**：直接取 `student.student_no`（学号）、`student.student_name`（姓名）、`student.student_age`（年龄）。
+3. **ORM 外键关联属性点取**：由于 `student` 是 Django 模型实例，可以直接通过外键属性 `student.clazz.clazz_name` 获取班级名称、通过 `student.course.course_name` 获取课程名称。
+4. **入学时间字段格式化**：从模型中读取 `student.school_time` 后，为了按“年-月-日”格式输出，我们在代码中调用 `.strftime("Y%-m%-d%")` 将日期对象格式化为字符串。
+
+```python
+        # 创建工作簿
+        wb = Workbook()
+        # 获取工作表
+        ws = wb.active
+        ws.title = "学生信息表"
+        # 设置表格的表头
+        header = ["学号", "姓名", "年龄", "性别", "班级", "课程", "入学时间"]
+        ws.append(header)
+        # 写出数据行
+        for student in students:
+            gender = "男" if student.student_gender == 1 else "女"
+            ws.append([
+                student.student_no,
+                student.student_name,
+                student.student_age,
+                gender,
+                student.clazz.clazz_name,
+                student.course.course_name,
+                student.school_time.strftime("Y%-m%-d%")
+            ])
+```
+
+#### 16.4`HttpResponse` 二进制响应头配置与 `wb.save(response)` 输出
+
+**技术选型分析**：前端已经安装了 `file-saver` 库来接收二进制流并触发浏览器保存为 `.xlsx` 文件，因此后端在 `student_export` 中**不能**像普通接口那样返回 `JsonResponse`（`application/json`），也不能使用 `HttpResponse` 默认的 HTML 响应格式，而必须构造一个声明 Excel 二进制 MIME 类型的 `HttpResponse` 对象：
+
+1. **导入 `HttpResponse`**：在构造响应对象前，先在 `student/views.py` 文件顶部导入 Django 的 `HttpResponse` 类：
+
+```python
+from django.http import HttpResponse
+```
+
+2. **声明响应类型**：创建 `response = HttpResponse(content_type="application/vnd.ms-excel")`，告知前端与浏览器响应体为 Excel 二进制文件流。
+3. **工作簿写入响应对象**：调用 `wb.save(response)`。因为 Django 的 `HttpResponse` 实现了类文件对象的写入接口，而 `openpyxl` 的 `Workbook.save()` 支持直接写入文件流对象，这样可以避免在服务端生成临时 `.xlsx` 磁盘文件，直接把内存中的工作簿序列化进 HTTP 响应体。
+4. **返回响应**：执行 `return response`，将二进制表格数据发回前端。
+
+`student/views.py` 第 170–173 行新增响应代码：
+
+```python
+        # 获取响应对象 application/json  application/vnd.ms-excel  excel的二进制文件
+        response = HttpResponse(content_type="application/vnd.ms-excel")
+        wb.save(response)
+        return response
+```
+
+#### 16.5 `student_export` 完整逻辑与条件查询链路梳理
+
+在运行测试前，我们先从头到尾完整核对一遍 `django_vue_back2617\student\views.py` 中 `StudentView.student_export`（第 130–173 行）的整条业务链路：
+
+1. **GET 参数提取**：前端点击导出时会以 `GET` 请求携带 `student_name`、`clazz`、`course` 三个查询参数（即使未输入条件也会传空字符串）。
+2. **动态 `Q()` 组合过滤**：
+   - 若 `student_name.strip()` 非空，执行 `q &= Q(student_name__icontains=student_name)`（不区分大小写模糊匹配）。
+   - 若 `clazz_name.strip()` 非空，先查询 `Clazz.objects.filter(clazz_name=clazz_name).first()`，命中后通过 `q &= Q(clazz_id=clazz.id)` 关联过滤。
+   - 若 `course_name.strip()` 非空，先查询 `Course.objects.filter(course_name=course_name).first()`，命中后通过 `q &= Q(course_id=course.id)` 关联过滤。
+3. **查询与封装**：通过 `Student.objects.filter(q).all()` 取出全部符合条件的学生，写入 `Workbook` 并以二进制 `HttpResponse` 返回。
+
+> [!NOTE]
+> 在本节源码中，第 136、139、144 行直接对 `student_name`、`clazz_name`、`course_name` 调用了 `.strip()`。因为前端 `exportExcel()` 拼接 URL 时固定带上了 `&student_name=&clazz=&course=`（空值时为空字符串 `""`），所以不会触发 `NoneType` 异常；若后续要兼容直接手工调用接口且省略参数的情况，建议改为 `request.GET.get("student_name", "")`。
+
+完整 `student_export` 代码（第 130–173 行）：
+
+```python
+    def student_export(self, request):
+        # 查询所有需要导出的数据
+        student_name = request.GET.get("student_name")
+        clazz_name = request.GET.get("clazz")
+        course_name = request.GET.get("course")
+        q = Q()
+        if student_name.strip():
+            q &= Q(student_name__icontains=student_name)
+
+        if clazz_name.strip():
+            # 根据班级名字查询班级id
+            clazz = Clazz.objects.filter(clazz_name=clazz_name).first()
+            if clazz:
+                q &= Q(clazz_id=clazz.id)
+        if course_name.strip():
+            course = Course.objects.filter(course_name=course_name).first()
+            if course:
+                q &= Q(course_id=course.id)
+        # 需要导出的数据  excel  openpyxl
+        students = Student.objects.filter(q).all()
+        # 创建工作簿
+        wb = Workbook()
+        # 获取工作表
+        ws = wb.active
+        ws.title = "学生信息表"
+        # 设置表格的表头
+        header = ["学号", "姓名", "年龄", "性别", "班级", "课程", "入学时间"]
+        ws.append(header)
+        # 写出数据行
+        for student in students:
+            gender = "男" if student.student_gender == 1 else "女"
+            ws.append([
+                student.student_no,
+                student.student_name,
+                student.student_age,
+                gender,
+                student.clazz.clazz_name,
+                student.course.course_name,
+                student.school_time.strftime("Y%-m%-d%")
+            ])
+        # 获取响应对象 application/json  application/vnd.ms-excel  excel的二进制文件
+        response = HttpResponse(content_type="application/vnd.ms-excel")
+        wb.save(response)
+        return response
+```
+
+---
+
+
+
+
+
+### 十七、Excel 导出日期格式化异常排错与按条件导出实测通过（07:39 - 11:46）
+
+#### 17.1 前后端联调与首次全量导出报错现象定位
+
+我们在 PyCharm 终端启动后端服务（运行在 `http://127.0.0.1:8000/`），在 WebStorm 终端执行 `npm run dev` 启动前端工程 `vue_admin_2617`，接着打开浏览器进入 `基础管理 -> 学生管理`（`http://localhost:9528/#/base/student`）。在未填写任何筛选条件的默认状态下，点击页面上方的 `导出` 按钮：
+
+1. **下载文件异常偏大**：浏览器下载目录 `C:\用户\mengshun\下载` 中生成了 `students.xlsx`，但文件大小高达 **`83 KB`**（详情栏显示 `82.5 KB`），对于仅 7 条数据的纯文本表格而言明显异常。
+2. **WPS 打开后竟显示 Django 报错网页**：双击打开 `students.xlsx`，WPS Office 表格内部并未出现学生表头，而是直接渲染出 Django 500 调试异常页面：
+
+```
+A1: ValueError at /student/
+Invalid format string
+Request Method:     GET
+Request URL:        http://localhost:8000/student/?action=export&student_name=&clazz=&course=
+Django Version:     5.2.20
+Exception Type:     ValueError
+Exception Value:    Invalid format string
+Exception Location: E:\PycharmProjects\python2617\django_vue_back2617\student\views.py, line 168, in student_export
+Raised during:      student.views.StudentView
+```
+
+**为什么后端 500 报错页面会被保存成 `students.xlsx`？** 我们切到前端工程 `vue_admin_2617\src\views\student\index.vue` 查看已有的 `exportExcel()` 实现（第 255–265 行，此处仅排查查看未作修改）：
+
+```
+async exportExcel() {
+  // 发送异步请求导出数据  ajax   fetch
+  const response = await fetch(uploadServer + '/student/?action=export&student_name='
+    + this.searchForm.student_name + '&clazz='
+    + this.searchForm.clazz + '&course='
+    + this.searchForm.course)
+  // 获取响应的excel的二进制数据
+  const blob = await response.blob()
+  // 如何将二进制数据保存为 .excel文件  npm install file-saver  参数1  接收的二进制数据  参数2 导出文件的名字
+  saveAs(blob, 'students.xlsx')
+},
+```
+
+可以看到，前端 `fetch()` 拿到响应后没有先判断 `response.ok`（或状态码是否为 `200`），直接把响应体转成 `blob` 并交由 `saveAs(blob, 'students.xlsx')` 落盘，导致后端返回的 84508 字节 500 HTML 错误页被原封不动存进了 `students.xlsx`。
+
+切回 PyCharm 后端终端，完整堆栈清楚地指向了第 168 行：
+
+```
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\views\generic\base.py", line 105, in view
+    return self.dispatch(request, *args, **kwargs)
+  File "D:\anaconda3\envs\django_vue_back\lib\site-packages\django\views\generic\base.py", line 144, in dispatch
+    return handler(request, *args, **kwargs)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\student\views.py", line 29, in get
+    return self.student_export(request)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\student\views.py", line 168, in student_export
+    student.school_time.strftime("Y%-m%-d%")
+ValueError: Invalid format string
+[18/Dec/2026 11:25:06] "GET /student/?action=export&student_name=&clazz=&course= HTTP/1.1" 500 84508
+```
+
+#### 17.2 `strftime` 格式串异常剖析、移除修复与 7 条全量验证
+
+**根因定位**：第 168 行将格式符误写成了 `"Y%-m%-d%"`（百分号放到了字母后面，标准格式应为 `"%Y-%m-%d"`），在 Windows 的 Python 3.10 运行时环境下解析尾部非法 `%` 时直接抛出 `ValueError: Invalid format string`。
+
+**修复方案**：考虑到 `student.school_time` 本身已是 `DateField` 对应的标准日期对象，且项目全局配置与 `openpyxl` 本身均能直接处理 `date` 类型单元格，我们在 `student/views.py` 第 168 行直接**移除了 `.strftime("Y%-m%-d%")`**，改为直接传出 `student.school_time`：
+
+```python
+        # 写出数据行
+        for student in students:
+            gender = "男" if student.student_gender == 1 else "女"
+            ws.append([
+                student.student_no,
+                student.student_name,
+                student.student_age,
+                gender,
+                student.clazz.clazz_name,
+                student.course.course_name,
+                student.school_time
+            ])
+        # 获取响应对象 application/json  application/vnd.ms-excel  excel的二进制文件
+        response = HttpResponse(content_type="application/vnd.ms-excel")
+        wb.save(response)
+        return response
+```
+
+> [!TIP]
+> 如果业务上明确需要把日期导出为纯文本字符串而非 Excel 原生日期类型，必须把格式符号放在字母前面，写成 `student.school_time.strftime("%Y-%m-%d")`。
+
+保存后，Django 自动检测到文件变更并重载服务（`student\views.py changed, reloading.` -> `Starting development server at http://127.0.0.1:8000/`）。我们删掉下载目录中之前错误的 `83 KB` `students.xlsx`，回到前端重新点击 `导出`：
+
+- 这次浏览器下载记录显示生成的 `students.xlsx` 体积变为正常的 **`5.3 KB`**。
+- 在 WPS Office 中打开工作表 `学生信息表`，数据库全部 7 条学生记录完整导出并正确展示：
+
+```
+工作表名称：学生信息表
+| 学号     | 姓名      | 年龄 | 性别 | 班级    | 课程        | 入学时间   |
+| -------- | --------- | ---- | ---- | ------- | ----------- | ---------- |
+| 20260022 | student22 | 23   | 男   | clazz03 | AI应用开发  | 2026-12-12 |
+| 20260021 | student21 | 22   | 女   | clazz03 | AI应用开发  | 2026-12-11 |
+| 20260020 | student20 | 21   | 男   | clazz03 | AI应用开发  | 2026-12-10 |
+| 20260005 | student5  | 21   | 男   | clazz03 | Web应用开发 | 2026-12-16 |
+| 20260003 | student3  | 23   | 女   | clazz03 | UI设计      | 2026-12-17 |
+| 20260002 | student2  | 22   | 女   | clazz03 | Web应用开发 | 2026-12-17 |
+| 20260001 | student1  | 21   | 男   | clazz02 | AI应用开发  | 2026-12-17 |
+```
+
+#### 17.3 按课程条件（`AI应用开发`）筛选导出实测与列宽显示细节
+
+验证完无条件全量导出后，我们继续验证带条件筛选导出是否生效：
+
+1. 清空下载目录中的旧 `students.xlsx`，避免重名混淆。
+2. 在前端 `学生管理` 页面的 `课程` 输入框填入 `AI应用开发`（此时库内 7 名学生中共有 4 人选修 `AI应用开发`，其余 3 人分别选修 `Web应用开发` 和 `UI设计`），不点击查询列表，直接点击 `导出`。
+3. 用 WPS Office 打开新下载的 `students.xlsx`，观察到两个重要现象：
+   - **默认列宽下的 `########` 现象**：由于 `openpyxl` 写入的是原生日期对象而非短文本，刚打开时 G 列（`入学时间`）默认列宽较窄，WPS 暂时显示为 `########`；鼠标拉宽 G 列后，立即清晰显示为 `2026-12-12` 等标准日期。
+   - **条件过滤精准生效**：`Web应用开发` 与 `UI设计` 的 3 条数据已被后端 `Q(course_id=course.id)` 成功过滤，仅导出以下 4 条目标记录：
+
+```
+工作表名称：学生信息表（筛选条件：课程 = AI应用开发）
+| 学号     | 姓名      | 年龄 | 性别 | 班级    | 课程       | 入学时间   |
+| -------- | --------- | ---- | ---- | ------- | ---------- | ---------- |
+| 20260022 | student22 | 23   | 男   | clazz03 | AI应用开发 | 2026-12-12 |
+| 20260021 | student21 | 22   | 女   | clazz03 | AI应用开发 | 2026-12-11 |
+| 20260020 | student20 | 21   | 男   | clazz03 | AI应用开发 | 2026-12-10 |
+| 20260001 | student1  | 21   | 男   | clazz02 | AI应用开发 | 2026-12-17 |
+```
+
+---
+删除自己写了
+
+#### 18.3 `资源中心`架构区分与七牛云（`qiniu.com`）前置注册规划
+
+展开左侧菜单 `资源中心`（包含 `文件上传` `http://localhost:9528/#/source/upload` 与 `文件下载`），我们先明确下一阶段的技术架构边界与前置准备工作：
+
+| 对比维度 | 学生信息导入 / 导出（本节已完成） | 资源中心文件上传 / 下载（下阶段核心） |
+| --- | --- | --- |
+| **文件是否留存服务端** | **不保存文件**：导入仅内存解析后入库；导出由内存流直接下发 | **持久化存储**：需要长期保存文档、视频等资源文件 |
+| **存储载体方案** | 仅依托业务数据库保存结构化记录 | 引入**第三方对象存储服务器**托管资源，避免占用应用服务器磁盘与带宽 |
+
+下一阶段我们将接入第三方云存储平台 **七牛云**（官网 `https://www.qiniu.com`，一站式中立音视频云）来存储文档与视频文件。我们需要提前注册好一个**七牛云平台账号**，为后续实现`资源中心`的文件上传与下载做好环境准备。
