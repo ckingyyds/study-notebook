@@ -98,7 +98,7 @@ from django.db.models import Q, ProtectedError
 
 ### 十、el-upload 拖拽上传配置与 uploadServer 导入链路排错（06:59 - 20:45）
 
-##### 6.1 Element UI `Upload` 上传组件文档要点解析
+#### 6.1 Element UI `Upload` 上传组件文档要点解析
 
 完成班级、课程与学生的基础增删改查后，我们开始开发学生列表页的 Excel 批量导入功能。前端点击「导入」按钮后会弹出上传对话框，其核心基于 Element UI `2.15.14` 的 `el-upload` 组件实现。
 
@@ -132,7 +132,7 @@ from django.db.models import Q, ProtectedError
 | `on-error` | `function(err, file, fileList)` | `—` | 文件上传失败时的回调钩子 |
 | `on-progress` | `function(event, file, fileList)` | `—` | 文件上传时的进度回调钩子 |
 
-##### 6.2 现有 `el-upload` 对话框骨架与 `uploadServer` 拼接剖析
+#### 6.2 现有 `el-upload` 对话框骨架与 `uploadServer` 拼接剖析
 
 查看开课前 `src/views/student/index.vue` 中已预置的导入弹窗模板（只读结构解析，未改动功能代码）：
 
@@ -175,7 +175,7 @@ import {uploadServer} from '@/settings'
   uploadServer:''
 ```
 
-##### 6.3 导入链路现场排错实录
+#### 6.3 导入链路现场排错实录
 
 为了确认 `el-upload` 实际发起的请求方式并打通前后端联通，我们按实操顺序推进配置与联调，现场依次经历了以下几轮修改与排查：
 
