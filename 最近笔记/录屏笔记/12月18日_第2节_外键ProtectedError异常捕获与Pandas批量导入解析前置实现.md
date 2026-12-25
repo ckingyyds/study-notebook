@@ -1,21 +1,9 @@
-### 第2节：外键 ProtectedError 占用拦截与 Pandas 批量导入文件解析前置实现
-
-#### 本节推进脉络总览
-
-本节紧接前序学生管理增删改查基线，沿 `00:00 → 38:02` 实操主线推进两项核心能力建设：先通过捕获 Django 外键删除保护异常解决关联数据删课、删班直接报 `500` 的问题；再打通前端 `el-upload` 拖拽上传链路，完成后端文件接收、`pandas` 解析 Excel 学生表与单条数据映射字典的前置搭建。
-
-| 时段 | 核心任务 | 涉及文件 / 组件 | 关键排错与里程碑 |
-| :--- | :--- | :--- | :--- |
-| `00:00 - 06:58` | 外键 `ProtectedError` 捕获与 `# TODO` 实践 | `course/views.py`、`clazz/views.py` | 纠正 `django.db` 误导包，使用 `django.db.models.ProtectedError` 拦截外键占用并演示 `TODO` 面板 |
-| `06:59 - 20:45` | `el-upload` 拖拽上传配置与链路排错 | `src/settings.js`、`src/views/student/index.vue`、`clazz/views.py`、`student/views.py` | 排查 `settings.js` 误配 `8080` 端口及 `action == 'import'` 错放 `ClazzView`/`StudentView.get` |
-| `20:46 - 31:20` | 后端接收文件与 `pandas` 解析 Excel 行 | `student/views.py`、`students.xlsx` | 纠正 `pip install panda` 拼写误输入，导入 `pandas as pd` 解析 3 条测试数据并按列名提取字段 |
-| `31:21 - 38:02` | `student_dict` 映射清洗与外键名称前置梳理 | `student/views.py`（`student_import`） | 组装 `students` 与单行 `student` 映射字典，三目转换性别并提取 `clazz_name`、`course_name` 待查库 |
 
 ---
 
-#### 五、删课删班外键保护 ProtectedError 捕获与 # TODO 工程实践（00:00 - 06:58）
+### 九、删课删班外键保护 ProtectedError 捕获与 # TODO 工程实践（00:00 - 06:58）
 
-##### 5.1 业务动因与删除 500 报错复现
+#### 5.1 业务动因与删除 500 报错复现
 
 在学生表 `Student` 的模型设计中，`clazz` 与 `course` 外键均配置了删除保护策略。当某条班级或课程记录已经被学生关联引用时，直接在前端页面点击删除并确认，前端会直接弹出红色的 `Request failed with status code 500` 错误提示，无法返回友好的业务提示信息。
 
@@ -34,7 +22,7 @@ django.db.models.deletion.ProtectedError: ("Cannot delete some instances of mode
 
 从堆栈末尾可以确认，Django 底层抛出的异常类型为 `django.db.models.deletion.ProtectedError`，且直接触发了 HTTP `500` 响应。
 
-##### 5.2 `ProtectedError` 导包排查与异常捕获实现
+#### 5.2 `ProtectedError` 导包排查与异常捕获实现
 
 定位到异常名称后，我们打开 `course/views.py` 准备在 `CourseView.delete` 中补充 `try ... except` 捕获逻辑，过程中依次遇到并排查了如下两个现场问题：
 
@@ -95,7 +83,7 @@ from django.db.models import Q, ProtectedError
             return CustomerUtils.response_json_data(ResponseResult.failure(message="班级被占用"))
 ```
 
-##### 5.3 `# TODO` 标记工程规范与联调验证
+#### 5.3 `# TODO` 标记工程规范与联调验证
 
 在编写业务代码时，如果某些边界校验或关联处理暂未完成（例如此前在删课、删班处暂未处理外键关联），建议在对应方法上方标注 `# TODO 说明文本` 作为待办标记：
 

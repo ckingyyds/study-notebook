@@ -40,9 +40,26 @@
               "icon": "lucide-file",
               "title": "12月18日_第1节_学生新增编辑合并保存与停课班级课程禁用渲染实现"
             }
+          },
+          {
+            "id": "07f3390cbe539ed7",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/录屏笔记/12月18日_第2节_外键ProtectedError异常捕获与Pandas批量导入解析前置实现.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "12月18日_第2节_外键ProtectedError异常捕获与Pandas批量导入解析前置实现"
+            }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -121,7 +138,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月18日_第1节_学生新增编辑合并保存与停课班级课程禁用渲染实现.md",
+                "file": "最近笔记/录屏笔记/12月18日_第2节_外键ProtectedError异常捕获与Pandas批量导入解析前置实现.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -246,13 +263,13 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "72c2a8854b7b7136",
+  "active": "07f3390cbe539ed7",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月18日_第3节_Student批量导入事务控制与OpenPyXL及Fetch_Blob导出实现.md",
+    "最近笔记/录屏笔记/12月18日_第1节_学生新增编辑合并保存与停课班级课程禁用渲染实现.md",
     "最近笔记/录屏笔记/12月18日_第2节_外键ProtectedError异常捕获与Pandas批量导入解析前置实现.md",
+    "最近笔记/录屏笔记/12月18日_第3节_Student批量导入事务控制与OpenPyXL及Fetch_Blob导出实现.md",
     "最近笔记/录屏笔记/12月18日_第4节_OpenPyXL二进制Excel导出闭环与考勤实战及七牛云前置规划.md",
     "最近笔记/django框架.md",
-    "最近笔记/录屏笔记/12月18日_第1节_学生新增编辑合并保存与停课班级课程禁用渲染实现.md",
     "最近笔记/录屏笔记/12月17日_第4节_学生模块跨表条件查询与外键关联字段分页展示实现.md",
     "最近笔记/录屏笔记/12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容.md",
     "最近笔记/录屏笔记/12月17日_第3节_课程管理CRUD及状态切换全流程与学生模块关联建模.md",
