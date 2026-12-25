@@ -212,6 +212,7 @@ from django.db import IntegrityError
 
 ```python
         try:
+        # 批量新增  默认有事务管理   batch_size  每次新增的数据量
             Student.objects.bulk_create(students, batch_size=10)
             return CustomerUtils.response_json_data(ResponseResult.success(message="批量导入成功"))
         except IntegrityError as e:
