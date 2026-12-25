@@ -242,7 +242,7 @@ import {uploadServer} from '@/settings'
 
 ---
 
-### 十一、后端接收上传文件与 pandas 解析 Excel 学生表行数据（20:46 - 31:20）
+### 十一、后端接收上传文件与 pandas 解析 Excel 学生表行数据
 
 #### 11.1 通过 `request.FILES.get('file')` 接收上传文件
 
@@ -359,7 +359,7 @@ Name: 2, dtype: object
 
 ---
 
-### 十二、构建 student_dict 数据清洗映射与外键名称前置梳理（31:21 - 38:02）
+### 十二、构建 student_dict 数据清洗映射与外键名称前置梳理
 
 #### 12.1 批量数据结构设计与直映射字段清洗
 
