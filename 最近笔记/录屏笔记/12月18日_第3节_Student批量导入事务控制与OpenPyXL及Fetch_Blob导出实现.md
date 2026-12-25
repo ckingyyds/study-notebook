@@ -331,9 +331,9 @@ import {clazzList} from '@/api/clazz'
 
 ---
 
-#### 十二、后端 student_export 条件检索与 openpyxl 工作簿初始化（35:26 - 44:44）
+### 十六、后端 student_export 条件检索与 openpyxl 工作簿初始化（35:26 - 44:44）
 
-##### 12.1 在 `StudentView.get` 中分发 `action == 'export'`
+#### 16.1 在 `StudentView.get` 中分发 `action == 'export'`
 
 前端 `fetch` 发起的是携带 URL 查询参数的 GET 请求（`?action=export&student_name=...`）。因此我们先在 `student/views.py` 的 `StudentView.get` 方法（第 23–29 行）中添加 `export` 分支，转发给独立的成员方法 `self.student_export(request)`：
 
@@ -347,7 +347,7 @@ import {clazzList} from '@/api/clazz'
             return self.student_export(request)
 ```
 
-##### 12.2 核对 `Q` 对象导包并改用 `request.GET.get(...)` 构建条件查询
+#### 16.2 核对 `Q` 对象导包并改用 `request.GET.get(...)` 构建条件查询
 
 随后定义 `student_export(self, request)` 方法（第 130 行起）。因为导出的筛选条件与分页列表完全一致，我们直接复用了 `student_page` 中基于 Django `Q` 对象的动态条件拼接代码，并确认 `student/views.py` 顶部第 1 行已正确导入 `Q`：
 
@@ -381,9 +381,9 @@ from django.db.models import Q
         students = Student.objects.filter(q).all()
 ```
 
-##### 12.3 安装 `openpyxl` 并初始化 `Workbook`、工作表名与表头
+#### 16.3 安装 `openpyxl` 并初始化 `Workbook`、工作表名与表头
 
-查出 `students` 后，接下来需要将数据写入 Excel 文件。由于数据库里的 `clazz_id`、`course_id` 和性别数值在导出时都要反向映射回可读的中文名称，我们先在 PyCharm 虚拟环境 `(django_vue_back)` 终端安装/检查开源 Excel 处理库 `openpyxl`：
+查出 `students` 后，接下来需要将数据写入 Excel 文件。由于数据库里的 `clazz_id`、`course_id` 和性别数值在导出时都要反向映射回可读的中文名称，我们先在 PyCharm 虚拟环境 `(django_vue_back)` 终端安装/检查开源 Excel 处理库 `openpyxl`,这个依赖库可以写数据进excel：
 
 ```bash
 pip install openpyxl
