@@ -8,14 +8,14 @@
         "type": "tabs",
         "children": [
           {
-            "id": "948c97f7d425cb70",
+            "id": "80775c90e66b3015",
             "type": "leaf",
             "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
                 "file": "最近笔记/django框架.md",
-                "mode": "source",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
@@ -25,37 +25,41 @@
             }
           },
           {
-            "id": "b6a43ddf843e219c",
+            "id": "802e126f9d4243d7",
             "type": "leaf",
+            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "考勤管理_代码解释文档.md",
+                "file": "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
                 "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
+              "pinned": true,
               "icon": "lucide-file",
-              "title": "考勤管理_代码解释文档"
+              "title": "12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备"
             }
           },
           {
-            "id": "80775c90e66b3015",
+            "id": "93c62c0772cfad7c",
             "type": "leaf",
+            "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
                 "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
+              "pinned": true,
               "icon": "lucide-file",
-              "title": "django框架"
+              "title": "12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环"
             }
           }
         ],
-        "currentTab": 2
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -134,7 +138,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -259,13 +263,13 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "80775c90e66b3015",
+  "active": "802e126f9d4243d7",
   "lastOpenFiles": [
-    "最近笔记/Vue2课件.md",
-    "最近笔记/django框架.md",
-    "考勤管理_代码解释文档.md",
     "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
     "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
+    "最近笔记/django框架.md",
+    "最近笔记/Vue2课件.md",
+    "考勤管理_代码解释文档.md",
     "最近笔记/录屏笔记/12月18日_第4节_OpenPyXL二进制Excel导出闭环与考勤实战及七牛云前置规划.md",
     "最近笔记/录屏笔记/12月18日_第3节_Student批量导入事务控制与OpenPyXL及Fetch_Blob导出实现.md",
     "最近笔记/录屏笔记/12月18日_第2节_外键ProtectedError异常捕获与Pandas批量导入解析前置实现.md",
