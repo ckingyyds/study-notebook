@@ -24,9 +24,11 @@
   "providerConfigs": {
     "antigravity": {
       "cliPath": "",
-      "cliPathsByHost": {},
-      "enabled": false,
-      "environmentHash": "",
+      "cliPathsByHost": {
+        "device-a2aed871f7584cfea9f4b18d933e3226adb8affa541befd2f6f783fd2528cfa2": "C:\\Users\\35181\\AppData\\Local\\Programs\\antigravity\\Antigravity.exe"
+      },
+      "enabled": true,
+      "environmentHash": "runtime-input:v1:777c85e486be35b0ab155250034f1d8ed94de0a171619348ed3ac51eb4f91a94",
       "environmentVariables": "",
       "modelAliases": {},
       "preferredReasoningByModel": {},
@@ -36,7 +38,7 @@
     "claude": {
       "installationMethodsByHost": {},
       "wslDistroOverridesByHost": {},
-      "enabled": false,
+      "enabled": true,
       "outputStyle": null,
       "promptSuggestions": false,
       "discoveredOutputStyles": [
@@ -235,7 +237,8 @@
   "savedProviderPermissionMode": {
     "claude": "auto",
     "deepseek": "yolo",
-    "codex": "normal"
+    "codex": "normal",
+    "antigravity": "normal"
   },
   "enableAutoScroll": true,
   "deferMathRenderingDuringStreaming": true,
