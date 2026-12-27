@@ -32,7 +32,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -121,7 +121,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -262,7 +263,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "8b60fb8f581da0ec",
+  "active": "802e126f9d4243d7",
   "lastOpenFiles": [
     "模拟面试与项目答辩速刷笔记.md",
     "最近笔记/django框架.md",
