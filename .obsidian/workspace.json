@@ -15,7 +15,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/django框架.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -121,8 +121,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -263,8 +262,9 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "802e126f9d4243d7",
+  "active": "8b60fb8f581da0ec",
   "lastOpenFiles": [
+    "模拟面试与项目答辩速刷笔记.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
     "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
@@ -293,7 +293,6 @@
     "最近笔记/录屏笔记/12月14日_第4节_用户状态开关即时切换与下拉选联动及新增分页全打通.md",
     "最近笔记/录屏笔记/12月14日_第3节_用户模型外键关联与定制化分页新增接口及el-switch开关实战.md",
     "最近笔记/录屏笔记/12月14日_第2节_角色模块前端分页增删改查全闭环与用户搜索架构设计.md",
-    "前后端不要慌.md",
     "笔记大全(备份).zip",
     "最近笔记/assets/image91.png",
     "最近笔记/assets/image90.png",
