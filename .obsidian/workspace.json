@@ -49,7 +49,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -59,7 +59,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -138,7 +138,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
+                "file": "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -263,10 +263,10 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "802e126f9d4243d7",
+  "active": "93c62c0772cfad7c",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
     "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
+    "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
     "核心知识点问答笔记.md",
     "模拟面试与项目答辩速刷笔记.md",
     "最近笔记/django框架.md",
