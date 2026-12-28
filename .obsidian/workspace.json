@@ -23,43 +23,8 @@
               "icon": "lucide-file",
               "title": "django框架"
             }
-          },
-          {
-            "id": "802e126f9d4243d7",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备"
-            }
-          },
-          {
-            "id": "93c62c0772cfad7c",
-            "type": "leaf",
-            "pinned": true,
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
-                "mode": "preview",
-                "source": false,
-                "backlinks": false
-              },
-              "pinned": true,
-              "icon": "lucide-file",
-              "title": "12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环"
-            }
           }
-        ],
-        "currentTab": 2
+        ]
       }
     ],
     "direction": "vertical"
@@ -121,8 +86,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -138,7 +102,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -263,11 +227,15 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "93c62c0772cfad7c",
+  "active": "8b60fb8f581da0ec",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
+    "最近笔记/录屏笔记/12月21日_第3节_Django对接七牛云DeepSeek大模型与角色提示词及Stream流式解析.md",
+    "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
+    "最近笔记/录屏笔记/12月21日_第1节_资源中心七牛云联动删除与Fetch_Blob直连文件下载实现.md",
+    "最近笔记/录屏笔记/12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划.md",
     "最近笔记/录屏笔记/12月19日_第2节_七牛云直传进度条联调与资源表单入库及双文件视频上传全闭环.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/12月19日_第1节_资源中心列表渲染与七牛云对象存储SDK配置及自定义上传准备.md",
     "核心知识点问答笔记.md",
     "模拟面试与项目答辩速刷笔记.md",
     "最近笔记/Vue2课件.md",
@@ -290,10 +258,6 @@
     "最近笔记/assets/image92.png",
     "最近笔记/录屏笔记/12月15日_第4节_PyJWT生成解析校验实战与exp过期时间戳排坑详解.md",
     "最近笔记/录屏笔记/12月15日_第3节_密码重置外键保护收官与JWT无状态认证原理及工具封装.md",
-    "最近笔记/录屏笔记/12月15日_第2节_用户批量单条删除共用与编辑回显及邮箱唯一约束扩展.md",
-    "最近笔记/录屏笔记/12月15日_第1节_默认密码MD5加密与Q对象动态多条件组合搜索实战.md",
-    "最近笔记/录屏笔记/12月14日_第4节_用户状态开关即时切换与下拉选联动及新增分页全打通.md",
-    "最近笔记/录屏笔记/12月14日_第3节_用户模型外键关联与定制化分页新增接口及el-switch开关实战.md",
     "笔记大全(备份).zip",
     "最近笔记/assets/image91.png",
     "最近笔记/assets/image90.png",

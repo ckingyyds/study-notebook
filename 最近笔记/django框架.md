@@ -20030,3 +20030,1071 @@ ValueError: Invalid format string
 删除自己写了
 
 ## 资源上传下载设计
+
+---
+
+### 一、资源中心 source 模块初始化、分页渲染对接与两步上传架构设计
+
+#### 1.1 起始基线核对与从零补齐：`source` 应用初始化、模型建表、视图路由与前端骨架
+
+进入本节录屏（`00:00`）时，后端 `source` 应用建表、6 条测试数据预置以及前端 `src/views/template/upload.vue` 列表与弹窗骨架已在课前就绪。如果你是从上一节（12 月 17 日）代码基线从头跟着搭建，可先按以下完整步骤补齐后端与前端起始基线；若本地已就绪，可直接对照核对。
+
+**第 1 步：创建 `source` 应用并注册到 `INSTALLED_APPS`**
+
+在后端项目根目录 `django_vue_back2617`（虚拟环境 `(django_vue_back)`）下执行命令创建应用：
+
+```bash
+python manage.py startapp source
+```
+
+打开 `django_vue_back2617/settings.py`，在 `INSTALLED_APPS` 列表中注册 `'source'`：
+
+```python
+INSTALLED_APPS = [
+    # ... 其余已有应用
+    'source',
+]
+```
+
+**第 2 步：编写 `source/models.py` 并执行迁移建表**
+
+结合资源列表展示以及后续在线学习模块共用视频播放点击量统计的需求，在 `source/models.py` 中创建 `Source` 模型（数据表名为 `source`，默认按 `-id` 倒序排列）：
+
+```python
+from django.db import models
+
+
+# Create your views here.
+class Source(models.Model):
+    title = models.CharField(max_length=100, unique=True, verbose_name="资源名称")
+    file_type = models.CharField(max_length=100, verbose_name="资源类型")
+    cover_key = models.CharField(max_length=100, verbose_name="视频封面", blank=True, null=True)
+    key = models.CharField(max_length=100, verbose_name="资源名称")
+    size = models.IntegerField(default=0, verbose_name="文件资源大小")
+    publisher = models.CharField(max_length=100, verbose_name="发布人")
+    views = models.IntegerField(default=0, verbose_name="视频的点击量")
+    create_time = models.DateField(auto_now_add=True)
+    update_time = models.DateField(auto_now=True)
+
+    class Meta:
+        db_table = 'source'
+        ordering = ['-id']
+```
+
+核心字段含义如下：
+
+| 字段名 | 类型与约束 | 业务含义 |
+| :--- | :--- | :--- |
+| `title` | `CharField(max_length=100, unique=True)` | 资源标题（唯一，避免重复标题） |
+| `file_type` | `CharField(max_length=100)` | 资源类型（如 `video`、文本等） |
+| `cover_key` | `CharField(max_length=100, blank=True, null=True)` | 视频封面在七牛云中的文件名（仅视频类型需要，允许为空） |
+| `key` | `CharField(max_length=100)` | 资源文件在七牛云空间中的实际保存文件名（Key） |
+| `size` | `IntegerField(default=0)` | 文件大小（单位为 KB，前端上传时计算） |
+| `publisher` | `CharField(max_length=100)` | 发布人（由当前登录用户自动填充） |
+| `views` | `IntegerField(default=0)` | 视频点击量（供后续在线学习模块统计使用） |
+| `create_time` / `update_time` | `DateField(auto_now_add=True)` / `DateField(auto_now=True)` | 创建（发布）日期与更新日期 |
+
+在 PyCharm 终端执行迁移命令生成并应用 `source` 表：
+
+```bash
+python manage.py makemigrations source
+python manage.py migrate source
+```
+
+迁移完成后，通过 Navicat 打开 `kgc2617` 数据库的 `source` 表，确认已预置 6 条测试数据（`id` 为 `1`～`6`，`title` 为 `小米工厂` 至 `小米工厂6`，`file_type` 为 `video`，`size` 为 `88068`，`publisher` 为 `admin`，`views` 为 `3`，`create_time` 与 `update_time` 均为 `2026-10-19`）。
+
+**第 3 步：编写 `source/views.py` 分页视图并注册 `urls.py` 路由**
+
+在 `source/views.py` 中创建 `SourceView`，由于后续上传新增等操作也会走 `POST` 请求，这里按 `action` 查询参数进行分发，并实现 `source_page` 分页查询：
+
+```python
+from django.shortcuts import render
+from django.views import View
+from utils.customer_utils import CustomerUtils
+from utils.response_result import ResponseResult
+from .models import Source
+
+
+# Create your views here.
+class SourceView(View):
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'page':
+            return self.source_page(request)
+
+    def source_page(self, request):
+        # 查询资源列表
+        sources = Source.objects.all().values()
+        return CustomerUtils.response_page_data(request, sources)
+```
+
+在总路由文件 `django_vue_back2617/urls.py` 中导入 `SourceView` 并注册 `source/` 路由：
+
+```python
+from source.views import SourceView
+
+urlpatterns = [
+    # ... 其余已有路由
+    path('source/', SourceView.as_view()),
+]
+```
+
+**第 4 步：核对前端 `src/views/template/upload.vue` 基线模板**
+
+在 12 月 17 日的旧基线中，`src/views/template/upload.vue` 仅包含一行占位标题：
+
+```
+<script>
+export default {
+  name: 'upload'
+}
+</script>
+
+<template>
+<h1>文件上传</h1>
+</template>
+
+<style scoped lang="scss">
+
+</style>
+```
+
+本节开始时，该文件已升级为包含列表、分页条以及上传弹窗的界面骨架（通过 `http://localhost:9528/#/source/upload` 访问，表格具备 `名称`、`文件类型`、`大小(kb)`、`发布人`、`发布时间`、`操作` 六列）。其表格操作列与弹窗上传部分关键模板结构如下：
+
+```
+<template>
+  <div class="box">
+    <div class="btn">
+      <el-button type="primary" plain size="small" @click="add" icon="el-icon-upload2">上传</el-button>
+    </div>
+    <el-table :data="tableData">
+      <!-- 名称、文件类型、大小(kb) 列 -->
+      <el-table-column
+        prop="publisher"
+        label="发布人"
+      >
+      </el-table-column>
+      <el-table-column
+        prop="created_time"
+        label="发布时间"
+      >
+      </el-table-column>
+      <el-table-column label="操作">
+        <template slot-scope="scope">
+          <el-button
+            size="mini"
+            type="danger"
+            @click="handleDelete(scope.row)"
+          >删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+    <!-- 分页条 与 el-dialog 上传弹窗 -->
+  </div>
+</template>
+```
+
+此时由于尚未对接后端接口，页面表格暂时显示为空白（`暂无数据`）。
+
+#### 1.2 创建 `src/api/source/index.js`、补全 `upload.vue` 导入与分页联调（修复发布时间空白）
+
+**第 1 步：编写前端 API 文件 `src/api/source/index.js`**
+
+打开 `src/api/source/index.js`（若从头搭建请新建该文件）。原本文件中是从 `dept` 模块复制过来的占位代码：
+
+```
+import instance from '@/utils/request'
+
+//资源列表查询 Promise
+export const sourceList = () => instance.get('dept/?action=list')
+```
+
+为了向后端 `SourceView.post` 发送分页参数，我们将接口名修改为 `sourcePage`，接收 `formdata` 并向 `source/?action=page` 发送 `POST` 请求：
+
+```javascript
+import instance from '@/utils/request'
+
+//资源列表查询 Promise
+export const sourcePage = (formdata) => instance.post('source/?action=page', formdata)
+```
+
+**第 2 步：在 `src/views/template/upload.vue` 中导入 `sourcePage` 并绑定分页请求**
+
+回到 `src/views/template/upload.vue`，首先在 `<script>` 标签顶部导入 `sourcePage`（在 WebStorm 中输入 `sourcePage` 时也会触发自动导入）：
+
+```javascript
+import {sourcePage} from '@/api/source'
+```
+
+接着在 `methods` 中补全 `sourcePageData()` 方法（并在 `created()`、`handleSizeChange`、`handleCurrentChange` 中调用）。按照后端 `CustomerUtils.response_page_data` 返回的结构，传入 `page: this.currentPage` 与 `size: this.pageSize`，并解构 `total` 和 `table_data` 赋值给组件状态：
+
+```javascript
+    sourcePageData() {
+      sourcePage({page: this.currentPage, size: this.pageSize}).then(res => {
+        let {total, table_data} = res.data
+        this.total = total
+        this.tableData = table_data
+      })
+    },
+  },
+  created() {
+    this.sourcePageData()
+  }
+```
+
+**第 3 步：联调测试并修复 `发布时间` 列空白**
+
+启动后端服务后刷新 `http://localhost:9528/#/source/upload`，后端成功返回 `POST /source/?action=page`（HTTP 200），列表渲染出 `小米工厂6` 至 `小米工厂2` 共 5 条数据（`共6条`、`5条/页`，共 2 页）。但观察表格发现：**`发布时间` 一列整列为空白**。
+
+排查 `src/views/template/upload.vue` 第 30–34 行的列定义，发现模板中写的是 `prop="created_time"`：
+
+```
+      <el-table-column
+        prop="created_time"
+        label="发布时间"
+      >
+      </el-table-column>
+```
+
+而后端 `Source` 模型中定义的字段名为 `create_time`（没有字母 `d`）。将该列属性修正为 `prop="create_time"`：
+
+```html
+      <el-table-column
+        prop="create_time"
+        label="发布时间"
+      >
+      </el-table-column>
+```
+
+保存并刷新浏览器后，`发布时间` 列立即正确显示出 `2026-10-19`，点击第 2 页也可正常切换查看第 6 条数据 `小米工厂`。
+
+#### 1.3 上传与删除业务拆解：为什么采用“前端直传 + 元数据入库”两步架构
+
+列表渲染通畅后，接下来我们聚焦列表上的两个核心操作：**上传**与**删除**。
+
+- **删除业务**：点击表格操作列的 `删除` 按钮时，不仅要删除 MySQL `source` 表中的数据记录，还必须同步删除保存在第三方对象存储服务器（七牛云）中的真实文件资源，避免产生无用的孤立文件。
+- **上传业务**：在桌面上新建一个测试文本 `test.txt` 来模拟完整交互——点击页面 `上传` 按钮打开弹窗，填写标题（如 `测试文本`）、选择资源类型（如 `文本`），再点击 `点击上传` 选择本地文件，最后点击 `确定` 提交。
+
+这里有一个关键的架构问题：**到底是在点击 `确定` 时把文件发给后端再由后端传给七牛云，还是先由前端直传七牛云再入库？** 我们选择**两步式客户端直传架构**：
+
+1. **数据库不保存文件本身**：`source` 表中只记录文件上传到第三方服务器后的文件名 `key`（以及 `title`、`file_type`、`size`、`publisher` 等元数据），不存储文件二进制内容。
+2. **多项字段无需用户手工填写**：文件大小 `size` 在上传文件时即可根据字节数计算得出，`publisher` 直接取当前登录用户，`create_time` 由数据库新增记录时自动生成。
+3. **避免大文件两次 HTTP 传输**：如果先将文件上传到 Django 后端再由后端转发至七牛云，大文件（尤其是视频）会经过“浏览器 → Django → 七牛云”两次 HTTP 传输，白白占用业务服务器带宽和内存；改为前端直接上传至七牛云，后端只负责签发临时上传凭证 `token`。
+
+完整的两步上传协作链路如下：
+
+```
+[第1步：选中文件后由前端直传七牛云]
+  前端 upload.vue ──(1) GET source/?action=token──▶ Django 后端 (SourceView)
+                  ◀─(2) 返回七牛云上传 token ───────┘
+  前端 (qiniu-js) ──(3) 携带 file + fileKey + token 直传──▶ 七牛云空间 (ai2617)
+                  ◀─(4) 实时回调 next 更新上传进度 ─────────┘
+
+[第2步：点击“确定”提交元数据入库]
+  前端 upload.vue ──(5) 提交 title, file_type, cover_key, key, size ──▶ Django 后端 ──▶ MySQL (source 表)
+```
+
+---
+
+### 二、七牛云对象存储空间（Bucket）创建、测试域名规则与控制台验证
+
+#### 2.1 在七牛云控制台创建对象存储空间 `ai2617`
+
+访问七牛云官网（`qiniu.com`），登录账号后点击右上角进入 `控制台`，找到左侧栏 `对象存储` → `空间管理`（`portal.qiniu.com/kodo/bucket`）。在七牛云中，不同项目或业务可以通过不同的“空间（Bucket）”来隔离存储资源。
+
+点击 `+ 新建空间`，按如下参数配置并创建空间：
+
+| 配置项 | 填写 / 选择值 | 说明与注意事项 |
+| :--- | :--- | :--- |
+| `存储空间名称` | `ai2617` | 需遵循 3～63 位小写字母/数字/短划线命名规范，且不可与已有空间重名 |
+| `存储区域` | `华东-浙江` | 存储节点距离开发环境和用户越近速度越快，避免误选海外节点（如新加坡、河内、洛杉矶）导致传输变慢 |
+| `访问控制` | `公开` | 默认是 `私有`；由于后续需要公开访问封面图片及资源链接，此处选择 `公开` |
+
+点击 `确定` 完成空间创建。
+
+#### 2.2 30 天测试域名规则与生产环境使用限制
+
+空间创建完成后，页面会弹出 `空间创建成功` 提示框，其中明确了免费测试域名的核心限制：
+
+1. **自动配备 30 天测试域名**：系统会为新建空间自动分配一个测试外链域名，有效期为 **30 个自然日**，到期后系统会自动回收（若绑定了邮箱，临近过期前会发邮件提醒）。对于课程学习与开发测试阶段，30 天周期足够使用。
+2. **流量与用途限制**：测试域名每个自然日回源总流量上限为 **10GB**，**仅限用于业务对接测试，禁止用于正式生产环境**（不在服务等级协议 SLA 保障范围内）；生产上线必须绑定已备案的自定义域名。
+3. **文件类型与下载行为限制**：严禁存储和传播违法违规内容，禁止用于下载应用程序（如 `apk`、`ipa`、`exe`、`dmg` 等）；通过测试域名访问文件时默认会触发浏览器强制下载，无法直接在线预览。
+
+点击 `好的，我知道了` 关闭提示弹窗，即可在空间管理列表中看到 `ai2617`（类型：`自有空间`，区域：`华东-浙江`，访问控制：`公开`）。
+
+#### 2.3 控制台上传 `test.txt` 与 `1.png` 验证外链拼接规律及数据库仅存 `key` 的依据
+
+点击 `ai2617` 进入该空间的 `文件管理` 页面（`portal.qiniu.com/kodo/bucket/resource-v2?bucketName=ai2617`），可以看到右上角展示着系统分配的 `外链域名`：`tq9r83voo.hd-bkt.clouddn.com`。
+
+我们在控制台手动上传两个测试文件来验证外链规则：
+
+1. 点击 `上传文件` → `选择文件`，先上传 `test.txt` 并点击 `开始上传`，完成后刷新文件列表，点击右侧 `详情`：
+   - 文件名称：`test.txt`（文件大小 `0 B`，类型 `text/plain`）
+   - 外链地址：`http://tq9r83voo.hd-bkt.clouddn.com/test.txt`
+2. 再截取一张图片保存为 `1.png` 并上传，刷新后查看 `详情`：
+   - 文件名称：`1.png`（文件大小 `651.74 KB`，类型 `image/png`）
+   - 外链地址：`http://tq9r83voo.hd-bkt.clouddn.com/1.png`
+   - 页面同时提示：`使用 CDN 测试域名访问文件链接会触发浏览器默认强制下载。如需在浏览器中在线预览，请绑定并使用自定义域名访问文件。`
+3. 复制 `http://tq9r83voo.hd-bkt.clouddn.com/1.png` 到浏览器地址栏打开，文件随即被下载到本地，双击即可打开原图。
+
+通过对比可以发现一条关键规律：**同一存储空间下所有文件的外链前缀（域名部分）完全一致，唯一变化的是末尾的文件名（即 `key`）**。
+
+因此，在数据库 `source` 表中，**我们只需要存储文件名 `key`，绝不把外链域名拼接进数据库字段**。未来如果 30 天测试域名过期或切换到新的自定义域名，只需在项目配置中统一替换外链前缀即可，无需修改数据库里的历史记录。
+
+---
+
+### 三、后端接入七牛云 Python SDK：签发上传 Token 与单文件删除封装
+
+#### 3.1 安装七牛云 Python SDK（`pip install qiniu`）
+
+在七牛云控制台顶部点击 `文档` → `开发者中心`，选择 `对象存储` → `Python SDK`（`developer.qiniu.com/products/kodo/2-python`）。
+
+按照文档“安装”章节提示，在 PyCharm 终端（确认处于 `(django_vue_back)` 虚拟环境与 `django_vue_back2617` 目录下）执行安装命令：
+
+```bash
+pip install qiniu
+```
+
+终端安装过程及成功输出如下：
+
+```
+Looking in indexes: https://pypi.tuna.tsinghua.edu.cn/simple
+Collecting qiniu
+  Downloading qiniu-7.20.1-py3-none-any.whl (116 kB)
+Collecting requests (from qiniu)
+  Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Collecting charset_normalizer<4,>=2 (from requests->qiniu)
+  Downloading charset_normalizer-3.5.3-cp310-cp310-win_amd64.whl (213 kB)
+...
+Installing collected packages: urllib3, idna, charset_normalizer, certifi, requests, qiniu
+```
+
+#### 3.2 对照官方文档设计 `CustomerUtils.create_qn_token()`
+
+由于前端直传文件时需要身份鉴权凭证 `token`，而生成该 `token` 所需的账号密钥（AccessKey / SecretKey）绝不能暴露在前端代码中，因此必须由后端 Python SDK 生成 `token` 后再下发给前端。
+
+点击 `Python SDK` 文档右侧目录的 `生成上传 token`，官方示例代码如下：
+
+```
+# -*- coding: utf-8 -*-
+# flake8: noqa
+from qiniu import Auth
+#需要填写你的 Access Key 和 Secret Key
+access_key = ''
+secret_key = ''
+#构建鉴权对象
+q = Auth(access_key, secret_key)
+#要上传的空间
+bucket_name = ''
+#上传后保存的文件名
+key = ''
+#生成上传 Token，可以指定过期时间等
+# 上传策略示例
+# /products/kodo/development-guidelines/security/1-put-policy
+policy = {
+ # 'callbackUrl':'https://requestb.in/1c7q2d31',
+ # 'callbackBody':'filename=$(fname)&filesize=$(fsize)'
+ # 'persistentOps':'imageView2/1/w/200/h/200'
+}
+#3600为token过期时间，秒为单位。3600等于一小时
+token = q.upload_token(bucket_name, key, 3600, policy)
+print(token)
+```
+
+生成七牛云上传凭证属于通用工具能力（与此前 `utils/customer_utils.py` 中签发 JWT 的 `create_token` 类似），无需单独新建业务应用，直接将其封装为 `CustomerUtils` 下的静态方法 `create_qn_token()`。改写时注意四点：
+
+1. 将 `from qiniu import Auth` 移动到 `utils/customer_utils.py` 顶部统一导入。
+2. 将 `bucket_name` 指定为刚创建的存储空间 `'ai2617'`。
+3. **将 `key` 设为 `None`**：后端仅负责签发凭证，并不执行实际上传，此时尚未确定前端会传入什么文件名；传入 `key = None` 会生成空间级凭证，允许前端在上传时自行指定文件名。
+4. 策略 `policy` 保留为空字典 `{}`，过期时间保持 `3600` 秒（1 小时），将末尾的 `print(token)` 改为 `return token`。
+
+#### 3.3 获取密钥并抽离到 `settings.py`（脱敏规范）与 `create_qn_token()` 实现
+
+回到七牛云控制台，点击右上角个人头像 → 进入 `密钥管理`，可以查看已有密钥或点击 `新增` 生成一对 `AK`（AccessKey）与 `SK`（SecretKey）。其中 `SK` 默认处于加密隐藏状态，点击查看需要通过注册邮箱验证码校验后才能复制。
+
+为了方便后续更换账号或轮换密钥时集中维护，不建议把 AK/SK 硬编码在方法内部。我们参照此前 `settings.SECRET_KEY` 的做法，打开 `django_vue_back2617/settings.py`，在文件末尾添加全大写命名的七牛云全局配置参数（注意：最初随手写成大小写混合的 `QN_ACCESS_Key`/`QN_Secret_Key`，随后立即统一改成了全大写的 `QN_ACCESS_KEY` 与 `QN_SECRET_KEY`）：
+
+```python
+# 七牛云参数
+QN_ACCESS_KEY = "你的七牛云AccessKey"
+QN_SECRET_KEY = "你的七牛云SecretKey"
+
+我的AK和SK
+Mc6LWXBdbRm5i34LivCCe6uO21uqi0V9oab4E86p
+PsL0aTrst3JS1vZLyndY16PF_lT8F5xEqmO_kXwK
+```
+
+
+
+> [!IMPORTANT]
+> **密钥脱敏提示**：`QN_ACCESS_KEY` 与 `QN_SECRET_KEY` 属于个人云账号核心凭证，在笔记与公开仓库中必须使用占位符脱敏；本地运行前请替换为自己账号下 `密钥管理` 中的真实 AK/SK。
+
+接着打开 `utils/customer_utils.py`，确认文件顶部已导入项目配置 `from django_vue_back2617 import settings`，并新增七牛云鉴权类导入 `from qiniu import Auth`，然后在 `CustomerUtils` 类中编写 `create_qn_token()` 静态方法：
+
+```python
+#导入setting是因为sk和ak
+from django_vue_back2617 import settings
+from qiniu import Auth
+```
+
+```python
+    @staticmethod
+    def create_qn_token():
+        # 需要填写你的 Access Key 和 Secret Key
+        access_key = settings.QN_ACCESS_KEY
+        secret_key = settings.QN_SECRET_KEY
+        # 构建鉴权对象
+        q = Auth(access_key, secret_key)
+        # 要上传的空间
+        bucket_name = 'ckingyyds'
+        # 上传后保存的文件名
+        key = None
+
+        # 生成上传 Token，可以指定过期时间等
+        # 上传策略示例
+        # /products/kodo/development-guidelines/security/1-put-policy
+        policy = {}
+
+        # 3600为token过期时间，秒为单位。3600等于一小时
+        token = q.upload_token(bucket_name, key, 3600, policy)
+        return token
+```
+
+#### 3.4 封装七牛云单文件删除工具 `CustomerUtils.remove_qn_file(file_name)`
+
+前文在拆解删除业务时明确：删除数据库记录的同时，也要把七牛云存储空间中对应的真实文件删除。我们在 `Python SDK` 文档右侧目录点击 `删除单个文件`，参考官方代码如下：
+
+```
+# -*- coding: utf-8 -*-
+# flake8: noqa
+from qiniu import Auth
+from qiniu import BucketManager
+access_key = 'Access_Key'
+secret_key = 'Secret_Key'
+#初始化Auth状态
+q = Auth(access_key, secret_key)
+#初始化BucketManager
+bucket = BucketManager(q)
+#你要测试的空间，并且这个key在你空间中存在
+bucket_name = 'Bucket_Name'
+key = 'python-logo.png'
+#删除bucket_name 中的文件 key
+ret, info = bucket.delete(bucket_name, key)
+print(info)
+assert ret == {}
+```
+
+回到 `utils/customer_utils.py`，在顶部继续补上 `from qiniu import BucketManager`（与前面已导入的 `settings` 和 `Auth` 保持在一起），并在 `CustomerUtils` 中新增静态方法 `remove_qn_file(file_name)`，接收要删除的文件名 `file_name`：
+
+```python
+from django_vue_back2617 import settings
+from qiniu import Auth
+from qiniu import BucketManager
+```
+
+```python
+    @staticmethod
+    def remove_qn_file(file_name):
+        access_key = settings.QN_ACCESS_KEY
+        secret_key = settings.QN_SECRET_KEY
+
+        # 初始化Auth状态
+        q = Auth(access_key, secret_key)
+
+        # 初始化BucketManager
+        bucket = BucketManager(q)
+
+        # 你要测试的空间，并且这个key在你空间中存在
+        bucket_name = 'ckingyyds'
+        # 删除bucket_name 中的文件 key
+        bucket.delete(bucket_name, file_name)
+        return True
+```
+
+此处去掉了示例代码中的 `ret, info =`、`print(info)` 和 `assert ret == {}`，只要 `bucket.delete(bucket_name, file_name)` 执行未报错，即直接返回 `True`。
+
+#### 3.5 在 `source/views.py` 中新增 `GET` 签发上传凭证接口
+
+后端工具封装完成后，需要向前端暴露一个获取上传 `token` 的接口。打开 `source/views.py`，在 `SourceView(View)` 中新增 `get(self, request)` 方法，当查询参数 `action == 'token'` 时调用 `CustomerUtils.create_qn_token()` 并以统一 JSON 格式返回：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'token':
+            token = CustomerUtils.create_qn_token()
+            return CustomerUtils.response_json_data(ResponseResult.success_data(token))
+```
+
+至此，后端签发七牛云上传凭证的接口 `GET /source/?action=token` 与单文件删除工具已全部就绪。
+
+---
+
+### 四、前端集成 qiniu-js SDK 与 el-upload 自定义上传准备
+
+#### 4.1 安装 `qiniu-js` 依赖并查阅 `qiniu.upload` / `observer` 文档
+
+切回七牛云开发者中心，在左侧栏进入 `JavaScript SDK` → `概述`（`developer.qiniu.com/products/kodo/javascript#准备`）。
+
+在 WebStorm 终端中先按 `Ctrl + C`（输入 `y` 确认）停止正在运行的 Vue 开发服务器，在前端项目根目录 `vue_admin_2617` 下安装 `qiniu-js`：
+
+```bash
+npm install qiniu-js
+```
+
+> [!TIP]
+> 在本地 Node `v22.11.0` / npm `10.9.0` 环境下安装时，控制台会出现如下间接依赖 `@achrinza/node-ipc@9.2.2` 的引擎版本告警，属于正常兼容提示，不影响 `qiniu-js` 的安装与运行：
+
+```
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@achrinza/node-ipc@9.2.2',
+npm warn EBADENGINE   required: { node: '8 || 10 || 12 || 14 || 16 || 17' },
+npm warn EBADENGINE   current: { node: 'v22.11.0', npm: '10.9.0' }
+npm warn EBADENGINE }
+```
+
+查阅 `JavaScript SDK` 文档中的引入方式、`Example` 上传示例以及 `observer` 回调说明：
+
+引入方式：
+
+```
+const qiniu = require('qiniu-js')
+// or
+import * as qiniu from 'qiniu-js'
+```
+
+文件上传与订阅触发：
+
+```
+const observable = qiniu.upload(file, key, token, putExtra, config)
+const subscription = observable.subscribe(observer) // 上传开始
+// or
+const subscription = observable.subscribe(next, error, complete) // 这样传参形式也可以
+subscription.unsubscribe() // 上传取消
+```
+
+其中 `observer` 对象提供三个回调方法：
+- `next(res)`：接收上传进度信息的回调函数，可用于实时更新进度条；
+- `error(err)`：上传失败时触发；
+- `complete(res)`：上传成功后触发。
+
+真正执行上传的核心代码只有 `qiniu.upload(...)` 和 `observable.subscribe(observer)` 两行，其余工作主要围绕参数准备与进度回调展开。
+
+#### 4.2 `el-upload` 放弃 `action` 改用 `:http-request="customUpload"` 的原因
+
+打开 `src/views/template/upload.vue`，查看弹窗内“选择资源”区域（第 85–97 行）的 `<el-upload>` 模板配置：
+
+```
+      <el-form-item label="选择资源" :label-width="formLabelWidth">
+        <el-upload
+          class="upload-demo"
+          ref="upload"
+          :limit="1"
+          action=""
+          :http-request="customUpload"
+          list-type="text"
+        >
+          <el-button size="small" type="primary">点击上传</el-button>
+        </el-upload>
+        <el-progress :percentage="percentage" v-show="percentage"></el-progress>
+      </el-form-item>
+```
+
+对比之前导入班级数据时直接配置 `action="后端上传接口"` 的写法，此处必须将 `action=""` 置空并改用 `:http-request="customUpload"`：
+
+- **默认 `action` 行为**：用户一旦选择或拖拽文件，`<el-upload>` 会立刻向 `action` 指定地址发起默认表单上传，无法在上传前异步向后端请求七牛云 `token`，也无法对文件名重命名或对接 `qiniu-js` 监听上传进度。
+- **`:http-request` 自定义上传行为**：覆盖默认上传动作，Element UI 会把包含文件对象在内的参数 `data` 交给 `customUpload(data)` 接管，从而让我们能够按序执行“取 `token` → 生成唯一 `fileKey` → 换算大小 → `qiniu.upload` 直传并更新 `<el-progress>`”。
+
+#### 4.3 新增 `getQiNiuToken` 接口与 `customUpload(data)` 核心上传骨架
+
+**第 1 步：在 `src/api/source/index.js` 中新增 `getQiNiuToken` 接口**
+
+打开 `src/api/source/index.js`，在 `sourcePage` 下方新增获取上传凭证的 `getQiNiuToken` 方法。注意：起初从 `sourcePage` 复制修改时曾不小心残留了 `,formdata` 参数：
+
+```
+export const getQiNiuToken = () =>instance.post('source/?action=page',formdata)
+```
+
+随即修正为 `instance.get`、将 `action` 改为 `token`，并删去多余的 `,formdata` 参数（`GET` 请求不需要传参）。修改后的完整 `src/api/source/index.js` 如下：
+
+```javascript
+import instance from '@/utils/request'
+
+//资源列表查询 Promise
+export const sourcePage = (formdata) => instance.post('source/?action=page', formdata)
+export const getQiNiuToken = () => instance.get('source/?action=token')
+```
+
+**第 2 步：更新 `src/views/template/upload.vue` 的 `<script>` 导入并整理 `customUpload(data)`**
+
+切回 `src/views/template/upload.vue`，WebStorm 已将 `getQiNiuToken` 自动补入顶部 API 导入中；同时为了在后续测试时正常调用 `qiniu.upload(...)`，在 `<script>` 顶部还需要补充 `qiniu-js` 的导入（截至本节 `45:43` 课间休息前，`qiniu` 在编辑器中仍处于待导入状态，运行测试前务必先补齐该行）：
+
+```javascript
+import {getQiNiuToken, sourcePage} from '@/api/source'
+import * as qiniu from 'qiniu-js'
+```
+
+在 `methods` 中，我们将原本注释掉的 `customUpload(data)` 骨架代码放开，当前核心逻辑如下：
+
+```javascript
+    // 默认传递参数
+    customUpload(data) {
+      // javascript 代码 对接七牛云平台实现文件上传   首先请求后台接口获取七牛云平台的 token  身份
+      getQiNiuToken().then(res => {
+      //获取后台返回的token
+        let token = res.data
+        // 0.01.jpg  202512110942001.jpg    [jpg,001] 文件上传的名字 data.file.name  [jpg,jpg]
+        const fileKey = Date.now() + '.' + data.file.name.split('.').reverse()[0]
+        // 动态添加form对象的属性  size
+        this.form.size = Math.floor(data.file.size / 1024)
+        // 动态添加form对象的属性  key   七牛云资源名字
+        this.form.key = fileKey
+
+        const putExtra = {}
+        const config = {}
+        const observable = qiniu.upload(data.file, fileKey, token, putExtra, config)
+        const that = this
+        const observer = {
+          // 上传过程中 会实时回调该函数 res.total.percent
+          next(res) {
+            console.log(this)
+            that.percentage = Math.floor(res.total.percent)
+          },
+          // error(err) 与 complete(res) 回调将在下节继续展开
+        }
+        observable.subscribe(observer) // 上传开始
+      })
+    },
+```
+
+该上传骨架依次完成四项关键处理：
+
+1. **获取上传凭证**：调用 `getQiNiuToken()` 拿到后端返回 `res.data` 作为 `token`。
+2. **时间戳重命名防覆盖**：通过 `Date.now() + '.' + data.file.name.split('.').reverse()[0]` 生成唯一 `fileKey`，防止不同用户上传同名文件在七牛云空间中相互覆盖。
+3. **自动回填表单字段**：利用 `Math.floor(data.file.size / 1024)` 计算文件大小（KB）存入 `this.form.size`，将 `fileKey` 存入 `this.form.key`。
+4. **缓存 Vue 实例 `this` 更新进度条**：在调用 `observable.subscribe(observer)` 前使用 `const that = this` 保存组件实例，确保在 `observer.next(res)` 回调中通过 `that.percentage = Math.floor(res.total.percent)` 正确驱动 `<el-progress>` 刷新。
+
+至此（`45:43`），`customUpload(data)` 已完成核心取凭证与进度条更新骨架搭建；`observer` 中的 `error`/`complete` 回调细节、视频封面上传 `coverUpload(data)`，以及最终的提交入库与删除联调将在课间休息后的下一节继续完成。
+
+
+
+
+### 五、深入 customUpload：动态命名防重、进度条联动与首次图片直传验证
+
+#### 5.1 复盘后端凭证与激活前端 `qiniu-js` 导入及核对 `data()` 状态
+
+在上一节末尾，我们已经在后台 `utils/customer_utils.py` 中封装好 `CustomerUtils.create_qn_token()`（为前端签发七牛云直传所需的临时身份凭证 `token`）与 `CustomerUtils.remove_qn_file(file_name)`（按文件名删除对象存储中的文件），并在 `source/views.py` 的 `SourceView.get` 中通过 `action == 'token'` 将凭证返回给前端（只读回溯确认）：
+
+```
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'token':
+            token = CustomerUtils.create_qn_token()
+            return CustomerUtils.response_json_data(ResponseResult.success(data=token))
+```
+
+切回前端 `src/views/template/upload.vue` 与 `src/api/source/index.js`，`getQiNiuToken` 接口与 `import {getQiNiuToken, sourcePage} from '@/api/source'` 已在上一节准备完毕，但 `<script>` 顶部的 `qiniu-js` 导入语句仍处于注释状态（`// import * as qiniu from 'qiniu-js'`）。我们首先取消该行注释，激活顶部的依赖导入：
+
+```javascript
+import * as qiniu from 'qiniu-js'
+import {getQiNiuToken, sourcePage} from '@/api/source'
+```
+
+接着向下核对组件 `data()` 返回对象中已经预置好的状态字段：
+
+```
+uptoken: {
+  token: '',
+  key: ''
+},
+percentage: 0,
+coverPercentage: 0,
+accept: 'image/jpeg,image/gif,image/png,image/bmp',
+title: '上传',
+```
+
+其中 `percentage` 用于控制主资源文件（文本、图片或视频正文）的上传进度条，而 `coverPercentage` 则预留给后续“视频封面”上传的独立进度展示，两者互不干扰。
+
+#### 5.2 动态命名防重、文件大小取整调整与 `this.form` 属性注入
+
+在 Element UI 的 `<el-upload>` 组件中，配置了自定义上传钩子 `:http-request="customUpload"` 后，用户选择文件会自动回调 `customUpload(data)`，并将包含原生 `File` 对象的参数 `data` 传入该方法中（通过 `data.file` 获取文件本体）。
+
+直传前我们需要先做好三项关键参数准备：
+
+1. **获取七牛云直传凭证**：调用 `getQiNiuToken()` 向 Django 后台发起 `GET` 请求，在 `.then(res => { ... })` 回调中提取 `let token = res.data`。
+2. **时间戳防重文件命名（`fileKey`）**：
+   - **业务痛点**：项目上线后由多用户并发使用，如果用户 A 上传了 `1.png`，用户 B 随后也上传了 `1.png`，在七牛云同一个存储空间（Bucket）内就会因键名冲突而产生覆盖或冲突。
+   - **解决思路**：采用当前系统毫秒级时间戳 `Date.now()` 作为文件主名，拼接 `.` 后再拼上原文件扩展名：
+     - 先通过 `data.file.name.split('.')` 按点号切分文件名（例如 `1.txt` 拆成 `['1', 'txt']`）；
+     - 再调用 `.reverse()` 将数组反转（变为 `['txt', '1']`）；
+     - 最后取 `[0]` 即可稳定拿到原始扩展名（即便文件名中含有多个点号，反转后首元素依然是后缀名）。
+3. **动态写入表单数据 `this.form`**：点击弹窗“确定”按钮时，需要把资源名称和文件大小一并写入数据库，因此在直传准备阶段就先给 `this.form` 动态挂载两个属性：
+   - **资源键名**：`this.form.key = fileKey`。
+   - **文件大小（KB）**：通过 `data.file.size / 1024` 将字节换算为 KB。我们最初在 `customUpload(data)` 中写的是向下取整 `Math.floor(data.file.size / 1024)`（例如 `1.2 KB` 取 `1`）：
+
+```
+// 动态添加form对象的属性 size
+this.form.size = Math.floor(data.file.size / 1024)
+```
+
+   随后考虑到极小文件在不足 1 KB 时若向下取整会直接变成 `0`，我们在演示中将这一行调整为向上取整 `Math.ceil(data.file.size / 1024)`（而 `0 B` 的空文件依然为 `0`）：
+
+```javascript
+// 动态添加form对象的属性 size 1
+this.form.size = Math.ceil(data.file.size / 1024)
+```
+
+#### 5.3 对接 `qiniu.upload` 回调、`observer` 与 `<el-progress>` 实时进度联动
+
+接下来展开 `customUpload(data)` 中已经搭好的 `observer` 监听器结构（预先写入并在 `upload.vue` 中展开核对），包含 `next`、`error` 与 `complete` 三个回调：
+
+```
+const observer = {
+  // 上传过程中 会实时回调该函数 res.total.percent
+  next(res) {
+    console.log(this)
+    that.percentage = Math.floor(res.total.percent)
+  },
+  error(err) {
+    // 上传失败
+  },
+  complete(res) {
+    // 上传完成
+  }
+}
+```
+
+对照七牛云官方 JavaScript SDK 文档中 `API Reference Interface` 一节，核心直传接口签名与监听器结构如下（只读文档参考）：
+
+```
+qiniu.upload(file: File, key: string, token: string, putExtra?: object, config?: object): observable
+observable.subscribe(observer: object): subscription
+
+const observer = {
+  next(res) {
+    // ...
+  },
+  error(err) {
+    // ...
+  },
+  complete(res) {
+    // ...
+  }
+}
+```
+
+需要注意两个实现细节：
+
+- **预留空配置对象**：定义 `const putExtra = {}` 与 `const config = {}`，构造上传可观察对象 `const observable = qiniu.upload(data.file, fileKey, token, putExtra, config)`，最后执行 `observable.subscribe(observer)` 触发上传。
+- **保存 Vue 实例 `this`（`const that = this`）**：在 `observer` 对象内部定义 `next(res)` 方法时，函数作用域内的 `this` 指向 `observer` 对象自身而非 Vue 组件实例。因此我们在外层先缓存 `const that = this`，并在 `next(res)` 内保留 `console.log(this)` 便于观察指向差异，再通过 `that.percentage = Math.floor(res.total.percent)` 将实时进度取整写回组件状态。
+
+为了让界面把百分比渲染成进度条，我们打开 Element UI 官方文档中的 `Progress 进度条`（线形进度条）章节确认组件用法（只读文档参考）：
+
+```
+<el-progress :percentage="50"></el-progress>
+```
+
+对照 `src/views/template/upload.vue` 模板中已经配置好的进度条标签（通过 `v-show` 控制未开始上传时不显示，只读核对）：
+
+```
+<!-- 进度条 -->
+<el-progress :percentage="percentage" v-show="percentage"></el-progress>
+```
+
+至此，补充好注释说明并完成 `Math.ceil` 调整后的完整 `customUpload(data)` 代码如下：
+
+```javascript
+// 默认传递参数
+customUpload(data) {
+  // javascript 代码 对接七牛云平台实现文件上传  首先请求后台接口获取七牛云平台的 token 身份
+  getQiNiuToken().then(res => {
+    // 获取后台返回的token
+    let token = res.data
+    // 处理上传文件名 1.png 1.jpg 1.txt  时间.  1.txt  [1,text] [text,1] 时间.txt
+    const fileKey = Date.now() + '.' + data.file.name.split('.').reverse()[0]
+    // 动态添加form对象的属性 size 1
+    this.form.size = Math.ceil(data.file.size / 1024)
+    // 动态添加form对象的属性 key  七牛云资源名字
+    this.form.key = fileKey
+
+    const putExtra = {}
+    const config = {}
+    //核心代码1
+    const observable = qiniu.upload(data.file, fileKey, token, putExtra, config)
+    const that = this
+    //核心代码2,其余都是参数准备
+    const observer = {
+      // 上传过程中 会实时回调该函数 res.total.percent
+      next(res) {
+        console.log(this)
+        that.percentage = Math.floor(res.total.percent)
+      },
+      error(err) {
+        // 上传失败
+      },
+      complete(res) {
+        // 上传完成
+      }
+    }
+    observable.subscribe(observer) // 上传开始
+  })
+},
+```
+
+#### 5.4 首次图片直传验证（`1.png` 进度 100% 与七牛云后台核验）
+
+由于“文件直传七牛云”与“点击确定写入本地数据库”是两段解耦的业务动作，我们先启动前端（`npm run dev`）和后端（`python manage.py runserver`）服务，对直传链路做独立验证：
+
+1. 清空七牛云 `ai2617` 存储空间中的历史测试文件。
+2. 登录系统（`admin`）并进入 `资源中心 -> 文件上传`（`http://localhost:9528/#/source/upload`），点击页面左上角“上传”按钮打开弹窗。
+3. 先不填表单、先不点确定，直接点击“选择资源 -> 点击上传”，选中本地图片 `1.png` 并点击“打开”。
+4. **前端表现**：弹窗中 `1.png` 下方的蓝色进度条推进至 `100%`。
+5. **云端核验**：切回七牛云控制台 `ai2617 / 文件管理` 点击刷新，列表中成功出现 `1797647718545.png`（大小 `651.74 KB`，类型 `image/png`，存储类型 `标准存储`，修改时间 `2026-12-19 10:35:20`）；点击右侧“详情”可正常预览原图。这说明“后台签发凭证 + 前端直传七牛云 + 进度条回显 + 时间戳防重命名”已经彻底跑通。
+
+---
+
+### 六、前端 sourceAdd 提交、Token 解析发布人与 JSONDecodeError 联调修复（14:31 - 28:25）
+
+文件直传到七牛云后，对象存储里已经有了实际文件，但业务数据库 `source` 表里还没有这条资源的元数据记录（标题、类型、大小、资源键名、发布人等）。接下来需要把表单提交链路打通。
+
+#### 6.1 封装前端 `sourceAdd` 接口与更新 `upload.vue` 导入及 `upload()` 回调
+
+首先查看 `src/views/template/upload.vue` 弹窗底部 `<div slot="footer" class="dialog-footer">` 的按钮定义，确认点击“确 定”时绑定的事件方法为 `upload`（预置模板，只读确认）：
+
+```
+<div slot="footer" class="dialog-footer">
+  <el-button @click="dialogFormVisible = false">取 消</el-button>
+  <el-button type="primary" @click="upload">确 定</el-button>
+</div>
+```
+
+随后我们在 `src/api/source/index.js` 中复制新增资源接口函数 `sourceAdd`，向 `source/?action=add` 发起 `POST` 请求：
+
+```javascript
+export const sourceAdd = (formData) => instance.post('source/?action=add')
+```
+
+接着回到 `src/views/template/upload.vue`，在 `<script>` 顶部同步更新 `@/api/source` 的引入列表（引入 `sourceAdd`），并在 `methods` 中补充 `upload()` 方法：将收集了表单项以及动态注入了 `size`、`key` 的 `this.form` 传给 `sourceAdd`，请求成功后通过 `this.$message.success(res.message)` 提示结果、调用 `this.sourcePageData()` 重载表格并关闭弹窗：
+
+```javascript
+import * as qiniu from 'qiniu-js'
+import {getQiNiuToken, sourceAdd, sourcePage} from '@/api/source'
+```
+
+```javascript
+upload() {
+  sourceAdd(this.form).then(res => {
+    this.$message.success(res.message)
+    this.sourcePageData()
+    this.dialogFormVisible = false
+  })
+},
+```
+
+#### 6.2 后端 `SourceView.post` 分发与 `source_add` 入库逻辑
+
+来到后端 `source/views.py`，我们在 `SourceView.post(self, request)` 中追加 `action == "add"` 的分支路由，转交 `self.source_add(request)` 处理（使用 PyCharm 快速生成方法后，在方法签名与调用处补全 `request` 参数）：
+
+```python
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'page':
+            return self.source_page(request)
+        elif action == "add":
+            return self.source_add(request)
+```
+
+在编写 `source_add(self, request)` 时，首先通过 `source_dict = CustomerUtils.get_params(request)` 解析请求体 JSON 参数。随后我们回看前面定义的模型与上传表单字段：`title`、`file_type`、`size`、`key` 都已在前端 `this.form` 中准备就绪，唯独数据库里还有**发布人（`publisher`）**字段尚未赋值。谁当前登录系统并点击上传提交，发布人就应该是谁，不能由前端随意传入，而应该在后端从当前请求携带的登录 Token 中直接解析。
+
+#### 6.3 核对 `X-Token` 请求头与 `payload` 载荷解析发布人
+
+为了确保请求头键名与 Token 载荷键名完全准确，我们先后查看了两处现有代码（只读核对）：
+
+1. **前端请求拦截器中的请求头键名**（`src/utils/request.js`）：
+
+```
+service.interceptors.request.use(
+  config => {
+    if (store.getters.token) {
+      config.headers['X-Token'] = getToken()
+    }
+    return config
+  },
+```
+
+2. **后端登录签发 Token 时的 `payload` 载荷结构**（`user/views.py` -> `UserView.user_login`）：
+
+```
+# 登录成功 生成token
+payload = {
+    "username": user.username,
+    "id": user.id,
+```
+
+明确这两处约定后，我们在 `source/views.py` 顶部导入 Django 数据库完整性异常类 `from django.db import IntegrityError`（应对 `title` 字段 `unique=True` 引起的重名冲突），并编写完整的 `source_add` 方法：先从 `request.headers.get('X-Token')` 读取 Token 并使用 `CustomerUtils.verify_token(token)` 校验，通过后调用 `CustomerUtils.parse_token(token).get("username")` 取出用户名写入 `source_dict["publisher"]`，最后在 `try ... except IntegrityError` 中完成创建与重名兜底：
+
+```python
+from django.db import IntegrityError
+```
+
+```python
+    def source_add(self, request):
+        source_dict = CustomerUtils.get_params(request)
+        # 添加发布人  token
+        token = request.headers.get('X-Token')
+        if not CustomerUtils.verify_token(token):
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="token异常"))
+        username = CustomerUtils.parse_token(token).get("username")
+        source_dict["publisher"] = username
+        # 保存资源信息
+        try:
+            Source.objects.create(**source_dict)
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except IntegrityError as e:
+            return CustomerUtils.response_json_data(ResponseResult.failure("资源名称重复"))
+```
+
+| 执行步骤 | 调用方法 / 属性 | 作用与异常兜底 |
+| :--- | :--- | :--- |
+| 1. 解析请求体 | `CustomerUtils.get_params(request)` | 提取前端提交的 `title`、`file_type`、`size`、`key` 等 JSON 字段 |
+| 2. 读取认证头 | `request.headers.get('X-Token')` | 与 `request.js` 请求拦截器注入的 `X-Token` 严格一致 |
+| 3. 校验凭证 | `CustomerUtils.verify_token(token)` | 校验不通过直接返回 `ResponseResult.failure(message="token异常")` |
+| 4. 提取发布人 | `CustomerUtils.parse_token(token).get("username")` | 获取登录用户名并注入 `source_dict["publisher"]` |
+| 5. 写入与查重 | `Source.objects.create(**source_dict)` | 捕获 `IntegrityError` 并返回 `"资源名称重复"` |
+
+#### 6.4 现场排错：`500 JSONDecodeError` 与调试残留 `NameError` 修复
+
+前后端写完后，我们先清空七牛云里前面测试遗留的文件，回到前端弹窗输入标题 `测试文本`、资源类型选择 `文本`、上传空文件 `test.txt`（进度 `100%`）后点击“确定”测试入库，结果界面顶部弹出红色报错 `Request failed with status code 500`。
+
+排查：`JSONDecodeError`（定位 `sourceAdd` 漏传请求体）
+
+切回 PyCharm 终端查看异常堆栈：
+
+```
+  File "E:\PycharmProjects\python2617\django_vue_back2617\source\views.py", line 23, in post
+    return self.source_add(request)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\source\views.py", line 31, in source_add
+    source_dict = CustomerUtils.get_params(request)
+  File "E:\PycharmProjects\python2617\django_vue_back2617\utils\customer_utils.py", line 58, in get_params
+    return json.loads(json_param)
+  File "D:\anaconda3\envs\django_vue_back\lib\json\__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+  File "D:\anaconda3\envs\django_vue_back\lib\json\decoder.py", line 337, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+  File "D:\anaconda3\envs\django_vue_back\lib\json\decoder.py", line 355, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+[19/Dec/2026 10:47:06] "POST /source/?action=add HTTP/1.1" 500 97919
+```
+
+我们本打算在 `source/views.py` 第 32 行 `print(source_dict)` 查看参数（随手打了字母 `p` 后看到补全弹窗便停了下来），紧接着注意到堆栈里 `CustomerUtils.get_params` 在执行 `json.loads(json_param)` 时直接报出 `Expecting value: line 1 column 1 (char 0)`——这说明后端收到的请求体是空的，前端根本没有把表单 JSON 带过来！
+
+切回 WebStorm 检查 `src/utils/request.js` 后再打开 `src/api/source/index.js`，果然发现 `sourceAdd` 声明了形参 `formData`，却忘了作为第二个参数传给 `instance.post()`。立即在 `src/api/source/index.js` 中补全 `formData`：
+
+```javascript
+export const sourceAdd = (formData) => instance.post('source/?action=add', formData)
+```
+
+
+---
+
+### 七、视频封面上传解耦与双文件资源入库全闭环验证（28:26 - 36:48）
+
+文本与单张图片已经能够“直传 + 入库”，但当我们在弹窗中把资源类型切换为**视频**时，界面上会额外多出一项**视频封面**上传区域——这意味着一条视频资源记录需要在七牛云分别存放两份文件（视频封面图 `cover_key` + 视频正文 `key`）。
+
+#### 7.1 核对封面条件渲染模板与放开 `coverUpload` 解耦逻辑
+
+先查看 `src/views/template/upload.vue` 模板中已经写好的视频封面表单项（预置模板，只读核对）：当 `form.file_type == 'video'` 时渲染出来，并绑定独立的上传回调 `:http-request="coverUpload"` 与独立的进度条 `:percentage="coverPercentage"`：
+
+```
+<el-form-item label="视频封面" :label-width="formLabelWidth" v-if="form.file_type=='video'">
+  <el-upload
+    class="upload-demo"
+    ref="coverUpload"
+    :limit="1"
+    action=""
+    :accept=accept
+    :http-request="coverUpload"
+    list-type="text"
+  >
+    <el-button size="small" type="primary">点击上传</el-button>
+  </el-upload>
+  <!--        进度条-->
+  <el-progress :percentage="coverPercentage" v-show="coverPercentage"></el-progress>
+</el-form-item>
+```
+
+封面上传同样走七牛云直传流程，只需与 `customUpload(data)` 做好两处字段解耦即可（与 `source/models.py` 中 `cover_key` 和 `key` 的模型字段定义一一对应）：
+
+1. **写入目标字段解耦**：`customUpload` 写入 `this.form.key = fileKey`，而 `coverUpload` 必须写入 `this.form.cover_key = fileKey`。
+2. **进度条状态解耦**：`coverUpload` 在 `observer.next(res)` 中更新的是 `that.coverPercentage = Math.floor(res.total.percent)`，使封面的进度条与视频本体的进度条各自独立显示。
+
+我们在 `src/views/template/upload.vue` 的 `methods` 中找到此前注释掉的 `coverUpload(data)`（第 174–202 行），直接取消整段注释使其生效：
+
+```javascript
+coverUpload(data) {
+  getQiNiuToken().then(res => {
+    let token = res.data
+    // 001.jpg 202512110942001.jpg  [jpg,001] 视频封面
+    const fileKey = Date.now() + '.' + data.file.name.split('.').reverse()[0]
+    // 动态添加form对象的属性 size
+    this.form.size = Math.floor(data.file.size / 1024)
+    // 动态添加form对象的属性 key  七牛云资源名字
+    this.form.cover_key = fileKey
+    const putExtra = {}
+    const config = {}
+    const observable = qiniu.upload(data.file, fileKey, token, putExtra, config)
+    const that = this
+    const observer = {
+      // 上传过程中 会实时回调该函数 res.total.percent
+      next(res) {
+        console.log(this)
+        that.coverPercentage = Math.floor(res.total.percent)
+      },
+      error(err) {
+        // 上传失败
+      },
+      complete(res) {
+        // 上传完成
+      }
+    }
+    observable.subscribe(observer) // 上传开始
+  })
+},
+```
+
+打开 `source/models.py` 对照模型字段（只读核对），确认封面键名与资源键名分别对应 `cover_key` 与 `key`：
+
+```
+cover_key = models.CharField(max_length=100, verbose_name="视频封面", blank=True, null=True)
+key = models.CharField(max_length=100, verbose_name="资源名称")
+```
+
+> [!TIP]
+> **工程细节提醒**：上面取消注释后直接运行的 `coverUpload` 代码中仍包含 `this.form.size = Math.floor(data.file.size / 1024)`。由于实际测试时我们先上传封面图、后上传视频本体，后执行的 `customUpload` 会用视频文件的 `Math.ceil(data.file.size / 1024)` 覆盖掉 `this.form.size`；但如果颠倒上传顺序（先传视频、后补传封面），就会把数据库里的 `size` 误覆盖成封面图片的大小。后续重构时建议移除 `coverUpload` 中的 `this.form.size` 赋值（或将两套直传逻辑抽离为同一公共方法）。
+
+#### 7.2 双文件上传实操与前端 / 数据库 / 七牛云三端核验
+
+为了验证真实的双文件视频上传场景，我们从小米汽车官网下载了一段工厂宣传视频 `chaojigongc_01_1.mp4` 并截取一张封面图片 `mi.png` 保存到桌面，按如下步骤完成全流程验证：
+
+1. **填写表单并分别直传双文件**：
+   - 标题填写 `小米工厂测试`，资源类型选择 `视频`。
+   - 点击“视频封面 -> 点击上传”，选中桌面上的 `mi.png` 并打开，封面进度条推进至 `100%`。
+   - 点击“选择资源 -> 点击上传”，选中桌面上的 `chaojigongc_01_1.mp4` 并打开，视频进度条推进至 `100%`。
+2. **提交入库与前端列表验证**：
+   - 点击“确定”按钮后，弹窗关闭，列表第一行立即展示新记录：`小米工厂测试 | video | 88069 | admin | 2026-12-19`（共 8 条）。
+3. **Navicat 数据库核验（`kgc2617.source` 表）**：
+   - 打开 `source` 表查看数据，可以看到 `id = 8` 的完整双文件记录（前缀列与前一条 `测试文本` 对比如下）：
+
+| id | title | file_type | cover_key（前缀） | key（前缀） | size | publisher | views | create_time | update_time |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `7` | `测试文本` | `text` | （空） | `179764...` | `0` | `admin` | `0` | `2026-12-19` | `2026-12-19` |
+| `8` | `小米工厂测试` | `video` | `17976488770...` | `17976488888...` | `88069` | `admin` | `0` | `2026-12-19` | `2026-12-19` |
+
+4. **七牛云对象存储核验（`ai2617 / 文件管理`）**：
+   - 刷新控制台，空间内此时同步存储了 3 个资源文件，大小、格式与修改时间均与前端及数据库记录一致：
+     - `1797648526032.txt`：`0 B`、`text/plain`、`2026-12-19 10:48:47`
+     - `1797648877030.png`：`1.55 MB`、`image/png`、`2026-12-19 10:54:40`
+     - `1797648888881.mp4`：`86 MB`、`video/mp4`、`2026-12-19 10:55:54`
+   - 点击视频文件右侧“详情”，外链地址 `http://tq9r83voo.hd-bkt.clouddn.com/1797648888881.mp4` 与视频预览面板正常加载。
+
+至此，我们完成了“凭证下发 -> 单/双文件直传进度联动 -> JWT 解析发布人入库 -> 前端/数据库/七牛云三端核验”的完整上传闭环。后续将基于后台已封装好的 `CustomerUtils.remove_qn_file` 方法继续推进列表“删除”（联动删库与删七牛云文件）与“文件下载”功能，同时也建议多加研读七牛云官方 SDK 文档以熟练掌握接口参数与回调细节。
