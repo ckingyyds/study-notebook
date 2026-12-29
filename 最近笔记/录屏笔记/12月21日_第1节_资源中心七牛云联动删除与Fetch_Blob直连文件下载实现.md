@@ -323,8 +323,9 @@ export default {
 ```javascript
 //  第三方服务器的地址
   uploadServer:'http://localhost:8000',
-//   七牛云服务器的地址
-  qnServer:'http://tq9r83voo.hd-bkt.clouddn.com/'
+//   七牛云服务器的地址,注意这里要去自己七牛云去看外链域名
+ // qnServer:'http://tq9r83voo.hd-bkt.clouddn.com/'
+   qnServer:'http://tqpm2i2cd.hd-bkt.clouddn.com/'
 ```
 
 #### 11.3 借鉴 Excel 导出编写 async download(row) 二进制流保存逻辑
