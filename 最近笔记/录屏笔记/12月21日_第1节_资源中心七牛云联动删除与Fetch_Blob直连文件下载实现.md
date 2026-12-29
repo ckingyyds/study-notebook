@@ -203,9 +203,9 @@ VALUES ('小米工厂宣传片2', 'video', '1797832454474.png', '1797832459062.m
 
 ---
 
-#### 三、复用上传列表结构改造 download.vue 文件下载页面骨架（26:31 - 32:55）
+### 十、复用上传列表结构改造 download.vue 文件下载页面骨架
 
-##### 3.1 从占位页到完整列表：整体迁移 upload.vue 并剥离上传冗余逻辑
+#### 10.1 从占位页到完整列表：整体迁移 upload.vue 并剥离上传冗余逻辑
 
 “文件上传”模块闭环后，我们转向第二个子模块 `资源中心 -> 文件下载`，对应前端组件文件为 `src/views/template/download.vue`。打开该文件可见初始状态仅有一个静态占位标题（只读基线代码）：
 
@@ -237,7 +237,7 @@ export default {
 3. **`data()` 状态瘦身**：删去上传凭证 `uptoken`、进度条 `percentage` / `coverPercentage`、文件类型过滤 `accept`、弹窗标题与开关 `title` / `dialogFormVisible`、表单宽度 `formLabelWidth`、校验规则 `rules`、多选数组 `multipleSelection` 及表单对象 `form`，只保留表格与分页必需的 5 个核心字段（`tableData`、`currentPage`、`pageSizes`、`pageSize`、`total`）。
 4. **`methods` 方法瘦身**：删去弹窗打开与重置方法 `add()` / `clearInfo()`、表单入库方法 `upload()`、七牛云直传方法 `customUpload(data)` / `coverUpload(data)`，保留分页切换与列表加载方法 `handleSizeChange(val)`、`handleCurrentChange(val)`、`sourcePageData()` 以及 `created()` 生命周期钩子。
 
-##### 3.2 改造操作列“下载”按钮、复用 sourcePage 分页接口与页面联调
+#### 10.2 改造操作列“下载”按钮、复用 sourcePage 分页接口与页面联调
 
 在保留下来的 `<el-table>` 操作列中，我们将原本的 `type="danger"` 红色“删除”按钮改为带有 `plain` 朴素属性的 `type="primary"` 主色按钮，文字改为 `下载`，并将点击事件改为 `@click="download(scope.row)"`（把当前行完整数据对象 `scope.row` 传入 `download` 方法）：
 
@@ -296,9 +296,9 @@ export default {
 
 ---
 
-#### 四、全局抽离 qnServer 域名与 fetch + file-saver 直连下载联调排错（32:56 - 45:12）
+### 十一、全局抽离 qnServer 域名与 fetch + file-saver 直连下载联调排错（32:56 - 45:12）
 
-##### 4.1 七牛云外链浏览器直连实测与前端直连下载方案选型
+#### 11.1 七牛云外链浏览器直连实测与前端直连下载方案选型
 
 点击“下载”按钮时，文件究竟应该从哪里获取？我们需要注意：**真实的物理文件并不存储在我们本地的 Django 后台服务器上，而是存储在七牛云 `ai2617` 空间中**。因此文件下载根本不需要绕道 Django 后台中转，直接由前端向七牛云外链地址发起 HTTP `GET` 请求拉取二进制流并保存到本地即可。
 
@@ -311,7 +311,7 @@ export default {
 
 这验证了一个关键事实：只要向 `七牛云域名 + '/' + row.key` 发送一次异步 `GET` 请求，就能直接拿到该文件的二进制响应体；接下来只需像之前在“学生管理”模块实现**批量导出 Excel**（`exportExcel`）那样，把响应体解析为 `Blob` 二进制对象，并交由 `file-saver` 库的 `saveAs` 方法触发浏览器本地保存即可。
 
-##### 4.2 全局抽离 settings.js 中的 qnServer 域名配置
+#### 11.2 全局抽离 settings.js 中的 qnServer 域名配置
 
 在拼接七牛云外链域名时，我们既可以在 `download.vue` 组件里把 `'http://tq9r83voo.hd-bkt.clouddn.com/'` 写死，也可以将其抽离到项目全局配置文件 `src/settings.js` 中。从工程可维护性角度出发，**抽离到 `src/settings.js` 具有明显优势**：
 
@@ -327,7 +327,7 @@ export default {
   qnServer:'http://tq9r83voo.hd-bkt.clouddn.com/'
 ```
 
-##### 4.3 借鉴 Excel 导出编写 async download(row) 二进制流保存逻辑
+#### 11.3 借鉴 Excel 导出编写 async download(row) 二进制流保存逻辑
 
 我们先打开之前编写过的学生管理组件 `src/views/student/index.vue`，回顾其中 `exportExcel()` 方法利用原生 `fetch` 配合 `file-saver` 保存二进制流的成熟写法（只读参考代码）：
 
@@ -365,7 +365,7 @@ import {qnServer} from '@/settings'
     },
 ```
 
-##### 4.4 联调排错 ReferenceError: saveAs is not defined 与图片下载验收及下节预告
+#### 11.4 联调排错 ReferenceError: saveAs is not defined 与图片下载验收及下节预告
 
 保存代码后，我们切回浏览器 `资源中心 -> 文件下载` 页面，翻到第 3 页找到体积较小的 `桌面图片`（`575` KB），点击右侧“下载”按钮测试——页面没有任何下载反应。右键打开浏览器开发者工具切换到 `Console` 面板，立即定位到如下红色运行时异常：
 
