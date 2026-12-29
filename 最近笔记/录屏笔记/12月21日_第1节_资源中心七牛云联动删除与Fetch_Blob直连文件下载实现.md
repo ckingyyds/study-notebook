@@ -233,7 +233,7 @@ export default {
 因此最高效的做法是将 `src/views/template/upload.vue` 全选复制覆盖到 `src/views/template/download.vue` 中，随后按“视图层 -> 依赖导入 -> 响应式状态 -> 方法集合”四步做减法瘦身：
 
 1. **`<template>` 视图瘦身**：删去顶部的 `<div class="btn">...上传按钮...</div>` 以及底部的整个 `<el-dialog>...</el-dialog>` 上传弹窗，仅保留 `<el-table>` 与 `<el-pagination>`。
-2. **`<script>` 导入瘦身**：移除不再需要的七牛云直传 SDK `import * as qiniu from 'qiniu-js'`，并将 `@/api/source` 的导入精简为仅保留分页查询接口 `import {sourcePage} from '@/api/source'`（剔除 `getQiNiuToken`、`sourceAdd`、`sourceDelete`）。
+2. **`<script>` 导入瘦身**：移除不再需要的七牛云直传 SDK `import * as qiniu from 'qiniu-js'`，并将 `@/api/source` 的导入精简为仅保留分页查询接口 ***`import {sourcePage} from '@/api/source'`***（剔除 `getQiNiuToken`、`sourceAdd`、`sourceDelete`）。
 3. **`data()` 状态瘦身**：删去上传凭证 `uptoken`、进度条 `percentage` / `coverPercentage`、文件类型过滤 `accept`、弹窗标题与开关 `title` / `dialogFormVisible`、表单宽度 `formLabelWidth`、校验规则 `rules`、多选数组 `multipleSelection` 及表单对象 `form`，只保留表格与分页必需的 5 个核心字段（`tableData`、`currentPage`、`pageSizes`、`pageSize`、`total`）。
 4. **`methods` 方法瘦身**：删去弹窗打开与重置方法 `add()` / `clearInfo()`、表单入库方法 `upload()`、七牛云直传方法 `customUpload(data)` / `coverUpload(data)`，保留分页切换与列表加载方法 `handleSizeChange(val)`、`handleCurrentChange(val)`、`sourcePageData()` 以及 `created()` 生命周期钩子。
 
@@ -296,7 +296,7 @@ export default {
 
 ---
 
-### 十一、全局抽离 qnServer 域名与 fetch + file-saver 直连下载联调排错（32:56 - 45:12）
+### 十一、全局抽离 qnServer 域名与 fetch + file-saver 直连下载联调排错
 
 #### 11.1 七牛云外链浏览器直连实测与前端直连下载方案选型
 
