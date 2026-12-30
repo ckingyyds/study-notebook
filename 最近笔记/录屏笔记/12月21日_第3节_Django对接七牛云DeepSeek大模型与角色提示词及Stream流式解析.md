@@ -286,23 +286,13 @@ export default {
 - **请求头声明**：`headers: {'Content-Type': 'application/json'}`，声明前端携带的参数格式为 JSON。
 - **请求体序列化**：`body: JSON.stringify({prompt: q, stream: true})`。原生 `fetch` 不会像 Axios 那样自动把 JavaScript 对象序列化为 JSON 字符串，因此必须显式调用 `JSON.stringify(...)` 转换。其中 `q` 来自页面输入框双向绑定的 `this.contentVal`（即用户输入的提问文本），挂载在键名 `prompt`（提示词，键名本身只是前后端约定的字段标识，后端按同名键提取即可）下；`stream: true` 表示期望流式返回（我们后端后续固定按流式实现，因此前端该布尔标记带不带均不影响主逻辑）。
 
-#### 2.3 启动后端排错实录：误触历史命令重复执行 startapp ai 引发冲突
-
-前端页面登录准备查看 AI 问答界面时，发现后端服务尚未运行。切回 PyCharm 终端准备启动服务时，若直接按方向键“上”调取上一条历史命令回车，会误将刚才执行过的 `python manage.py startapp ai` 再次运行一遍，终端随即抛出如下错误（`10:50 - 11:41`）：
-
-```
-(django_vue_back) E:\PycharmProjects\python2617\django_vue_back2617>python manage.py startapp ai
-CommandError: 'ai' conflicts with the name of an existing Python module and cannot be used as an app name. Please try another name.
-```
-
-- **报错原因还原**：第一眼看到 `'ai' conflicts with the name of an existing Python module and cannot be used as an app name` 时，容易误以为 `ai` 是 Python 内置保留模块名不能使用。但检查项目目录与终端命令历史即可发现，报错的真正原因是当前项目根目录下**刚刚已经创建过 `ai` 应用包**，而终端误操作又执行了一次 `startapp ai`（并非 `runserver`），Django 检测到同名模块 `ai` 已存在，故拒绝覆盖创建。
-- **修正启动命令**：无需修改应用名 `ai`，直接在终端输入正确的开发服务器启动命令即可正常拉起后端：
-
+#### 2.3 启动后端
 ```bash
 python manage.py runserver
 ```
 
 服务输出 `System check identified no issues (0 silenced).` 并监听 `http://127.0.0.1:8000/`，前端即可正常登录进入“AI问答 -> DeepSeek”聊天界面。
+
 
 #### 2.4 流式响应（打字机效果）vs 阻塞式响应的交互体验对比与 SSE 循环读取机制
 
