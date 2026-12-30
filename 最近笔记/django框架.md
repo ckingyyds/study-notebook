@@ -23827,3 +23827,1476 @@ export default {
 2. **区分 `Base URL` 与完整请求 URL**：各平台控制台展示的 `https://.../v1` 或 `https://.../compatible-mode/v1` 是给官方 SDK 用的 `Base URL`；用 `requests` 直接请求时必须补全后缀 `/chat/completions`。
 3. **区分“展示名”与“精确 `model` ID”**：平台界面上看到的 `deepseek V4.1 Flash`、`GLM 5.3` 是展示名，不能带空格照抄，应通过平台模型详情页或 `GET .../models` 核对准确 ID（`deepseek-v4.1-flash`、`glm-5.3`）。
 4. **Gemini 免费层偶发 `HTTP 503` 与选型**：`HTTP 503` 属于上游高峰期算力拥堵而非本地代码报错；借助右上角热切换下拉框，遇到拥堵或无外网环境时 1 秒切到国内直连模型即可无缝兜底。
+
+
+
+## 首页可视化大屏设计
+### 一、前情回顾与剩余收尾任务规划
+
+#### 1.1 上节核心知识回顾
+
+我们先回顾前面完成的三个核心模块：资源中心（`source`）、在线学习（`online`）以及 AI 问答（`ai`），它们共同涉及第三方平台对接与文件/流式数据处理。
+
+1. **资源中心与批量导入模板场景**：在 `student/views.py` 的批量导入方法 `student_import` 中，后端通过 `pandas` 读取上传的 Excel 文件，并按固定列名提取字段。查看原有读取逻辑如下：
+
+```
+# student/views.py -> StudentView.student_import
+file = request.FILES.get('file')
+df = pd.read_excel(file)
+students = list()
+for index, row in df.iterrows():
+    student = dict()
+    student["student_no"] = row["学号"]
+    student["student_name"] = row["姓名"]
+    student['student_age'] = row["年龄"]
+    student["school_time"] = row["入学时间"]
+    student["student_gender"] = 1 if row["性别"] == "男" else 2
+    clazz_name = row["班级"]
+```
+
+由于后台是按 `"学号"`、`"姓名"`、`"年龄"`、`"入学时间"`、`"性别"`、`"班级"` 等固定表头解析数据的，如果用户随意上传格式不统一的表格，后端将无法正确识别。因此，资源中心可以作为公共模板与文件共享入口——预先上传标准批量导入模板，供用户下载填写后再执行导入；同时在在线学习模块中，上传至第三方存储的课件与视频也可以按类目字段分组加载并播放。
+
+2. **AI 问答模块与流式响应机制**：在 `ai/views.py` 中，我们对接了第三方在线大模型接口。相比本地部署需要大量硬件资源支撑，在线模型通过购买第三方服务的 Token 进行调用。Token 计费通常按中文汉字或词切分，并且采用**双向计费**模式：用户输入的问题（输入 Token）与模型生成的内容（输出 Token）都会计入消耗。查看原有 `AiView.post` 的核心参数与流式返回代码：
+
+```
+# ai/views.py -> AiView.post
+url = "https://api.qnaigc.com/v1/chat/completions"
+headers = {
+    "Authorization": "sk-...",
+    "Content-Type": "application/json"
+}
+payload = {
+    "stream": True,
+    "model": "deepseek/deepseek-v4-flash-20260731",
+    "messages": [
+        {
+            "role": "system",
+            "content": "你是合肥一元数智科技有限公司的智能助手,你的名字叫大聪明"
+        },
+        {
+            "role": "user",
+            "content": q
+        }
+    ]
+}
+response = requests.post(url, json=payload, headers=headers, stream=True)
+
+def generator():
+    for chunk in response.iter_lines():
+        if chunk:
+            yield f"{chunk.decode('utf-8')}\n\n"
+
+return StreamingHttpResponse(generator(), content_type="text/event-stream;charset=utf-8", charset='utf-8')
+```
+
+- `Authorization`：用于携带第三方平台身份凭证（API Key）。
+- `payload.stream`：设为 `True` 开启流式输出，模型每产生部分思考或回答内容即逐步返回；若设为 `False` 则为阻塞式，需等全部结果生成后一次性返回。
+- `payload.messages`：组织对话上下文，通过 `role` 区分角色，其中 `system` 用于系统角色定位与收敛知识域，`user` 表示用户提问，`assistant` 表示模型回复；若给模型绑定工具调用，还会出现 `tool` 角色。
+- `StreamingHttpResponse` 与 `yield`：常规 `return` 只能一次性返回结果，而生成器函数内部使用 `yield` 配合 `StreamingHttpResponse`，可以在遍历 `response.iter_lines()` 时持续向前端推送数据流，直到响应全部结束。
+
+#### 1.2 剩余收尾任务梳理与后台接口未鉴权直连演示
+
+目前系统主体业务已基本完成，但首页（Dashboard）仍仅展示当前登录用户的用户名，同时后端接口还缺少独立的权限校验。因此我们明确接下来的两项收尾任务：
+
+1. **首页可视化改造**：将原本只显示用户名的首页改造为多维度统计图表看板，使后台数据展示更加直观。
+2. **后端接口权限控制**：目前前端已通过路由守卫限制未登录访问和重复登录跳转，但后端接口尚未做鉴权拦截。
+
+我们在浏览器地址栏中直接请求后端接口进行验证（当前未经过前端页面授权流程）：
+
+- 直接访问 `http://localhost:8000/dept/?action=list`，后端直接返回完整部门列表 JSON：
+
+```
+{
+  "code": 20000,
+  "message": "操作成功",
+  "data": [
+    {
+      "id": 15,
+      "dept_name": "教学部",
+      "address": "安徽合肥",
+      "leader": "王经理"
+    }
+  ]
+}
+```
+
+- 直接访问 `http://localhost:8000/role/?action=list`，同样直接返回所有角色数据。
+
+这说明只要知道接口地址与端口，外部请求或接口测试工具就可以绕过前端路由守卫直接访问后端的查询、分页、新增或删除接口。因此，前端权限控制之外，后端也必须补齐接口级权限校验。
+
+#### 1.3 首页图表选型与数据指标规划
+
+在进入技术选型前，我们先按业务展示诉求梳理首页需要的图表类型：
+
+- **折线图**：用于观察指标随时间的变化趋势（例如各月份入学人数走势）。
+- **柱状图**：用于直观对比不同分类的数据量多少（例如各部门人数统计）。
+- **饼图 / 玫瑰图**：用于呈现各分类在整体中的占比分布（例如各专业人数占比）。
+- **仪表盘 / 胶囊柱状图 / 雷达图**：用于展示完成率、出勤率或资源类型分布等指标。
+
+在 Vue 项目中渲染这些图表，无需从零手写底层 Canvas 或 SVG 绘图逻辑，只需调研并集成成熟的第三方开源可视化库，重点关注文档结构、组件标签以及配置项（`option`）的数据格式即可。
+
+### 二、可视化开源库调研：ECharts 与 DataV 对比选型
+
+#### 2.1 ECharts 与 DataV（`@jiaminghi/data-view`）文档浏览与差异对比
+
+我们首先打开 Apache ECharts 官网
+echarts.apache.org/zh/index.html
+进行调研。ECharts 是一个基于 JavaScript 的开源可视化图表库，提供了极丰富的图表类型与交互示例。
+
+我们在示例编辑器（`echarts.apache.org/examples/zh/editor.html?c=line-simple&lang=ts`）中查看了基础折线图与柱状图的配置方式（支持 JS 与 TS 代码切换，以及“完整代码”与“配置项”视图）：
+
+```
+option = {
+  xAxis: {
+    type: 'category',
+    data: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  },
+  yAxis: {
+    type: 'value'
+  },
+  series: [
+    {
+      data: [150, 230, 224, 218, 135, 147, 260],
+      type: 'line'
+    }
+  ]
+};
+```
+
+通过观察示例可以看到：
+- `xAxis` 与 `yAxis` 分别控制横纵坐标轴数据与类型。
+- `series` 数组存放具体数值与图形类型，将 `type: 'line'` 改为 `'bar'` 即可切换为柱状图。
+- 此外 ECharts 还内置了圆角环形图、仪表盘以及基于 WebGL 的 3D 地球、3D 柱状图等高级示例，并可在“使用手册”中查看通过 `npm install` 引入及绑定 DOM 容器的完整流程。
+
+接着，我们打开另一个开源项目 **DataV** 的官网
+
+[datav.jiaminghi.com](http://datav.jiaminghi.com/guide/)
+
+DataV 是专门面向 **Vue 大屏数据展示** 的组件库，主打开源免费、开箱即用与视觉绚丽，其组件封装方式与当前 Vue 2 前端项目更加契合，且自带大量大屏边框与装饰组件，省去手动编写复杂定位与样式的工作量。因此，本项目决定采用 DataV 来搭建首页可视化看板。
+
+#### 2.2 DataV 边框（`dv-border-box-*`）、装饰组件与图表配置方式解析
+
+我们在 DataV 指南文档中依次浏览了快速开始、边框、装饰与图表模块：
+
+1. **安装与全局引入说明**（`datav.jiaminghi.com/guide/#安装`）：文档提供了 `npm` 与 `yarn` 两种安装命令，并说明在入口文件中通过 `Vue.use(dataV)` 即可全局注册全部组件。
+2. **边框组件**（`datav.jiaminghi.com/guide/borderBox.html`）：DataV 内置了 `dv-border-box-1` 到 `dv-border-box-8` 等多种样式的边框容器（支持 `color` 属性自定义主副颜色）。布局时只需先用普通 `div` 划分好宽高，再将对应边框标签嵌套进去即可自动渲染边框效果：
+
+```
+<dv-border-box-1>dv-border-box-1</dv-border-box-1>
+```
+
+3. **装饰与专项数据组件**：文档左侧还提供了装饰组件、动态环图、胶囊柱图、水位图、进度池、飞线图、锥形柱图等开箱即用的可视化组件。
+4. **图表组件与配置项映射**（`datav.jiaminghi.com/guide/charts.html`）：DataV 的通用图表组件为 `<dv-charts :option="option" />`，其底层基于 `@jiaminghi/charts` 封装。查看文档默认提供的剩余油量表（仪表盘）示例：
+
+```
+<dv-charts :option="option" />
+```
+
+```
+export default {
+  title: {
+    text: '剩余油量表',
+    style: {
+      fill: '#fff'
+    }
+  },
+  series: [
+    {
+      type: 'gauge',
+      data: [ { name: 'itemA', value: 55 } ],
+      center: ['50%', '55%']
+    }
+  ]
+}
+```
+
+进一步点击页面上的“Charts 实例”链接跳转至 `charts.jiaminghi.com`，可以看到折线图（基本折线图、光滑折线图、填充折线图等）、柱状图、饼状图、雷达图与仪表盘的完整示例。在“光滑折线图”中，通过在 `series` 项中设置 `smooth: true` 即可将折线平滑为曲线。我们只需根据实际业务字段修改每个图表对应的 `option` 对象即可。
+
+### 三、前端安装与全局注册 DataV 组件库
+#### 3.1 停服务并安装 `@jiaminghi/data-view` 依赖包
+
+确认安装方式后，我们切换回 WebStorm 前端项目 `vue_admin_2617` 进行安装操作：
+
+1. 在底部 `Terminal` 面板中按下 `Ctrl + C` 停止正在运行的本地开发服务（`http://localhost:9528/`），并在终端提示 `终止批处理操作吗(Y/N)?` 时输入 `y` 确认。
+2. 在项目根目录 `E:\webstorm\vue_admin_2617>` 下执行安装命令：
+
+```bash
+npm install @jiaminghi/data-view
+```
+
+终端输出环境引擎提示后完成依赖安装（`added 6 packages in 5s`）：
+
+```
+npm warn EBADENGINE Unsupported engine {
+npm warn EBADENGINE   package: '@achrinza/node-ipc@9.2.2',
+npm warn EBADENGINE   required: { node: '8 || 10 || 12 || 14 || 16 || 17' },
+npm warn EBADENGINE   current: { node: 'v22.11.0', npm: '10.9.0' }
+npm warn EBADENGINE }
+
+added 6 packages in 5s
+```
+
+3. 打开项目根目录下的 `package.json`，检查 `dependencies` 字段，确认 `"@jiaminghi/data-view": "^2.10.0"` 已成功写入生产环境依赖列表：
+
+```
+  "dependencies": {
+    "@jiaminghi/data-view": "^2.10.0",
+    "axios": "0.18.1",
+    "core-js": "3.6.5",
+    "element-ui": "2.13.2",
+    "file-saver": "^2.0.5",
+    "js-cookie": "2.2.0",
+    "normalize.css": "7.0.0",
+    "nprogress": "0.2.0",
+    "path-to-regexp": "2.4.0",
+    "qiniu-js": "^3.4.4",
+    "vue": "2.6.10",
+    "vue-router": "3.0.6",
+    "vuex": "3.1.0"
+  },
+```
+
+#### 3.2 在 `src/main.js` 全局引入并 `Vue.use(dataV)` 注册组件库
+
+参照 DataV 官方使用说明与此前引入 Element UI 的方式，我们打开 `src/main.js` 进行全局注册：
+
+1. 在文件顶部 `import '@/permission' // permission control` 下方引入 `dataV`：
+
+```javascript
+import '@/icons' // icon
+import '@/permission' // permission control
+import dataV from '@jiaminghi/data-view'
+```
+
+2. 在 `Vue.use(ElementUI)` 下方调用 `Vue.use(dataV)` 完成全局组件扩展：
+
+```javascript
+// 如果想要中文版 element-ui，按如下方式声明
+Vue.use(ElementUI)
+
+// 扩展datav
+Vue.use(dataV)
+Vue.config.productionTip = false
+```
+
+至此，`@jiaminghi/data-view` 的全部组件均已在项目中全局可用。
+
+### 四、首页仪表盘栅格布局与静态图表搭建
+
+#### 4.1 `src/views/dashboard/index.vue` 双行栅格布局与 5 大图表模板
+
+回到 DataV 文档确认通用图表标签 `<dv-charts :option="option" />`、胶囊柱图标签 `<dv-capsule-chart :config="config" />` 与边框组件 `<dv-border-box-7>` 后，我们打开 `src/views/dashboard/index.vue`，将原本仅显示用户名的模板改造为双行栅格可视化看板。
+
+我们在根容器 `<div class="dashboard-container" ref="parentContainer">` 内使用 Element UI 的 24 栏栅格系统划分两行区域，行内列间距均为 `:gutter="20"`：
+- **第一行（2 列等宽）**：两个 `<el-col :span="12">`，分别放置折线图（`line`）与柱状图（`bar`）；
+- **第二行（3 列等宽）**：三个 `<el-col :span="8">`，分别放置胶囊柱状图（`capsule`）、玫瑰图（`pie`）与仪表盘（`dashboard`）。
+
+完整 `<template>` 代码如下：
+
+```html
+<template>
+  <div class="dashboard-container" ref="parentContainer">
+    <!-- 第一行：折线图 + 柱状图 -->
+    <el-row :gutter="20">
+      <el-col :span="12">
+        <div class="grid-content line">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <!-- <dv-loading v-if="true">Loading...</dv-loading> -->
+            <dv-charts :option="lineOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="12">
+        <div class="grid-content bar">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="barOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- 第二行：胶囊柱状图 + 玫瑰图 + 仪表盘 -->
+    <el-row :gutter="20">
+      <el-col :span="8">
+        <!-- 胶囊柱状图 -->
+        <div class="grid-content capsule">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-capsule-chart
+              :config="capsuleOption"
+              style="width: 100%; height: 100%; padding: 20px; box-sizing: border-box;"
+            />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <!-- 玫瑰图 -->
+        <div class="grid-content pie">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="roseOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <!-- 仪表盘 -->
+        <div class="grid-content dashboard">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="dashboardOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+    </el-row>
+  </div>
+</template>
+```
+
+注意两个模板属性细节：
+- 折线图、柱状图、玫瑰图、仪表盘统一使用 `<dv-charts :option="..." />`，绑定的属性名是 **`:option`**；
+- 胶囊柱状图是 DataV 独立组件 `<dv-capsule-chart :config="..." />`，绑定的属性名是 **`:config`**，不要写错成 `:option`。
+
+#### 4.2 五大图表完整静态配置项（`<script>`）
+
+五个图表各自使用独立的配置对象名（`lineOption`、`barOption`、`capsuleOption`、`roseOption`、`dashboardOption`），避免命名冲突。完整 `<script>` 代码如下：
+
+```javascript
+<script>
+export default {
+  name: 'Dashboard',
+  data() {
+    return {
+      width: 0,
+      height: 0,
+      // 1. 折线图：入学人数趋势分析
+      lineOption: {
+        title: {
+          text: '入学人数趋势分析'
+        },
+        xAxis: {
+          name: '月份',
+          data: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+        },
+        yAxis: {
+          name: '人数',
+          data: 'value'
+        },
+        series: [
+          {
+            data: [1200, 2230, 1900, 2100, 3500, 4200, 3985, 4000, 1000, 500, 300, 800],
+            type: 'line',
+            smooth: true
+          }
+        ]
+      },
+      // 2. 柱状图：部门人数统计（后续替换为后端实时接口数据）
+      barOption: {
+        title: {
+          text: '部门人数统计'
+        },
+        xAxis: {
+          name: '部门',
+          data: ['部门1', '部门2', '部门3', '部门4', '部门5', '部门6']
+        },
+        yAxis: {
+          name: '人数',
+          data: 'value',
+          min: 0
+        },
+        series: [
+          {
+            data: [100, 20, 80, 90, 60, 40],
+            type: 'bar'
+          }
+        ]
+      },
+      // 3. 胶囊柱状图：资源分类统计
+      capsuleOption: {
+        data: [
+          { name: '视频', value: 167 },
+          { name: '文本', value: 67 },
+          { name: '压缩包', value: 123 },
+          { name: '图片', value: 55 },
+          { name: '其它', value: 98 }
+        ],
+        showValue: true
+      },
+      // 4. 玫瑰图：专业人数占比
+      roseOption: {
+        title: {
+          text: '专业人数占比'
+        },
+        series: [
+          {
+            type: 'pie',
+            data: [
+              { name: 'python大数据', value: 32 },
+              { name: 'Web前端', value: 11 },
+              { name: 'UI设计', value: 15 },
+              { name: '运维', value: 18 },
+              { name: '鸿蒙开发', value: 22 }
+            ],
+            insideLabel: {
+              show: true
+            },
+            roseType: true
+          }
+        ]
+      },
+      // 5. 仪表盘：出勤率
+      dashboardOption: {
+        title: {
+          text: '出勤率'
+        },
+        series: [
+          {
+            type: 'gauge',
+            data: [
+              { name: '出勤率', value: 55 }
+            ],
+            axisLabel: {
+              formatter: '{value}%'
+            },
+            details: {
+              show: true,
+              offset: [0, 40],
+              formatter: '{value}%'
+            }
+          }
+        ]
+      }
+    }
+  }
+}
+</script>
+```
+
+#### 4.3 容器高度与浅色背景避坑样式（`<style>`）
+
+DataV 的 `<dv-border-box-7>` 与 `<dv-charts>` 默认都是 `width: 100%; height: 100%`，**外层 `.grid-content` 必须显式指定明确高度**，否则容器高度会直接塌陷为 `0px`，导致图表与边框完全显示异常。同时 `<dv-capsule-chart>` 默认文字颜色是 `#fff`（纯白），在浅色后台页面上会与白底融为一体看不见，需要通过 `::v-deep` 覆写为深色文字：
+
+```scss
+<style lang="scss" scoped>
+.dashboard-container {
+  padding: 20px;
+}
+
+.el-row {
+  margin-bottom: 20px;
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.grid-content {
+  height: 360px;
+  width: 100%;
+}
+
+/* DataV 胶囊柱图默认文字为白色，在白底仪表盘中需覆写为深色 */
+::v-deep .dv-capsule-chart {
+  color: #333;
+}
+</style>
+```
+
+保存后启动或刷新前端开发服务（`http://localhost:9528/#/dashboard`），即可看到带 `dv-border-box-7` 科技边框的两行五图完整看板：第一行为“入学人数趋势分析”平滑折线图与“部门人数统计”柱状图；第二行为资源分类胶囊柱状图、“专业人数占比”玫瑰图与“出勤率”仪表盘。后续我们会将其中写死的静态数据逐步替换为后端 MySQL 实时聚合查询结果。
+
+
+
+
+### 五、首页图表动态改造与前端接口封装
+
+#### 5.1 静态图表升级动态数据的整体需求与请求时机分析
+
+在上一节接入开源图表库 DataV（如各类折线图、柱状图、仪表盘、玫瑰图与横向条形图）后，首页 `http://localhost:9528/#/dashboard` 虽然已经能够正常渲染出五大统计板块（`入学人数趋势分析`、`部门人数统计`、资源分类条形图、`专业人数占比` 与 `出勤率`），但此时配置项中使用的仍是我们写死的固定静态数据。
+
+在实际业务场景中，系统管理里对部门进行了新增、删除，或部门下的员工人数发生增减时，首页图表必须随之产生动态变化。因此，我们需要让用户进入首页组件时，自动向后台发送数据请求（如果五个图表全部动态化，则页面初始化时应分别发送五路统计请求）。这里我们以右上角的**部门人数统计**柱状图为例，跑通“前端请求 -> 后端统计 -> 动态赋值渲染”的完整链路，其余图表均可按相同模式扩展。
+
+由于首页展示的是聚合统计看板，不涉及复杂的列表分页检索或表单交互复用，我们在 Vue 组件的 `created()` 生命周期钩子中直接发起数据请求即可。打开 `src/views/dashboard/index.vue`，先观察此前预留的动态赋值注释与现有柱状图配置结构（只看不改）：
+
+```
+  created() {
+    // dept_bar_data().then(resp => {
+    //   // dept_name []   emp number  []
+    //   let names = resp.data.dept_names
+    //   let values = resp.data.dept_emps
+    //   // 将获取的数据赋值给配置项
+    //   this.barOption = {
+    //     title: {
+    //       text: '部门人数统计'
+    //     },
+    //     xAxis: {
+    //       name: '部门',
+    //       data: names
+    //     },
+    //     ...
+```
+
+分析柱状图 `this.barOption` 的内部结构可以发现，`title` 标题、`yAxis` 纵轴配置（`name: '人数'`、`data: 'value'`、`min: 0`）以及 `series[0].type: 'bar'` 都不需要改动；真正依赖后台动态返回的只有两处核心数组：
+- `xAxis.data`：各部门名称列表（对应 `resp.data.dept_names`）；
+- `series[0].data`：与部门一一对应的员工人数列表（对应 `resp.data.dept_emps`）。
+
+#### 5.2 在 `src/api/dept/index.js` 封装 `deptBarData` 与 `dashboard/index.vue` `created` 数据回填
+
+明确数据结构后，由于“部门人数统计”归属于部门业务模块，我们先打开前端 API 维护文件 `src/api/dept/index.js`，查看已有接口定义（`deptList`、`deptOne`、`deptPage`、`deptAdd`、`deptEdit`、`deptRemove`）均采用 `?action=...` 的查询参数风格。
+
+刚开始我们在第 11 行顺手写了一个路径式的 `instance.get('dept/BarData')`，为了与后端 `DeptView` 现有的 `action` 分发风格保持一致，我们紧接着将其修改为 `dept/?action=bar`，且无需传递额外参数。在 `src/api/dept/index.js` 中新增如下接口导出：
+
+```javascript
+export const deptBarData = ()=>instance.get('dept/?action=bar')
+```
+
+接着回到 `src/views/dashboard/index.vue`，首先在 `<script>` 顶部导入刚封装好的 `deptBarData` 接口函数：
+
+```javascript
+import { deptBarData } from '@/api/dept'
+```
+
+随后解开并修改 `created()` 中的逻辑，将此前占位的 `dept_bar_data()` 替换为 `deptBarData()`，把响应体 `resp.data` 中的 `dept_names` 与 `dept_emps` 分别回填至 `this.barOption` 的 `xAxis.data` 与 `series[0].data`：
+
+```javascript
+  created() {
+    deptBarData().then(resp => {
+      // dept_name []   emp number  []
+      let names = resp.data.dept_names
+      let values = resp.data.dept_emps
+      // 将获取的数据赋值给配置项
+      this.barOption = {
+        title: {text: '部门人数统计'...},
+        xAxis: {
+          name: '部门',
+          data: names
+        },
+        yAxis: {
+          name: '人数',
+          data: 'value',
+          min: 0
+        },
+        series: [
+          {
+            data: values,
+            type: 'bar'
+          }
+        ]
+      }
+    })
+  }
+```
+
+> [!NOTE]
+> 上述 `title` 保留原有完整样式对象折叠内容，重点改动是将原写死的 `部门1`~`部门6` 名称数组与固定人数数组替换为接口返回的 `names` 和 `values`。
+
+#### 5.3 后端 `DeptView.get` 分发 `action=bar` 统计方法桩搭建
+
+前端请求路径已经定为 `GET /dept/?action=bar`，现在切回后端项目 `django_vue_back2617` 的 `dept/views.py`。在 `DeptView` 类的 `get(self, request)` 方法中，原有逻辑已经处理了 `action == 'one'` 和 `action == 'list'`，我们在其后补充 `action == "bar"` 的分支，分发到新的实例方法 `self.dept_bar_data(request)`：
+
+```python
+class DeptView(View):
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            return self.dept_one(request)
+        elif action == 'list':
+            return self.dept_list(request)
+        elif action == "bar":
+            return self.dept_bar_data(request)
+```
+
+接着在 `DeptView` 类末尾利用 IDE 快速生成 `dept_bar_data` 方法桩，先用注释标明用途并写入 `pass` 占位，准备构思具体的数据查询方案：
+
+```python
+    def dept_bar_data(self, request):
+        # 查询每个部门的人数
+        pass
+```
+
+### 六、Navicat 多表左关联分组 SQL 编写与测试
+
+#### 6.1 跨 `department` 与 `user` 表统计部门人数与 Django 原生 SQL 引入原因
+
+方法桩搭好后，我们打开 Navicat Premium 连接数据库 `kgc2617`，先审视相关表结构。打开 `department` 表，可以看到表内共有 13 条记录（`id=1` 市场部、`id=2` 研发部、`id=4~9` 研发2部~研发7部、`id=11~14` 研发9部~研发12部、`id=15` 教学部），字段包含 `id`、`dept_name`、`address`、`leader`、`created_time`、`updated_time`，但并没有“员工人数”这一字段。
+
+员工归属关系实际上保存在 `user` 表中（`user` 表包含 `dept_id` 外键关联字段）。如果我们仅在 `user` 表按 `dept_id` 分组统计，前端图表需要展示的是具体的部门名称 `dept_name` 而非数字 ID；因此必须将 `department` 表和 `user` 表按照 `department.id = user.dept_id` 进行两表关联查询，再按部门分组统计人数。
+
+之前在增删改查接口中，我们一直使用 Django ORM（如 `Department.objects.all().values(...)`）。当遇到单表或简单查询时，ORM 非常省事；但面对现在这种需要多表关联、分组聚合计数并且对结果字段结构有特殊加工需求的场景，直接拼装 Django ORM 反而繁琐且不直观。事实上，Django 完全支持在视图中直接执行我们自己编写的**原生 SQL 语句**。为了确保 SQL 逻辑零失误，我们先在 Navicat 中新建查询把 SQL 调通，再移植回 Django 项目。
+
+在 Navicat 新建查询窗口，先执行一次基础单表查询确认 `department` 表名称与字段可用：
+
+```sql
+SELECT dept_name from department
+```
+
+运行后顺利返回全部 13 个部门名称，接下来开始构造两表关联查询。
+
+#### 6.2 `LEFT JOIN` 与 `RIGHT JOIN` 关联差异对比验证（保留零员工部门）
+
+我们要同时拿到部门名 `dept_name` 和用户名 `username`（后续用于统计人数），但部门表里没有 `username`，因此需要做两表关联。这里必须注意关联方式的选择：我们的业务需求是“统计所有部门的人数”，哪怕某个部门目前一个员工都没有（人数为 0），在柱状图上依然应该展示该部门名称。
+
+- 若使用 `LEFT JOIN`（左连接）：以左表 `department` 为主表，左表中的所有部门都会被查出来，右表 `user` 中没有匹配到员工的记录，对应字段会自动用 `Null` 填充；
+- 若使用 `RIGHT JOIN`（右连接）：以右表 `user` 为主表，只会查出有员工关联的部门，没有员工的部门会被直接丢弃。
+
+注意在 MySQL 中 `user` 属于关键字/系统表名，编写 SQL 时需要为表名 `user` 加上反引号再关联。我们先在 Navicat 中编写并运行左关联语句进行验证：
+
+```sql
+SELECT dept_name,username
+from department LEFT JOIN `user`
+ON department.id = `user`.dept_id
+
+
+```
+
+查询结果展示出：`研发7部` 对应 `admin`，`教学部` 对应 `teacher`，`研发6部` 对应 `student`，而 `市场部`、`研发10部` 等其余暂无员工的部门同样保留在结果集中，其 `username` 列显示为 `(Null)`。
+
+为了直观对比差异，我们将上述 SQL 中的 `LEFT JOIN` 临时改写为 `RIGHT JOIN` 再运行一次：
+
+```sql
+SELECT dept_name,username
+from department RIGHT JOIN `user`
+ON department.id = `user`.dept_id
+```
+
+结果集中瞬间只剩下 3 行记录（`研发7部 - admin`、`教学部 - teacher`、`研发6部 - student`），其余 10 个零员工部门全部消失，这显然违背了“每个部门都要展示人数（哪怕为 0）”的柱状图需求。确认差异后，我们将连接方式改回 `LEFT JOIN`。
+
+#### 6.3 补充测试用户数据与 `GROUP BY` + `COUNT` 分组计数别名优化
+
+截至目前，测试数据里每个有员工的部门都只有 1 个人，为了验证同一部门下存在多名员工时分组计数是否准确，我们切换到 Navicat 的 `user` 表数据视图，手动新增第 4 条测试用户记录，将其同样分配到 `教学部`（`dept_id = 15`）：
+
+- `username`：`teacher2`
+- `password`：`12314`
+- `nickname`：`teacher`
+- `avatar`：`12312321`
+- `is_active`：`1`
+- `age`：`21`
+- `email`：`teacher2@139.com`
+- `dept_id`：`15`
+- `role_id`：`12`
+
+保存后数据库自动生成 `id = 17`。此时重新运行 `LEFT JOIN` 查询，`教学部` 在结果中出现了两行（分别对应 `teacher` 和 `teacher2`）。
+
+因为柱状图需要的是每个部门的汇总人数而不是逐个员工明细，我们必须在 SQL 末尾加上 `GROUP BY department.id` 进行分组。但在分组之后，查询字段中的 `username` 属于非分组字段，直接展示明细没有意义且不规范，应当改为聚合计数函数 `COUNT(username)`——`COUNT(列名)` 的特性是自动忽略 `Null` 值，恰好能让无员工部门统计为 `0`。最后再分别为两列指定简洁的别名 `AS name` 和 `AS num`，得到最终版聚合 SQL：
+
+```sql
+SELECT dept_name AS name,COUNT(username) AS num
+from department LEFT JOIN `user`
+ON department.id = `user`.dept_id
+GROUP BY department.id
+```
+
+在 Navicat 中点击运行，查询结果表头清晰地显示为 `name` 与 `num`：`研发7部` 为 `1`、`教学部` 为 `2`、`研发6部` 为 `1`，其余 10 个部门均为 `0`。
+
+### 七、Django 原生 SQL 游标查询实现与前后端联调
+
+#### 7.1 引入 `django.db.connection` 与游标对象 `cursor` 执行原生 SQL
+
+
+***在Django中也不是一定要用ORM,要是ORM不好实现也可以手写SQL***
+
+
+在 Navicat 中验证好 SQL 后，我们将其复制回后端 `dept/views.py` 的 `dept_bar_data` 方法中，用三引号多行字符串定义为 `sql` 变量。
+
+接下来需要解决如何在 Django 中执行这条原生 SQL。由于我们在全局配置文件 `django_vue_back2617/settings.py` 中已经配置好了数据库连接参数，Django 在运行时已经建立了数据库连接。因此无需手动连接驱动，只需在 `dept/views.py` 顶部从 `django.db` 导入 `connection` 对象即可：
+
+```python
+from django.db import connection
+```
+
+拿到数据库连接 `connection` 后，执行原生 SQL 的标准流程分为三步：
+1. 调用 `connection.cursor()` 获取用于执行 SQL 的游标对象 `cursor`；
+2. 调用 `cursor.execute(sql)` 发送并执行 SQL 语句；
+3. 调用 `cursor.fetchall()` 拉取查询出的全部结果集。
+
+为了先观察原生游标返回的数据结构究竟是什么格式（以便按前端所需的 `dept_names` 和 `dept_emps` 格式进行转换），我们先用 `for` 循环打印每一条结果，并暂时返回一个空的成功响应 `ResponseResult.success()`。此时 `dept_bar_data` 编写如下：
+
+```python
+    def dept_bar_data(self, request):
+        # 查询每个部门的人数
+        sql = """
+            SELECT dept_name AS name,COUNT(username) AS num
+            from department LEFT JOIN `user`
+            ON department.id = `user`.dept_id
+            GROUP BY department.id
+        """
+        # 获取数据库连接 生成执行sql语句的游标对象
+        cursor = connection.cursor()
+        # 执行sql
+        cursor.execute(sql)
+        # 获取sql执行的结果
+        dept_users = cursor.fetchall()
+        for dept_user in dept_users:
+            print(">>>>>",dept_user)
+
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 7.2 联调排查 `fetchall()` 拼写 500 报错与元组拆解组装响应字典
+
+打开 PyCharm 终端执行启动命令启动 Django 后端服务：
+
+```bash
+python manage.py runserver
+```
+
+随后切换到浏览器刷新 `http://localhost:9528/#/dashboard`   顺利打印出游标查询到的元组列表（只看不改）：
+
+```
+[22/Dec/2026 14:55:13] "GET /user/?action=info HTTP/1.1" 200 182
+>>>>> ('研发7部', 1)
+>>>>> ('教学部', 2)
+>>>>> ('研发6部', 1)
+>>>>> ('市场部', 0)
+>>>>> ('研发10部', 0)
+>>>>> ('研发11部', 0)
+>>>>> ('研发12部', 0)
+>>>>> ('研发2部', 0)
+>>>>> ('研发3部', 0)
+>>>>> ('研发4部', 0)
+>>>>> ('研发5部', 0)
+>>>>> ('研发9部', 0)
+```
+
+从终端输出可以清楚看到，`cursor.fetchall()` 返回的每一行 `dept_user` 都是一个二元元组 `(部门名称, 员工人数)`。为了满足前端 `resp.data.dept_names` 与 `resp.data.dept_emps` 的读取约定，我们定义两个有序列表容器 `dept_names = list()` 和 `dept_emps = list()`——列表有序的特性能够严格保证“部门名”与“人数”在索引位置上一一对应。在 `for` 循环中直接对元组进行解构赋值 `dept_name, dept_emp = dept_user` 并分别 `append`，最后通过 `ResponseResult.success_data({...})` 和 `CustomerUtils.response_json_data(...)` 序列化为 JSON 返回前端：
+
+```python
+    def dept_bar_data(self, request):
+        # 查询每个部门的人数
+        sql = """
+            SELECT dept_name AS name,COUNT(username) AS num
+            from department LEFT JOIN `user`
+            ON department.id = `user`.dept_id
+            GROUP BY department.id
+        """
+        # 获取数据库连接 生成执行sql语句的游标对象
+        cursor = connection.cursor()
+        # 执行sql
+        cursor.execute(sql)
+        # 获取sql执行的结果
+        dept_users = cursor.fetchall()
+        # 有序
+        dept_names = list()
+        dept_emps = list()
+        for dept_user in dept_users:
+            dept_name, dept_emp = dept_user
+            dept_names.append(dept_name)
+            dept_emps.append(dept_emp)
+
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "dept_names": dept_names,
+            "dept_emps": dept_emps
+        }))
+```
+
+#### 7.3 前端刷新验证动态柱状图渲染与其余首页图表扩展思路
+
+代码保存后，回到浏览器重新刷新 `http://localhost:9528/#/dashboard`，可以看到右上角“部门人数统计”柱状图已经不再是死数据，而是实时渲染出了数据库中的真实统计结果：`研发7部` 为 `1`、`教学部` 为 `2`、`研发6部` 为 `1`，其余部门（`市场部`、`研发10部` 等之前为了测试分页而添加的部门）人数均为 `0`（后续清理掉无用的测试部门记录即可让图表更紧凑美观）。
+
+到这里我们就完整掌握了在 Django 中编写并执行原生 SQL 的技巧：当 ORM 接口（如 `objects.all()`、`filter()`）遇到跨表关联、分组聚合等复杂统计难以直接表达时，随时可以通过 `connection.cursor()` 执行清晰可控的原生 SQL。首页剩余的几个图表（`入学人数趋势分析`、`资源分类统计`、`专业人数占比`、`出勤率`）均只需先对照前端组件所需的数据结构，在对应模块封装 API 并参照本节模式编写查询接口即可完成全量动态化。
+
+
+### 补充:其他几张图
+首页可视化看板全动态化：其余四大图表全栈实现（入学趋势、资源分布、专业占比、当日出勤率）
+
+在完成“部门人数统计”柱状图动态对接后，我们把首页其余四张图表（入学人数趋势分析折线图、资源分类统计胶囊柱状图、专业人数占比玫瑰图、当日出勤率仪表盘）也全部从前端静态模拟数据切换为**后端 MySQL 实时聚合查询**。
+
+首页五大图表与对应接口总览如下：
+
+| 位置 | 图表类型与标题 | 后端接口 | 统计数据源与规则 |
+| :--- | :--- | :--- | :--- |
+| 第一行左 | 折线图：入学人数趋势分析 | `GET /student/?action=line` | 按当年 1~12 月统计 `student.school_time` 入学人数，缺月补 `0` |
+| 第一行右 | 柱状图：部门人数统计 | `GET /dept/?action=bar` | `department` 左连接 `user` 表按部门统计人数 |
+| 第二行左 | 胶囊柱状图：资源分类统计 | `GET /source/?action=capsule` | 按 `source.file_type` 统计 5 类资源数量，补全中文标签 |
+| 第二行中 | 玫瑰图：专业人数占比 | `GET /course/?action=rose` | `course` 左连接 `student` 表按专业统计选课学生数 |
+| 第二行右 | 仪表盘：当日出勤率 | `GET /attendance/?action=rate` | 复用考勤“工作日默认正常、周末休息”规则计算今日正常率 |
+
+---
+
+#### 一、后端：新增四大图表统计接口
+
+##### 1.1 入学人数趋势折线图：`student/views.py`
+
+在 `django_vue_back/student/views.py` 顶部补充导入 `connection` 与 `timezone`：
+
+```python
+from openpyxl.workbook import Workbook
+from django.http import HttpResponse
+from django.db import connection
+from django.utils import timezone
+```
+
+在 `StudentView.get(self, request)` 中追加 `action == 'line'` 分支，并新增 `student_line_data(self, request)` 方法：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            student = Student.objects.filter(pk=request.GET.get('id')).values().first()
+            return CustomerUtils.response_json_data(ResponseResult.success_data(student))
+        elif action == 'export':
+            return self.student_export(request)
+        elif action == 'line':
+            return self.student_line_data(request)
+
+    # 按当前年份统计 1~12 月学生入学人数（折线图）
+    def student_line_data(self, request):
+        year = timezone.localdate().year
+        sql = """
+              SELECT MONTH(school_time) AS month_num, COUNT(id) AS num
+              FROM student
+              WHERE YEAR(school_time) = %s
+              GROUP BY MONTH(school_time)
+              """
+        with connection.cursor() as cursor:
+            cursor.execute(sql, [year])
+            rows = cursor.fetchall()
+        months = ['一月', '二月', '三月', '四月', '五月', '六月',
+                  '七月', '八月', '九月', '十月', '十一月', '十二月']
+        counts = [0] * 12
+        for month_num, num in rows:
+            if month_num and 1 <= month_num <= 12:
+                counts[month_num - 1] = num
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "year": year,
+            "months": months,
+            "counts": counts,
+        }))
+```
+
+**代码解析**：
+- 如果只在 SQL 里做 `GROUP BY MONTH(school_time)`，没有学生入学的月份不会被查出来，折线图就会缺少横坐标（比如只剩 `12 月` 一个点）。
+- 因此我们先初始化一个长度为 12 的全零数组 `counts = [0] * 12`，再按 SQL 返回的月份数字 `month_num` 填入对应下标 `month_num - 1`，确保 X 轴完整展示 1~12 月。
+
+---
+
+##### 1.2 资源分类胶囊柱状图：`source/views.py`
+
+在 `django_vue_back/source/views.py` 顶部导入 `connection`：
+
+```python
+from django.db import IntegrityError, connection
+from django.db.models import Q
+```
+
+在 `SourceView.get(self, request)` 中追加 `action == 'capsule'` 分支，并新增 `source_capsule_data(self, request)` 方法：
+
+```python
+        elif action == 'capsule':
+            return self.source_capsule_data(request)
+
+    def source_capsule_data(self, request):
+        type_labels = [
+            ("video", "视频"),
+            ("text", "文本"),
+            ("zip", "压缩包"),
+            ("picture", "图片"),
+            ("other", "其它"),
+        ]
+        sql = "SELECT file_type, COUNT(id) AS num FROM source GROUP BY file_type"
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            count_map = {row[0]: row[1] for row in cursor.fetchall()}
+        capsule_data = [
+            {"name": label, "value": count_map.get(code, 0)}
+            for code, label in type_labels
+        ]
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "capsule_data": capsule_data
+        }))
+```
+
+**代码解析**：
+- 数据库 `source.file_type` 存的是英文标识（`video`、`text`、`zip`、`picture`、`other`）。如果直接返回查询结果，不仅标签是英文，还没上传过文件的分类（比如数量为 0 的“压缩包”）也会缺失。
+- 我们用 `type_labels` 固定五类顺序与中文展示名，再从 `count_map` 里 `.get(code, 0)` 补零并直接拼出 DataV 胶囊图所需的 `[{"name": ..., "value": ...}]` 结构。
+
+---
+
+##### 1.3 专业人数占比玫瑰图：`course/views.py`
+
+在 `django_vue_back/course/views.py` 顶部导入 `connection`：
+
+```python
+from django.db import IntegrityError, connection
+from django.db.models import ProtectedError
+```
+
+在 `CourseView.get(self, request)` 中追加 `action == 'rose'` 分支，并新增 `course_rose_data(self, request)` 方法：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            return self.course_one(request)
+        elif action == 'list':
+            return self.course_list(request)
+        elif action == 'rose':
+            return self.course_rose_data(request)
+
+    def course_rose_data(self, request):
+        sql = """
+              SELECT c.course_name, COUNT(s.id) AS num
+              FROM course c
+              LEFT JOIN student s ON c.id = s.course_id
+              GROUP BY c.id, c.course_name
+              ORDER BY c.id
+              """
+        with connection.cursor() as cursor:
+            cursor.execute(sql)
+            rows = cursor.fetchall()
+        all_data = [{"name": name, "value": num} for name, num in rows]
+        non_zero = [item for item in all_data if item["value"] > 0]
+        rose_data = non_zero if non_zero else all_data
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "rose_data": rose_data
+        }))
+```
+
+**代码解析**：
+- 通过 `course` 左连接 `student` 表，使用 `COUNT(s.id)` 精准统计每门专业/课程的在读学生数；
+- 玫瑰图如果混入值为 `0` 的扇区容易导致标签重叠，因此先过滤掉 0 人课程（`non_zero`）；若所有课程都还没学生，则兜底返回全量列表避免图表空白。
+
+---
+
+##### 1.4 当日出勤率仪表盘：`attendance/views.py`
+
+打开 `django_vue_back/attendance/views.py`，在 `AttendanceView.get(self, request)` 中追加 `action == "rate"` 分支，并新增 `attendance_rate(self, request)` 方法：
+
+```python
+        action = request.GET.get("action")
+        if action == "detail":
+            return self.attendance_detail(request)
+        elif action == "export":
+            return self.attendance_export(request)
+        elif action == "rate":
+            return self.attendance_rate(request)
+        # 未知 action 必须返回 HttpResponse，禁止走到末尾隐式返回 None
+        return CustomerUtils.response_json_data(ResponseResult.failure(message="未知操作"))
+```
+
+```python
+    def attendance_rate(self, request):
+        """
+        统计当日出勤率（首页仪表盘）：
+        - 复用 _resolve_today_type 规则：工作日无记录默认正常(1)，周末无记录为休息(0)；
+        - 仅将状态码 1（正常）计为正常出勤；迟到(2)/缺勤(3)/事假(4)/病假(5) 均计为异常；
+        - 若当天为周末且没有任何打卡记录，标记 is_rest=True，rate 返回 0。
+        """
+        today = timezone.localdate()
+        student_ids = list(Student.objects.values_list("id", flat=True))
+        total_count = len(student_ids)
+        if total_count == 0:
+            return CustomerUtils.response_json_data(ResponseResult.success_data({
+                "date": today.strftime("%Y-%m-%d"),
+                "total_count": 0,
+                "normal_count": 0,
+                "rate": 0,
+                "is_rest": today.weekday() >= 5,
+            }))
+
+        today_records = dict(
+            Attendance.objects.filter(attendance_time=today).values_list("student_id", "attendance_type")
+        )
+        is_rest = today.weekday() >= 5 and len(today_records) == 0
+        normal_count = 0
+        for sid in student_ids:
+            status_code = self._resolve_today_type(today_records.get(sid), today)
+            if status_code == 1:
+                normal_count += 1
+
+        raw_rate = 0 if is_rest else round(normal_count * 100 / total_count, 1)
+        rate = int(raw_rate) if raw_rate == int(raw_rate) else raw_rate
+        return CustomerUtils.response_json_data(ResponseResult.success_data({
+            "date": today.strftime("%Y-%m-%d"),
+            "total_count": total_count,
+            "normal_count": normal_count,
+            "rate": rate,
+            "is_rest": is_rest,
+        }))
+```
+
+**代码解析（为什么不能直接用 SQL 对 `attendance` 表 `COUNT`？）**：
+- 本项目的考勤模型设计为**工作日默认全员正常不落库**，只有迟到/缺勤/请假或手工打卡覆盖时才会在 `attendance` 表写入记录；
+- 如果直接去查 `attendance` 表，今天没人请假时查出来是 `0` 条记录，算出来的出勤率就会错误地变成 `0%`！
+- 因此这里复用 `AttendanceView._resolve_today_type(...)` 方法：先拿 `Student` 全量学生 ID 列表作分母 `total_count`，再批量查出今日已记录字典 `today_records`；对每个学生依次判定当日真实状态，只把状态码等于 `1`（正常）的计入 `normal_count`；如果当天是周末且无任何打卡记录，`is_rest` 置为 `True` 并返回 `rate: 0`。
+
+---
+
+#### 二、前端接口层：补充 4 个统计请求函数
+
+分别在前端对应模块的 API 文件末尾追加 `GET` 请求导出：
+
+1. `vue_admin_2617/src/api/student/index.js`：
+
+```javascript
+export const studentLineData = () => instance.get('student/?action=line')
+```
+
+2. `vue_admin_2617/src/api/source/index.js`：
+
+```javascript
+export const sourceCapsuleData = () => instance.get('source/?action=capsule')
+```
+
+3. `vue_admin_2617/src/api/course/index.js`：
+
+```javascript
+export const courseRoseData = () => instance.get('course/?action=rose')
+```
+
+4. `vue_admin_2617/src/api/attendance/index.js`：
+
+```javascript
+export const attendanceRateData = () => instance.get('attendance/?action=rate')
+```
+
+---
+
+#### 三、前端首页组件：全动态加载与视图优化
+
+打开 `vue_admin_2617/src/views/dashboard/index.vue`，重点做了三处升级：
+1. 给胶囊柱状图外包一层 `.capsule-wrap` 并补上居中标题 `资源分类统计`，与其余四张图表风格统一；
+2. 将五张图表对应的请求分别拆成 `loadLineData()`、`loadBarData()`、`loadCapsuleData()`、`loadRoseData()`、`loadAttendanceRate()` 独立方法并在 `created()` 中统一发起调用，各自拿到后端数据后**整体重新赋值 `this.xxxOption = { ... }`**（DataV 组件监听整个配置对象引用变化才会触发重绘，直接修改 `option.series[0].data` 内部元素往往不会刷新图形）；
+3. 当日出勤率仪表盘标题动态拼接当前日期（例如 `当日出勤率 (2026-12-30)`，周末无打卡显示 `休息`）。
+
+完整 `src/views/dashboard/index.vue` 源码如下：
+
+```html
+<template>
+  <div class="dashboard-container" ref="parentContainer">
+    <!-- 第一行：折线图 + 柱状图 -->
+    <el-row :gutter="20">
+      <el-col :span="12">
+        <div class="grid-content line">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="lineOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="12">
+        <div class="grid-content bar">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="barOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- 第二行：胶囊柱状图 + 玫瑰图 + 仪表盘 -->
+    <el-row :gutter="20">
+      <el-col :span="8">
+        <!-- 胶囊柱状图 -->
+        <div class="grid-content capsule">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <div class="capsule-wrap">
+              <div class="capsule-title">资源分类统计</div>
+              <dv-capsule-chart :config="capsuleOption" class="capsule-chart" />
+            </div>
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <!-- 玫瑰图 -->
+        <div class="grid-content pie">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="roseOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+      <el-col :span="8">
+        <!-- 仪表盘 -->
+        <div class="grid-content dashboard">
+          <dv-border-box-7 :key="`${width}x${height}`">
+            <dv-charts :option="dashboardOption" />
+          </dv-border-box-7>
+        </div>
+      </el-col>
+    </el-row>
+  </div>
+</template>
+
+<script>
+import { deptBarData } from '@/api/dept'
+import { studentLineData } from '@/api/student'
+import { sourceCapsuleData } from '@/api/source'
+import { courseRoseData } from '@/api/course'
+import { attendanceRateData } from '@/api/attendance'
+
+export default {
+  name: 'Dashboard',
+  data() {
+    return {
+      width: 0,
+      height: 0,
+      // 1. 折线图：入学人数趋势分析
+      lineOption: {
+        title: {
+          text: '入学人数趋势分析'
+        },
+        xAxis: {
+          name: '月份',
+          data: ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+        },
+        yAxis: {
+          name: '人数',
+          data: 'value',
+          min: 0
+        },
+        series: [
+          {
+            data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            type: 'line',
+            smooth: true
+          }
+        ]
+      },
+      // 2. 柱状图：部门人数统计
+      barOption: {
+        title: {
+          text: '部门人数统计'
+        },
+        xAxis: {
+          name: '部门',
+          data: []
+        },
+        yAxis: {
+          name: '人数',
+          data: 'value',
+          min: 0
+        },
+        series: [
+          {
+            data: [],
+            type: 'bar'
+          }
+        ]
+      },
+      // 3. 胶囊柱状图：资源分类统计
+      capsuleOption: {
+        data: [],
+        showValue: true
+      },
+      // 4. 玫瑰图：专业人数占比
+      roseOption: {
+        title: {
+          text: '专业人数占比'
+        },
+        series: [
+          {
+            type: 'pie',
+            data: [],
+            insideLabel: {
+              show: true
+            },
+            roseType: true
+          }
+        ]
+      },
+      // 5. 仪表盘：当日出勤率
+      dashboardOption: {
+        title: {
+          text: '当日出勤率'
+        },
+        series: [
+          {
+            type: 'gauge',
+            data: [
+              { name: '出勤率', value: 0 }
+            ],
+            axisLabel: {
+              formatter: '{value}%'
+            },
+            details: {
+              show: true,
+              offset: [0, 40],
+              formatter: '{value}%'
+            }
+          }
+        ]
+      }
+    }
+  },
+  methods: {
+    loadLineData() {
+      studentLineData().then(resp => {
+        const { year, months, counts } = resp.data
+        this.lineOption = {
+          title: {
+            text: `${year}年入学人数趋势分析`
+          },
+          xAxis: {
+            name: '月份',
+            data: months
+          },
+          yAxis: {
+            name: '人数',
+            data: 'value',
+            min: 0
+          },
+          series: [
+            {
+              data: counts,
+              type: 'line',
+              smooth: true
+            }
+          ]
+        }
+      })
+    },
+    loadBarData() {
+      deptBarData().then(resp => {
+        const names = resp.data.dept_names
+        const values = resp.data.dept_emps
+        this.barOption = {
+          title: {
+            text: '部门人数统计'
+          },
+          xAxis: {
+            name: '部门',
+            data: names
+          },
+          yAxis: {
+            name: '人数',
+            data: 'value',
+            min: 0
+          },
+          series: [
+            {
+              data: values,
+              type: 'bar'
+            }
+          ]
+        }
+      })
+    },
+    loadCapsuleData() {
+      sourceCapsuleData().then(resp => {
+        this.capsuleOption = {
+          data: resp.data.capsule_data || [],
+          showValue: true
+        }
+      })
+    },
+    loadRoseData() {
+      courseRoseData().then(resp => {
+        this.roseOption = {
+          title: {
+            text: '专业人数占比'
+          },
+          series: [
+            {
+              type: 'pie',
+              data: resp.data.rose_data || [],
+              insideLabel: {
+                show: true
+              },
+              roseType: true
+            }
+          ]
+        }
+      })
+    },
+    loadAttendanceRate() {
+      attendanceRateData().then(resp => {
+        const { date, rate, is_rest } = resp.data
+        this.dashboardOption = {
+          title: {
+            text: is_rest ? `当日出勤率 (${date} 休息)` : `当日出勤率 (${date})`
+          },
+          series: [
+            {
+              type: 'gauge',
+              data: [
+                { name: '出勤率', value: rate }
+              ],
+              axisLabel: {
+                formatter: '{value}%'
+              },
+              details: {
+                show: true,
+                offset: [0, 40],
+                formatter: '{value}%'
+              }
+            }
+          ]
+        }
+      })
+    }
+  },
+  created() {
+    this.loadLineData()
+    this.loadBarData()
+    this.loadCapsuleData()
+    this.loadRoseData()
+    this.loadAttendanceRate()
+  }
+}
+</script>
+
+<style lang="scss" scoped>
+.dashboard-container {
+  padding: 20px;
+}
+
+.el-row {
+  margin-bottom: 20px;
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+.grid-content {
+  height: 360px;
+  width: 100%;
+}
+
+/* DataV 胶囊柱图默认文字为白色，在白底仪表盘中需覆写为深色 */
+::v-deep .dv-capsule-chart {
+  color: #333;
+}
+
+.capsule-wrap {
+  width: 100%;
+  height: 100%;
+  padding: 18px 20px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.capsule-title {
+  text-align: center;
+  font-size: 16px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 10px;
+}
+
+.capsule-chart {
+  flex: 1;
+  width: 100%;
+}
+</style>
+```
+
+
+
+## 后段接口保护设计
+### 一、后端接口合法性防护与登录认证中间件初始化
+
+#### 1.1 未鉴权接口直连隐患复现与前后端分离 Token 中间件校验思路
+
+首页动态数据跑通后，我们来看项目当前存在的另一个核心安全隐患：后端所有接口目前均处于“裸奔”状态，没有任何权限拦截。
+
+我们在浏览器中直接新建标签页，访问地址栏 `http://localhost:8000/dept/?action=list`，结果不需要任何登录凭证，页面直接返回了完整的 JSON 部门列表数据（只看不改）：
+
+```
+code: 20000
+message: "操作成功"
+data: [
+  { id: 15, dept_name: "教学部", address: "安徽合肥", leader: "王经理" },
+  ...
+]
+```
+
+这意味着只要外部知道了后端的请求路径、请求方式和参数格式，任何未登录用户都能直接调用增删改查接口操作数据库。因此，作为后端系统，我们至少要保证请求发起方是**已通过登录认证的合法用户**。
+
+在单体架构项目中，我们曾经编写过登录拦截中间件，当时依赖的是 Cookie / Session 会话保持机制，在中间件里检查 Session 中是否存在登录凭证；但当前项目采用的是**前后端分离**架构，没有 Cookie / Session 体系，取而代之的是用户登录成功后由后端签发给前端的身份令牌 **Token**。此后前端每次发起请求都会在请求头中携带该 Token，因此我们在后端同样可以通过**自定义中间件**对所有请求进行统一拦截，围绕“是否携带 Token”以及“Token 是否合法有效”展开认证防护。
+
+
+
+
+#### 1.2 新建自定义登录中间件模块与全局 `MIDDLEWARE` 注册配置
+
+打开 `django_vue_back2617/settings.py` 查看现有 `MIDDLEWARE` 配置，同时点开内置中间件 `django.middleware.security.SecurityMiddleware` 的源码作为编写参照（只看不改）：
+
+```
+class SecurityMiddleware(MiddlewareMixin):
+    def __init__(self, get_response):
+        ...
+    def process_request(self, request):
+        ...
+```
+
+可以看到自定义中间件的标准写法是定义一个类并继承自 `MiddlewareMixin`，在其中重写 `process_request` 和 `process_response` 方法。
+
+我们在后端的 `utils/` 目录下新建 Python 文件 `utils/customer_middleware.py`，先从 `django.utils.deprecation` 导入 `MiddlewareMixin`，定义类 `CustomerLoginMiddleware(MiddlewareMixin)`：
+
+```python
+from django.utils.deprecation import MiddlewareMixin
+
+
+# 前后端分离环境 判定是否携带token
+class CustomerLoginMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        pass
+
+    def process_response(self, request, response):
+        return response
+```
+
+随后切回 `django_vue_back2617/settings.py`，在 `MIDDLEWARE` 列表中，先注释掉原有的 `"django.middleware.security.SecurityMiddleware"`，并在 `"corsheaders.middleware.CorsMiddleware"` 下方将自定义登录认证中间件注册进全局配置：
+
+```python
+# 设置跨域中间件
+MIDDLEWARE = [
+    # "django.middleware.security.SecurityMiddleware",
+    # "django.contrib.sessions.middleware.SessionMiddleware",
+    # "django.middleware.common.CommonMiddleware",
+    # "django.middleware.csrf.CsrfViewMiddleware",
+    # "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # "django.contrib.messages.middleware.MessageMiddleware",
+    # "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # 注册跨域中间件
+    "corsheaders.middleware.CorsMiddleware",
+    "utils.customer_middleware.CustomerLoginMiddleware"
+]
+```
+
+#### 1.3 扩展统一状态码枚举与提取请求头 `X-Token` 缺失拦截编写
+
+中间件的拦截核心集中在 `process_request(self, request)` 方法中。首先我们需要确认前端在发送请求时，把 Token 放在了请求头的哪个字段里。切换回前端工程，打开 `src/utils/request.js` 查看 Axios 请求拦截器源码（只看不改）：
+
+```
+// request interceptor  请求拦截器
+service.interceptors.request.use(
+  config => {
+    if (store.getters.token) {
+      config.headers['X-Token'] = getToken()
+    }
+    return config
+  },
+```
+
+确认前端是将 Token 写入了名为 `X-Token` 的请求头中。因此后端在 `process_request` 中可以通过 `request.headers.get("X-Token")` 提取当前请求的 Token。
+
+当用户未携带 Token（即 `if not token:`）时，我们需要直接拦截请求并向前端返回统一格式的 JSON 错误提示。此前在 `utils/response_status.py` 的 `ResponseStatus` 类中只定义了成功码 `SUCCESS_CODE = 20000` 和通用失败码 `FAILURE_CODE = 110`；为了便于后期统一维护未认证状态码，我们打开 `utils/response_status.py`，在 `ResponseStatus` 中新增一条状态码定义：
+
+```python
+class ResponseStatus:
+    # 成功状态码
+    SUCCESS_CODE = 20000
+    # 失败状态码
+    FAILURE_CODE = 110
+    #没有认证
+    NO_LOGIN = 401
+```
+
+最后回到 `utils/customer_middleware.py`，补全 `CustomerUtils`、`ResponseResult` 与 `ResponseStatus` 的导入，先试写了直接传入 `code=401` 的形式，随后改为引用枚举常量 `ResponseStatus.NO_LOGIN`，完成缺失 Token 时的请求拦截响应：
+
+```python
+from django.utils.deprecation import MiddlewareMixin
+from utils.customer_utils import CustomerUtils
+from utils.response_result import ResponseResult
+from utils.response_status import ResponseStatus
+
+#自定义中间件
+
+# 前后端分离环境 判定是否携带token即可
+class CustomerLoginMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        # 获取token
+        token = request.headers.get("X-Token")
+        if not token:
+            return CustomerUtils.response_json_data(
+                ResponseResult.failure_code(message="请认证后访问", code=ResponseStatus.NO_LOGIN))
+
+    def process_response(self, request, response):
+        return response
+```
+
+到这里，中间件的骨架与无 Token 拦截已经搭建完毕；至于请求中虽然携带了 Token 但可能存在伪造或篡改的情况（以及登录等白名单接口的放行处理），我们将在下一节继续借助全局 Token 校验逻辑进一步完善。
