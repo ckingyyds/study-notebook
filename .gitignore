@@ -22,3 +22,13 @@ Thumbs.db
 
 # 忽略垃圾箱文件夹
 .trash/
+
+
+# 忽略坚果云插件的本地同步缓存、配置与会话
+.obsidian/plugins/nutstore-sync/.local/
+.obsidian/plugins/nutstore-sync/data.json
+.agents/nutstore-sync/
+
+# 忽略 Obsidian 窗口布局文件（经常变动、容易产生无关提交）
+.obsidian/workspace.json
+.obsidian/workspace-mobile.json

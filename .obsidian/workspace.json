@@ -138,8 +138,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -262,7 +261,8 @@
               "title": "添加笔记属性"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -277,14 +277,20 @@
       "command-palette:打开命令面板": false,
       "bases:新建数据库": false,
       "realclaudian:Open Claudian": false,
-      "obsidian-git:Open Git source control": false
+      "obsidian-git:Open Git source control": false,
+      "nutstore-sync:开始同步": false,
+      "nutstore-sync:停止同步": false,
+      "nutstore-sync-conflict-resolver:打开冲突解决": false,
+      "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "96a68ccaf8d414c5",
+  "active": "7f91f59c992c07ef",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
-    "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
+    "最近笔记/录屏笔记/未11111.md",
     "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
+    "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
+    "笔记大全(备份)/Linux/全第4章_Shell编程.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月21日_第1节_资源中心七牛云联动删除与Fetch_Blob直连文件下载实现.md",
     "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
@@ -306,10 +312,8 @@
     "最近笔记/录屏笔记/12月17日_第4节_学生模块跨表条件查询与外键关联字段分页展示实现.md",
     "最近笔记/录屏笔记/12月17日_第1节_权限体系演进总结与班级模块建模及Date序列化兼容.md",
     "最近笔记/录屏笔记/12月17日_第3节_课程管理CRUD及状态切换全流程与学生模块关联建模.md",
-    "最近笔记/录屏笔记/12月17日_第2节_班级模块条件分页与全套CRUD实现及前端联调排错.md",
     "Pasted image 20261223160708.png",
     "Pasted image 20261223160718.png",
-    "考勤管理需求文档.md",
     "最近笔记/assets/image92.png",
     "笔记大全(备份).zip",
     "最近笔记/assets/image91.png",
