@@ -137,8 +137,7 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200,
-    "collapsed": true
+    "width": 200
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -284,7 +283,7 @@
       "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "7f91f59c992c07ef",
+  "active": "40fb8ea26f911339",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
     "最近笔记/录屏笔记/12月23日_第3节_宝塔面板初始化与前端Vue项目Nginx上线部署.md",
