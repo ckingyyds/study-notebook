@@ -1,33 +1,9 @@
-### 第4节：StreamingHttpResponse 与 yield 流式响应闭环及工具挂载与项目收官规划
-
-#### 本节推进脉络总览
-
-承接上一节在 `ai/views.py` 中打通七牛云 AI 大模型平台请求并开启 `stream=True` 控制台流式字节解码打印，以及前端 `src/views/ai/index.vue` 放开 `fetch` 流式请求地址 `/ai/` 的基础，本节聚焦于**后端 `StreamingHttpResponse` + `yield` 生成器流式转发闭环—前端 SSE 打字机效果联调—裸模型能力边界与工具（Tool）挂载演进—项目收官三大模块规划**。我们将按以下脉络推进：
-
-```
-┌───────────────────────────────────────────────────────────────────────────────────┐
-│               第4节 流式响应闭环、工具挂载边界与项目收官路线总览                  │
-├───────────────────────────────────────────────────────────────────────────────────┤
-│ 阶段 1（00:00 - 08:55）  聚合平台多模型切换与 StreamingHttpResponse + yield 实现  │
-│   ├─ 七牛云模型广场对比 DeepSeek 与豆包（Doubao-Seed-2.2-turbo）：仅改 model 即可 │
-│   ├─ 对比直连各厂商官网痛点（URL / API Key 均不同）与第三方聚合平台（含阿里百炼） │
-│   ├─ 选用 StreamingHttpResponse 声明 text/event-stream;charset=utf-8 流式响应头   │
-│   ├─ 剖析 for 循环内 return 单次即终止陷阱 -> 封装 def generator() + yield 持续吐出│
-│   └─ 走读前端 ai/index.vue 中 getReader() + TextDecoder + data: 切片打字机渲染逻辑│
-├───────────────────────────────────────────────────────────────────────────────────┤
-│ 阶段 2（08:56 - 15:27）  SSE 打字机问答联调、工具挂载边界与项目收官路线规划       │
-│   ├─ 联调实测："你好"（唤醒"大聪明"人设）、"介绍一下你自己"、Python 冒泡排序生成  │
-│   ├─ 裸模型边界测试：查私有库（student22 详情）与查实时信息（今天合肥的天气情况） │
-│   ├─ 揭示豆包/DeepSeek 网页端联网检索原理及后台自定义 SQL 工具（Tool）挂载演进方案│
-│   └─ 复盘 AI 模块双核心封装，明确收官三大模块：邮箱改密、后端认证鉴权、首页可视化 │
-└───────────────────────────────────────────────────────────────────────────────────┘
-```
 
 ---
 
-#### 十三、聚合平台多模型无缝切换与 StreamingHttpResponse + yield 生成器实现（00:00 - 08:55）
+### 五、聚合平台多模型无缝切换与 StreamingHttpResponse + yield 生成器实现
 
-##### 13.1 七牛云 AI 大模型广场多模型无缝切换机制与聚合平台优势
+#### 5.1 七牛云 AI 大模型广场多模型无缝切换机制与聚合平台优势
 
 在上一节中，我们已经实现了前端向后端发送用户提问 `prompt`，并在后端 `ai/views.py` 中对接七牛云 AI 大模型平台的 `deepseek/deepseek-v4-flash-20260731` 模型。回到七牛云控制台的 **AI 大模型平台 -> 模型广场**（`https://portal.qiniu.com/ai-inference/model`），可以看到平台内聚合了数十款主流开源与商业大模型（如 `DeepSeek-V4-Flash-20260731`、`DeepSeek-V4.1-Flash-1214`、`Doubao-Seed-2.2-turbo`、`GLM-5.2`、`Kimi-K2.6`、`MiniMax-M3` 等），后续均可按需无缝替换。
 
@@ -70,7 +46,7 @@ print(response.json())
 
 ---
 
-##### 13.2 流式响应载体选型：StreamingHttpResponse 与 MIME 类型声明
+#### 5.2 流式响应载体选型：StreamingHttpResponse 与 MIME 类型声明
 
 在上一节末尾，我们将 `payload["stream"]` 与 `requests.post(..., stream=True)` 开启后，通过 `for chunk in response.iter_lines():` 拿到了上游模型以二进制形式逐行返回的流式数据块，并在后端终端用 `chunk.decode("utf-8")` 解码打印出如下标准 SSE（Server-Sent Events）帧结构（只读终端输出示例）：
 
@@ -97,7 +73,7 @@ data: {"id":"chatcmpl-b5a3f33b60074b328529217dd4663309","object":"chat.completio
 
 ---
 
-##### 13.3 return 单次终止陷阱与 yield 可迭代生成器函数封装
+#### 5.3 return 单次终止陷阱与 yield 可迭代生成器函数封装
 
 明确了 `StreamingHttpResponse` 的声明方式后，核心难点在于：**如何把 `for chunk in response.iter_lines():` 循环源源不断读出的流式数据交给 `StreamingHttpResponse`？**
 
@@ -171,7 +147,7 @@ class AiView(View):
 
 ---
 
-##### 13.4 前端 src/views/ai/index.vue 流式读取与 SSE 增量解析原理走读
+#### 5.4 前端 src/views/ai/index.vue 流式读取与 SSE 增量解析原理走读
 
 后端通过 `StreamingHttpResponse(generator(), ...)` 持续向外推送 `data: {...}\n\n` 数据流后，我们再回到前端页面 `src/views/ai/index.vue`，走读 `async send()` 方法中与后端严丝合缝衔接的流式消费代码（只读代码走读）：
 
@@ -222,9 +198,9 @@ while (true) {
 
 ---
 
-#### 十四、前端 SSE 打字机问答联调、大模型工具挂载边界与项目收官路线规划（08:56 - 15:27）
+### 六、前端 SSE 打字机问答联调、大模型工具挂载边界与项目收官路线规划
 
-##### 14.1 前后端联调测试：人设唤醒与通用编程 Markdown 流式输出验证
+#### 6.1 前后端联调测试：人设唤醒与通用编程 Markdown 流式输出验证
 
 保存 `ai/views.py` 后，确认 PyCharm 终端中 Django 开发服务器（`StatReloader`）已完成热重载，回到浏览器刷新 `http://localhost:9528/#/ai/deepseek`（左侧菜单 **Ai问答 -> DeepSeek**），依次发起三轮对话检验流式问答效果：
 
@@ -273,7 +249,7 @@ def bubble_sort(arr):
 
 ---
 
-##### 14.2 裸模型能力边界实测与外部工具（Tool / Function Calling）挂载架构演进
+#### 6.2 裸模型能力边界实测与外部工具（Tool / Function Calling）挂载架构演进
 
 通用大模型虽然擅长开放域常识与编程问答，但在面对**企业私有业务数据**与**实时动态信息**时，裸模型本身存在天然的能力边界。我们在聊天窗口继续发起两项边界实测：
 
@@ -319,7 +295,7 @@ def bubble_sort(arr):
 
 ---
 
-##### 14.3 AI 问答模块核心复盘与项目收官三大剩余模块规划
+#### 6.3 AI 问答模块核心复盘与项目收官三大剩余模块规划
 
 至此，本项目 **AI 问答模块**的基础快速对接已完整落地。回顾后端 `ai/views.py` 的实现，只需牢牢把握**两处核心封装**：
 

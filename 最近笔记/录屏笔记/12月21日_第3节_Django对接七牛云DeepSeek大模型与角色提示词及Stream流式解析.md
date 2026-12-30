@@ -232,51 +232,58 @@ import {uploadServer} from '@/settings'
 export default {
   name: 'AiChat',
   // ... data 定义省略 ...
-  methods: {
-    async send() {
-      // ... 前置输入校验与 talkList 占位推入逻辑 ...
-      /* ---------- 流式拉取 ---------- */
-      try {
-        // 这里用 fetch 举例，如需 axios 可改用 axios.post(url,{prompt:q,stream:true}, {responseType:'stream'})
-        const resp = await fetch(uploadServer + '/ai/', {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          // 提示词
-          body: JSON.stringify({prompt: q, stream: true})
-        });
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder('utf-8');
-        let full = '';
-        while (true) {
-          const {done, value} = await reader.read();
-          if (done) break;
-          // 逐块解码
-          const chunk = decoder.decode(value, {stream: true});
-          // 简单处理 SSE 格式：去掉 data: 前缀
-          chunk.split('\n').filter(l => l.startsWith('data: ')).forEach(l => {
-            console.log(">>>>>", JSON.stringify(l))
-            const txt = l.slice(6);
-            if (txt === '[DONE]') return;
-            try {
-              const obj = JSON.parse(txt);
-              const delta = obj.choices[0]?.delta?.content || '';
-              full += delta;
-              // 打字机效果
-              this.$set(this.talkList, aiIdx, {
-                role: 'robot',
-                content: full,
-                html: this.formatContent(full)
-              });
-            } catch (error) {
-              console.log(error)
-            }
-          });
-        }
-      } catch (e) {
-        // ... 异常兜底提示 ...
-      }
-    }
-  }
+methods: {  
+  /* ---------- 发送 ---------- */  async send() {  
+    // ... 前置输入校验与 talkList 占位推入逻辑 ...    if (!this.contentVal.trim()) return;  
+    // 1. 用户消息  
+    this.talkList.push({role: 'user', content: this.contentVal});  
+    const q = this.contentVal;  
+    this.contentVal = '';  
+    // 2. 模型回复占位  
+    const aiIdx = this.talkList.length;  
+    this.talkList.push({role: 'robot', content: ''});  
+    /* ---------- 流式拉取 ---------- */    try {  
+      // 这里用 fetch 举例，如需 axios 可改用 axios.post(url,{prompt:q,stream:true}, {responseType:'stream'})      const resp = await fetch(uploadServer + '/ai/', {  
+        method: 'POST',  
+        headers: {'Content-Type': 'application/json'},  
+        // 提示词  
+        body: JSON.stringify({prompt: q, stream: true})  
+      });  
+      const reader = resp.body.getReader();  
+      const decoder = new TextDecoder('utf-8');  
+      let full = '';  
+      while (true) {  
+        const {done, value} = await reader.read();  
+        if (done) break;  
+        // 逐块解码  
+        const chunk = decoder.decode(value, {stream: true});  
+        // 简单处理 SSE 格式：去掉 data: 前缀  
+        chunk.split('\n').filter(l => l.startsWith('data: ')).forEach(l => {  
+          console.log(">>>>>", JSON.stringify(l))  
+          const txt = l.slice(6);  
+          if (txt === '[DONE]') return;  
+          try {  
+            const obj = JSON.parse(txt);  
+            const delta = obj.choices[0]?.delta?.content || '';  
+            full += delta;  
+            // 打字机效果  
+            this.$set(this.talkList, aiIdx, {  
+              role: 'robot',  
+              content: full,  
+              html: this.formatContent(full)  
+            });  
+          } catch (error) {  
+            console.log(error)  
+          }  
+        });  
+      }  
+    } catch (e) {  
+      this.$set(this.talkList, aiIdx, {  
+        role: 'robot',  
+        content: '服务器开小差了，稍后再试~'  
+      });  
+    }  
+  },
 }
 ```
 
@@ -423,6 +430,7 @@ class AiView(View):
         print(">>>>", response.json())
 ```
 
+
 #### 3.4 阻塞式请求联调、逐层解构 choices[0]['message']['content'] 与角色提示词对比实测
 
 确认 Django 服务正在运行，切到浏览器前端 `http://localhost:9528/#/ai/deepseek` 页面刷新，在底部输入框输入 **`你好`** 并点击发送。
@@ -496,9 +504,64 @@ class AiView(View):
 
 对比可见，`system` 系统提示词成功重塑了大模型的自我认知与回复立场。不过，在刚才的测试中也能明显感受到：每点击一次发送，后端都要停顿数秒等待整段思考和全文彻底生成完，才一次性打印出结果——这就是典型的**阻塞式调用**。接下来我们将其改造为真正的流式输出。
 
+
+
+### 补充:***这里我们选择Gemini模型***
+#### **1. 最省事的接入改法（直接兼容你现有代码）**
+把 `ai/views.py` 里的 `url`、`Authorization` 和 `model` 改成下面这样，其余 `payload` 结构（以及后面要写的 `stream: True` 流式 SSE 返回）全部保持不变：
+
+
+```python
+url = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+headers = {
+    "Authorization": "Bearer 你的Gemini_API_Key",
+    "Content-Type": "application/json"
+}
+
+payload = {
+    "stream": False,
+    "model": "gemini-4-hydrogen",  # 以你 AI Studio 控制台实际支持列表为准
+    "messages": [
+        {
+            "role": "system",
+            "content": "你是合肥一元数智科技有限公司的智能助手,你的名字叫哈基咪"
+        },
+        {
+            "role": "user",
+            "content": q
+        }
+    ]
+}
+```
+
+#### **2. 用 Gemini 必须注意的 3 个坑**
+
+1. **本地开发需要代理通畅**：
+    - 你浏览器能打开 AI Studio 是因为开了代理；如果开了系统代理，Windows 下 Python 的 `requests` 通常会自动走系统代理。
+    - 如果 `requests.post` 报超时或连接失败（`ConnectionError` / `SSLError`），给它显式加上本机代理端口（具体端口号看你代理软件里的 HTTP 端口，常见如 `7890` / `7897` / `10809`）：
+```        python
+        proxies = {
+            "http": "http://127.0.0.1:7890",
+            "https": "http://127.0.0.1:7890",
+        }
+        
+        response = requests.post(url, json=payload, headers=headers, proxies=proxies)
+```
+        
+2. **如果后面要部署到国内云服务器（宝塔）答辩**：
+    - 国内云服务器**无法直连** `generativelanguage.googleapis.com`。
+    - 好处是因为走的都是 OpenAI 兼容协议，平时本地开发白嫖 Gemini 免费额度完全没问题，等真正要上线到国内服务器时，把 `url`、`Authorization`、`model` 三行切回七牛云/智谱/硅基流动即可无缝过渡。
+3. **安全提醒**：你刚才截图里把明文 API Key 截进去了，平时发群、写笔记或 `git push` 时千
+4. Google 的 OpenAI 兼容接口要求认证头必须带 `Bearer` 前缀（注意 `Bearer` 后面有一个空格）
+
+
+
+
+
+
 ---
 
-### 四、开启双端 stream 流式请求、iter_lines 排错与 SSE 思考回答帧剖析（33:21 - 46:08）
+### 四、开启双端 stream 流式请求、iter_lines 排错与 SSE 思考回答帧剖析
 
 #### 4.1 双端同步开启流式开关：payload['stream'] = True 与 requests.post(..., stream=True)
 

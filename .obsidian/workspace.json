@@ -66,7 +66,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月21日_第3节_Django对接七牛云DeepSeek大模型与角色提示词及Stream流式解析.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -83,7 +83,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -279,7 +279,8 @@
               "title": "添加笔记属性"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "horizontal",
@@ -297,13 +298,13 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "561951a010dddb0d",
+  "active": "7f91f59c992c07ef",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
+    "最近笔记/录屏笔记/12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划.md",
     "最近笔记/录屏笔记/12月21日_第3节_Django对接七牛云DeepSeek大模型与角色提示词及Stream流式解析.md",
+    "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
     "最近笔记/录屏笔记/12月21日_第1节_资源中心七牛云联动删除与Fetch_Blob直连文件下载实现.md",
     "最近笔记/django框架.md",
-    "最近笔记/录屏笔记/12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
     "核心知识点问答笔记.md",
     "最近笔记/Vue2课件.md",
