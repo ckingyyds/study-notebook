@@ -394,7 +394,7 @@ class AiView(View):
         url = "https://api.qnaigc.com/v1/chat/completions"
         headers = {
             # 用户身份凭证
-            "Authorization": "Bearer sk-xxxxxxxxxxxxxxxxxxxxxxxx",
+            "Authorization": "你的Api-key",
             "Content-Type": "application/json"
         }
         # 载荷
