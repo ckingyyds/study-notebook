@@ -25300,3 +25300,545 @@ class CustomerLoginMiddleware(MiddlewareMixin):
 ```
 
 到这里，中间件的骨架与无 Token 拦截已经搭建完毕；至于请求中虽然携带了 Token 但可能存在伪造或篡改的情况（以及登录等白名单接口的放行处理），我们将在下一节继续借助全局 Token 校验逻辑进一步完善。
+
+
+
+
+### 二、完善登录认证中间件 Token 校验与放行逻辑
+
+在前后端分离项目中，前端虽然通过路由守卫控制了页面入口，但后端接口如果直接暴露在浏览器或接口测试工具中，任何人都能直接请求。因此我们必须依托全局注册的自定义中间件 `CustomerLoginMiddleware` 对所有后端请求做统一拦截：只有携带合法有效 Token 的认证用户才能继续访问。
+
+#### 2.1 `process_request` 白名单放行登录请求（`action == 'login'`）
+
+在进入 Token 校验之前，我们需要先放行非受限资源。用户在登录操作时还没有生成 Token，如果所有请求一概拦截，登录接口本身也会被挡在门外。
+
+由于本项目的视图采用请求参数 `action` 进行业务分发，仅凭 `request.path` 只能拿到 `/user/` 或 `/dept/` 等模块路径，无法区分具体是登录还是业务查询。因此我们通过 `request.GET.get("action")` 获取分发动作，当 `action == "login"` 时直接 `return None` 放行。
+
+#### 2.2 校验 `X-Token` 真伪与异常拦截（`CustomerUtils.verify_token`）
+
+对于非登录请求，我们从请求头 `request.headers.get("X-Token")` 中提取 `token`，依次完成两层拦截校验，全部通过后 `return None` 放行至目标视图：
+
+1. **未携带 Token 拦截**：若 `not token`，返回状态码为 `ResponseStatus.NO_LOGIN`（401）、提示信息为 `"请认证后访问"` 的 JSON 响应。
+2. **伪造或异常 Token 拦截**：若携带了 `token`，调用 `CustomerUtils.verify_token(token)` 校验其签名与有效性；若校验不通过（`if not CustomerUtils.verify_token(token):`），同样返回 `ResponseStatus.NO_LOGIN`（401），并将提示区分设置为 `"token异常,请重新认证"`。
+
+完善后的 `utils/customer_middleware.py` 完整代码如下：
+
+```python
+from django.utils.deprecation import MiddlewareMixin
+from utils.customer_utils import CustomerUtils
+from utils.response_result import ResponseResult
+from utils.response_status import ResponseStatus
+
+#自定义中间件
+
+# 前后端分离环境  判定是否携带token即可
+class CustomerLoginMiddleware(MiddlewareMixin):
+    def process_request(self, request):
+        # 放行非受限资源
+        action = request.GET.get("action")
+        if action == "login":
+            return None
+        # 获取token
+        token = request.headers.get("X-Token")
+        if not token:
+            return CustomerUtils.response_json_data(
+                ResponseResult.failure_code(message="请认证后访问", code=ResponseStatus.NO_LOGIN))
+        if not CustomerUtils.verify_token(token):
+            return CustomerUtils.response_json_data(
+                ResponseResult.failure_code(message="token异常,请重新认证", code=ResponseStatus.NO_LOGIN))
+
+        return None
+
+    def process_response(self, request, response):
+        return response
+```
+
+#### 2.3 浏览器直连 401 拦截验证与前端正常登录联调测试
+
+重启后端服务后，我们分别验证“未认证直连拦截”与“前端正常登录放行”两种场景：
+
+1. **浏览器直接访问后端受限接口**：在浏览器地址栏直接请求 `http://localhost:8000/dept/?action=list`，由于未在请求头中携带 `X-Token`，中间件直接拦截并返回如下 JSON 结果：
+
+```
+{
+  "code": 401,
+  "message": "请认证后访问"
+}
+```
+
+2. **前端正常登录与业务请求联调**：回到前端页面（`http://localhost:9528/#/login?redirect=%2Fdashboard`）安全退出后，使用 `admin` 账号重新登录。登录请求携带 `action=login` 被中间件直接放行，登录成功后前端将 Token 写入请求头 `X-Token`，随后的用户管理、角色管理（`http://localhost:9528/#/system/role`）、部门管理等页面请求均正常通过中间件校验并返回数据。
+
+### 三、后端角色权限漏洞分析与开闭原则引入
+
+#### 3.1 越权隐患复现：普通用户 Token 可直接调用高危删除接口
+
+虽然全局登录认证中间件已经挡住了未登录的非法访问，但它只能保证“访问者是一个已登录的合法用户”，无法区分“当前用户是什么角色、是否有权调用某个具体接口”。
+
+例如，即使普通学生账号（`student`）在前端菜单中看不到用户管理、角色管理、部门管理页面，但只要他登录系统拿到属于自己的合法 Token，就可以使用接口测试工具将该 Token 放入请求头 `X-Token` 中，直接向后端发送 `DELETE /dept/?id=...` 等请求执行高危删除操作，后端中间件无法识别角色差异而直接放行。
+
+查看 `user/views.py` 中 `UserView.user_login` 生成 Token 的逻辑可以看到，我们在签发 Token 时已经把用户的角色标识 `user.role.role_en` 存入了 `payload` 的 `"role"` 字段中：
+
+```
+class UserView(View):
+    def user_login(self, request):
+        ...
+        # 登录成功  生成token
+        payload = {
+            "username": user.username,
+            "id": user.id,
+            "role": user.role.role_en,
+            "exp": datetime.utcnow() + timedelta(days=7)
+        }
+
+        token = CustomerUtils.create_token(payload)
+        return CustomerUtils.response_json_data(ResponseResult.success_data({'token': token}))
+```
+
+#### 3.2 开闭原则（OCP）与 Python 装饰器无侵入增强思想
+
+为了实现按钮级别的精细权限控制（例如规定只有 `super` 或 `admin` 角色才能执行部门删除操作），我们需要在执行敏感方法前取出 `X-Token` 并校验其中解析出的 `role`。
+
+如果直接在 `DeptView.delete`、新增、修改以及其它模块的视图方法中逐个手写“获取 Token → 解析角色 → 判断角色是否合法”的代码，会带来两个明显问题：
+1. **大量代码重复**：每个需要权限校验的接口都要复制粘贴同一套解析与判断逻辑。
+2. **违背开闭原则（OCP）**：开闭原则要求软件实体应当“对扩展开放、对修改关闭”，尽量不改动已有的稳定业务源代码。直接往原视图方法内部插入鉴权代码会污染原有业务逻辑。
+
+借助 **Python 装饰器**，我们可以在不修改原业务方法代码的前提下完成功能增强；同时因为项目中有 `admin`、`super`、`teacher`、`student` 四类角色，我们不应为每种角色单独写四个固定装饰器，而应当设计一个**可传参的通用权限装饰器**，通过传参动态声明当前接口允许访问的角色列表。
+
+#### 3.3 新建 `utils/customer_decorator.py` 编写基础两层装饰器并测试 `DeptView.delete`
+
+我们先在 `utils` 目录下新建 `utils/customer_decorator.py`，先搭出最基础的两层函数嵌套结构 `customer_decorator`，验证装饰器是否能够正确拦截并接管目标视图方法的调用：
+
+```python
+"""
+@Author : 合肥一元数智科技有限公司
+@Date : 2026/12/22 15:46
+@Description : 权限装饰器
+    admin
+    super
+    teacher
+    student
+    可传参通用装饰器
+"""
+def customer_decorator(func):
+    def inner(*args, **kwargs):
+        print('-----------customer_decorator-------------')
+        return func(*args, **kwargs)
+
+    return inner
+```
+
+接着打开 `dept/views.py`，在文件顶部导入 `customer_decorator`，并在 `DeptView.delete` 方法上方挂载 `@customer_decorator`：
+
+```python
+from utils.customer_decorator import customer_decorator
+```
+
+```python
+class DeptView(View):
+    ...
+    @customer_decorator
+    def delete(self, request):
+        # super  admin   student  token  装饰器
+
+        id = request.GET.get('id')
+        Department.objects.filter(id=id).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+重启后端服务，在前端部门管理页面点击删除一条测试数据（例如研发2部），可以看到后端终端成功打印了装饰器标识并放行执行了 `DELETE` 请求：
+
+```
+[22/Dec/2026 15:53:17] "OPTIONS /dept/?id=2 HTTP/1.1" 200 0
+-----------customer_decorator-------------
+[22/Dec/2026 15:53:17] "DELETE /dept/?id=2 HTTP/1.1" 200 54
+```
+
+这说明基础装饰器已经成功切入 `DeptView.delete` 的调用链路，`inner` 中的 `func(*args, **kwargs)` 即代表对原删除方法的调用，后续我们只需在调用 `func` 之前加入角色校验控制即可。
+
+
+
+### 四、三层带参角色权限装饰器封装与接口落地
+
+#### 4.1 升级三层嵌套带参装饰器 `auth_decorator(*arg)`
+
+由于两层装饰器 `customer_decorator(func)` 只能直接接收被修饰的函数 `func`，无法在 `@装饰器(...)` 中传入允许访问的角色名（如 `"admin"`、`"super"`），我们需要在外层再包一层函数 `auth_decorator(*arg)`，将装饰器升级为三层嵌套的可传参结构：
+
+- 最外层 `auth_decorator(*arg)` 接收不定长角色参数（以元组形式保存在 `arg` 中，与内层 `inner(*args, **kwargs)` 的 `args` 命名区分开），并返回中间层 `customer_decorator`。
+- 中间层 `customer_decorator(func)` 接收被修饰的视图方法 `func`，并返回内层包装函数 `inner`。
+- 最内层 `inner(*args, **kwargs)` 接收原方法调用时的参数，并负责执行鉴权逻辑与基础方法调用。
+
+修改 `utils/customer_decorator.py` 如下：
+
+```python
+def auth_decorator(*arg):
+    def customer_decorator(func):
+        def inner(*args, **kwargs):
+            print('-----------customer_decorator-------------')
+            print(">>>>", args)
+            # 基础方法调用
+            return func(*args, **kwargs)
+        return inner
+    return customer_decorator
+```
+
+同时更新 `dept/views.py` 顶部的导入语句与 `DeptView.delete` 上的装饰器调用：
+
+```python
+from utils.customer_decorator import auth_decorator
+```
+
+```python
+    @auth_decorator("admin", "super")
+    def delete(self, request):
+        # super  admin   student  token  装饰器
+
+        id = request.GET.get('id')
+        Department.objects.filter(id=id).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+#### 4.2 打印 `args` 剖析类视图参数 `args[1]` 获取 `WSGIRequest` 并解析 `role`
+
+为了在 `inner(*args, **kwargs)` 中拿到请求头里的 `X-Token`，我们必须先确认 `args` 里面到底传入了什么参数。重启后端并在前端再次删除一条部门记录，观察控制台输出：
+
+```
+[22/Dec/2026 15:59:23] "OPTIONS /dept/?id=4 HTTP/1.1" 200 0
+-----------customer_decorator-------------
+>>>> (<dept.views.DeptView object at 0x0000013FC4045210>, <WSGIRequest: DELETE '/dept/?id=4'>)
+[22/Dec/2026 15:59:23] "DELETE /dept/?id=4 HTTP/1.1" 200 54
+```
+
+从打印结果可以清晰看出，`args` 是一个二元元组：
+- `args[0]` 是当前类视图实例 `self`（`<dept.views.DeptView object ...>`）。
+- `args[1]` 正是我们需要的 Django 请求对象 `request`（`<WSGIRequest: DELETE '/dept/?id=4'>`）。
+
+明确参数位置后，我们在 `utils/customer_decorator.py` 顶部导入 `CustomerUtils` 和 `ResponseResult`，并在 `inner` 中通过 `request = args[1]` 拿到请求对象，提取 `X-Token`、调用 `CustomerUtils.verify_token(token)` 校验、再通过 `CustomerUtils.parse_token(token).get("role")` 解析当前登录用户的角色，最后判断 `if role in arg:` 决定是放行调用 `func(*args, **kwargs)`，还是直接拦截并返回 `"权限不足请联系管理员"`：
+
+```python
+from utils.customer_utils import CustomerUtils
+from utils.response_result import ResponseResult
+
+
+def auth_decorator(*arg):
+    def customer_decorator(func):
+        def inner(*args, **kwargs):
+            print('-----------customer_decorator-------------')
+            request = args[1]
+            token = request.headers.get("X-Token")
+            if CustomerUtils.verify_token(token):
+                role = CustomerUtils.parse_token(token).get("role")
+                if role in arg:
+                    # 基础方法调用
+                    return func(*args, **kwargs)
+                else:
+                    return CustomerUtils.response_json_data(ResponseResult.failure("权限不足请联系管理员"))
+
+        return inner
+
+    return customer_decorator
+```
+
+#### 4.3 权限拦截联调（`super` 拦截 `admin` 后修正放行）并推广至 `RolesView.delete`
+
+为了直观验证拦截效果，我们先把 `dept/views.py` 中 `DeptView.delete` 的装饰器参数临时收紧为只允许 `"super"`，并在 `utils/customer_decorator.py` 的 `inner` 中补充 `print(">>>", arg)` 观察传入的角色元组：
+
+```python
+    @auth_decorator("super")
+    def delete(self, request):
+```
+
+此时前端登录的账号是 `admin`（其 Token 中的 `role` 为 `"admin"`）。在部门管理页面点击删除后，前端页面立即弹出错误提示 `"权限不足请联系管理员"`，无法删除数据；后端控制台输出如下，可见允许角色元组 `arg` 为 `('super',)`，而当前用户的 `"admin"` 不在其中，因此被成功拦截：
+
+```
+[22/Dec/2026 16:06:12] "OPTIONS /dept/?id=6 HTTP/1.1" 200 0
+-----------customer_decorator-------------
+>>> ('super',)
+[22/Dec/2026 16:06:12] "DELETE /dept/?id=6 HTTP/1.1" 200 88
+```
+
+随后我们补全 `CustomerUtils.verify_token(token)` 校验失败时的 `else` 分支，使鉴权逻辑在 Token 异常时也能给出明确响应。完整的 `utils/customer_decorator.py` 如下：
+
+```python
+from utils.customer_utils import CustomerUtils
+from utils.response_result import ResponseResult
+
+
+def auth_decorator(*arg):
+    def customer_decorator(func):
+        def inner(*args, **kwargs):
+            print('-----------customer_decorator-------------')
+            request = args[1]
+            print(">>>", arg)
+            token = request.headers.get("X-Token")
+            if CustomerUtils.verify_token(token):
+                role = CustomerUtils.parse_token(token).get("role")
+                if role in arg:
+                    # 基础方法调用
+                    return func(*args, **kwargs)
+                else:
+                    return CustomerUtils.response_json_data(ResponseResult.failure("权限不足请联系管理员"))
+            else:
+                return CustomerUtils.response_json_data(ResponseResult.failure("请重新登录后访问"))
+
+        return inner
+
+    return customer_decorator
+```
+
+验证完拦截分支后，我们将 `dept/views.py` 中 `DeptView.delete` 的装饰器修正放行为同时允许 `"super"` 和 `"admin"`：
+
+```python
+    @auth_decorator("super", "admin")
+    def delete(self, request):
+        id = request.GET.get('id')
+        Department.objects.filter(id=id).delete()
+        return CustomerUtils.response_json_data(ResponseResult.success())
+```
+
+再次在前端用 `admin` 账号点击删除，这次删除成功，后端终端打印出 `>>> ('super', 'admin')` 并正常返回 `200`：
+
+```
+-----------customer_decorator-------------
+>>> ('super', 'admin')
+[22/Dec/2026 16:09:25] "DELETE /dept/?id=6 HTTP/1.1" 200 54
+```
+
+最后，我们将这套权限装饰器直接复用到角色管理模块 `role/views.py` 中，无需修改原有删除逻辑：在文件顶部导入 `auth_decorator`，并在 `RolesView.delete` 上添加 `@auth_decorator("admin", "super")`，即可让 `teacher`、`student` 等非管理员角色无法调用角色删除接口：
+
+```python
+from utils.customer_decorator import auth_decorator
+```
+
+```python
+class RolesView(View):
+    ...
+    @auth_decorator("admin", "super")
+    def delete(self, request):
+        ...
+```
+
+
+### 补充:全模块权限加固：精准挂载 `@auth_decorator` 角色装饰器
+
+在完成 `utils/customer_decorator.py` 的三层带参装饰器封装后，我们在前期仅给 `DeptView.delete` 和 `RolesView.delete` 挂载的基础上，**将精细化角色权限校验推广到后端全部 8 个业务模块**（`dept`、`role`、`user`、`clazz`、`course`、`student`、`attendance`、`source`），彻底堵住普通账号持有有效 Token 越权增删改查后台管理接口的安全漏洞。
+
+#### 一、全模块权限矩阵与方法分布总览
+
+对照前端动态路由 `src/router/index.js` 中的角色约定（`admin`、`super`、`teacher`、`student`），我们将所有视图方法按“谁能调用”精准划分为三档权限：
+
+| 模块文件 | 允许角色 | 挂载装饰器的方法 | 故意放行（不加装饰器）的方法与原因 |
+| :--- | :--- | :--- | :--- |
+| `dept/views.py` | `admin`、`super` | `dept_one`、`dept_list`、`post`、`put`、`delete` | `get`、`dept_bar_data`：首页柱状图全员可见 |
+| `role/views.py` | `admin`、`super` | `role_one`、`role_list`、`post`、`put`、`delete` | 无（角色管理全员仅管理员可用） |
+| `user/views.py` | `admin`、`super` | `user_one`、`user_add`、`user_page`、`user_state`、`user_edit`、`user_reset_pwd`、`delete` | `get`、`post`、`put`、`user_login`、`user_info`：登录时无 Token，`info` 与后续个人改密全员可用 |
+| `clazz/views.py` | `admin`、`super` | `clazz_one`、`clazz_list`、`clazz_page`、`clazz_add`、`put`、`delete` | `get`、`post` 分发器本身（内部已全覆盖） |
+| `course/views.py` | `admin`、`super` | `course_one`、`course_list`、`post`、`put`、`delete` | `get`、`course_rose_data`：首页专业玫瑰图全员可见 |
+| `student/views.py` | `admin`、`super` | `student_one`、`student_save`、`student_page`、`delete` | `get`、`post`、`student_line_data`（首页折线图）、`student_import` / `student_export`（未带 `X-Token` 请求头） |
+| `attendance/views.py` | `admin`、`super` | `attendance_page`、`attendance_detail`、`attendance_add` | `get`、`post`、`attendance_rate`（首页仪表盘）、`attendance_import` / `attendance_export`（未带 `X-Token` 请求头） |
+| `source/views.py` | `admin`、`super`、`teacher` | `source_token`、`source_add`、`delete` | `get`、`post`、`source_page`、`source_online`、`source_capsule_data`、`publishers`、`put`（资源下载/筛选、在线视频、点击量+1、首页胶囊图均对 `student` 开放） |
+
+---
+
+#### 二、核心改造写法与子方法拆分实践
+
+由于我们的 `auth_decorator` 在 `inner(*args, **kwargs)` 中固定通过 `request = args[1]` 获取请求对象，因此**只要类方法的参数列表是 `(self, request)`**，无论是顶层 HTTP 方法（`post`、`put`、`delete`）还是内部分发子方法（`user_page`、`student_save` 等），都可以直接挂载 `@auth_decorator(...)`。
+
+而当同一个 `get` / `post` / `put` 入口下同时包含“公共接口”和“受限接口”时，**绝对不能把装饰器直接挂在顶层 `get`/`post`/`put` 上**，必须把受限逻辑拆成独立的 `(self, request)` 子方法再加锁。
+
+##### 2.1 系统管理视图：`user/views.py` 拆分高危子方法
+
+在 `user/views.py` 中，`get` 同时负责 `one`（管理员查看编辑用户）和 `info`（全员拉取自身角色），`post` 同时负责 `add`/`page` 和 `login`（未登录时调用），`put` 后续还要承接“个人修改密码”功能。因此我们在文件顶部导入 `auth_decorator` 后，将管理员专属分支全部抽为子方法并加锁：
+
+```python
+from utils.customer_decorator import auth_decorator
+```
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            return self.user_one(request)
+        elif action == 'info':
+            return self.user_info(request)
+
+    @auth_decorator("admin", "super")
+    def user_one(self, request):
+        id = request.GET.get('id')
+        user = User.objects.filter(id=id).values().first()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(user))
+```
+
+同理，在 `post` 中保持 `action == "login"` 畅通，只给 `user_add` 和 `user_page` 加锁：
+
+```python
+    def post(self, request):
+        action = request.GET.get('action')
+        if action == 'page':
+            return self.user_page(request)
+        elif action == 'add':
+            return self.user_add(request)
+        elif action == "login":
+            return self.user_login(request)
+
+    @auth_decorator("admin", "super")
+    def user_add(self, request):
+        user_dict = CustomerUtils.get_params(request)
+        # 设置用户的默认密码
+        user_dict['password'] = hashlib.md5('123456'.encode('utf-8')).hexdigest()
+        try:
+            User(**user_dict).save()
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except IntegrityError as e:
+            print(e)
+            if "user_email" in str(e):
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="邮箱重复"))
+            elif "username" in str(e):
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="用户名重复"))
+```
+
+在 `put` 与 `delete` 中，将 `state`、`edit`、`reset_pwd` 拆成 `user_state`、`user_edit`、`user_reset_pwd` 三个子方法各自挂载 `@auth_decorator("admin", "super")`，为后续在 `put` 中新增个人改密分支 `action == 'personal'` 留出不拦截的入口：
+
+```python
+    def put(self, request):
+        action = request.GET.get('action')
+        if action == 'state':
+            return self.user_state(request)
+        elif action == 'edit':
+            return self.user_edit(request)
+        elif action == 'reset_pwd':
+            return self.user_reset_pwd(request)
+
+    @auth_decorator("admin", "super")
+    def user_state(self, request):
+        dict_params = CustomerUtils.get_params(request)
+        user = User.objects.filter(id=dict_params.get("id")).first()
+        if user.role.role_en in ['admin', 'super']:
+            return CustomerUtils.response_json_data(ResponseResult.failure(message="管理员账户无法禁用"))
+        User.objects.filter(id=dict_params.get("id")).update(**dict_params)
+        return CustomerUtils.response_json_data(ResponseResult.success())
+
+    @auth_decorator("admin", "super")
+    def user_edit(self, request):
+        user_dict = CustomerUtils.get_params(request)
+        try:
+            User.objects.filter(id=user_dict.get("id")).update(**user_dict)
+            return CustomerUtils.response_json_data(ResponseResult.success())
+        except IntegrityError as e:
+            print(e)
+            if "user_email" in str(e):
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="邮箱重复"))
+            elif "username" in str(e):
+                return CustomerUtils.response_json_data(ResponseResult.failure(message="用户名重复"))
+
+    @auth_decorator("admin", "super")
+    def user_reset_pwd(self, request):
+        id_dict = CustomerUtils.get_params(request)
+        User.objects.filter(id=id_dict.get('id')).update(password=hashlib.md5('123456'.encode('utf-8')).hexdigest())
+        return CustomerUtils.response_json_data(ResponseResult.success())
+
+    @auth_decorator("admin", "super")
+    def delete(self, request):
+        # ...原有批量删除逻辑不变
+```
+
+##### 2.2 部门、角色、课程、班级视图：`dept` / `role` / `course` / `clazz`
+
+这几个模块的公共规律是：**只要该视图里混有首页大屏接口（如 `DeptView.get` 里的 `bar`、`CourseView.get` 里的 `rose`），就只给管理子方法（`dept_one`、`dept_list`、`course_one`、`course_list`）加 `@auth_decorator("admin", "super")`，绝不锁死外层 `get`**；其余纯粹用于管理端的 `post`、`put`、`delete`（或内部分页/新增方法）直接加锁：
+
+```python
+# dept/views.py 关键示意
+    @auth_decorator("admin", "super")
+    def dept_one(self, request): ...
+
+    @auth_decorator("admin", "super")
+    def dept_list(self, request): ...
+
+    # dept_bar_data 不加装饰器，全员登录首页均可拉取柱状图
+    def dept_bar_data(self, request): ...
+
+    @auth_decorator("admin", "super")
+    def post(self, request): ...
+
+    @auth_decorator("admin", "super")
+    def put(self, request): ...
+
+    @auth_decorator("super", "admin")
+    def delete(self, request): ...
+```
+
+##### 2.3 学生与考勤视图：`student/views.py` 与 `attendance/views.py`
+
+在 `student/views.py` 中，我们将 `get` 里的编辑回显抽为 `@auth_decorator("admin", "super") def student_one(self, request)`，同时给 `student_save`、`student_page`、`delete` 加上 `@auth_decorator("admin", "super")`：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'one':
+            return self.student_one(request)
+        elif action == 'export':
+            return self.student_export(request)
+        elif action == 'line':
+            return self.student_line_data(request)
+
+    @auth_decorator("admin", "super")
+    def student_one(self, request):
+        student = Student.objects.filter(pk=request.GET.get('id')).values().first()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(student))
+```
+
+在 `attendance/views.py` 中，给 `attendance_page`、`attendance_detail`、`attendance_add` 加上 `@auth_decorator("admin", "super")`，放行 `attendance_rate`（首页出勤率仪表盘）。
+
+##### 2.4 资源中心视图：`source/views.py` 按三角色粒度加锁
+
+在前端路由中，“文件上传”向 `admin`、`super`、`teacher` 开放，“文件下载”和“在线学习”对包括 `student` 在内的全员开放。因此 `source/views.py` 的权限边界与上面不同——**允许老师上传和删除资源，但拦截学生**：
+
+1. 将 `get` 中的获取七牛云上传凭证拆成 `@auth_decorator("admin", "super", "teacher") def source_token(self, request)`；
+2. 给 `source_add` 和 `delete` 挂载 `@auth_decorator("admin", "super", "teacher")`；
+3. **放行** `source_page`（文件上传/下载列表）、`publishers`（下载页发布人筛选）、`source_online`（在线学习视频卡片）、`source_capsule_data`（首页资源分类图）以及 `put`（点击播放浏览量 +1）：
+
+```python
+    @auth_decorator("admin", "super", "teacher")
+    def source_add(self, request):
+        # ...原有入库逻辑不变
+
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'token':
+            return self.source_token(request)
+        elif action == 'publishers':
+            # ...返回去重发布人列表
+        elif action == 'capsule':
+            return self.source_capsule_data(request)
+
+    @auth_decorator("admin", "super", "teacher")
+    def source_token(self, request):
+        token = CustomerUtils.create_qn_token()
+        return CustomerUtils.response_json_data(ResponseResult.success_data(token))
+
+    @auth_decorator("admin", "super", "teacher")
+    def delete(self, request):
+        # ...原有七牛云与数据库联动删除逻辑不变
+```
+
+---
+
+#### 三、权限加锁四大避坑总结
+
+1. **首页大屏全员共用，切勿误锁外层 `get`**：学生账号 `student` 登录后默认跳转到首页仪表盘，会立即并发请求 `dept/?action=bar`、`student/?action=line`、`source/?action=capsule`、`course/?action=rose`、`attendance/?action=rate`。若直接给 `DeptView.get`、`CourseView.get` 等加了管理员装饰器，学生刚进首页就会满屏弹出“权限不足请联系管理员”。
+2. **登录、拉取信息与个人改密必须畅通**：`UserView.post` 包含登录接口 `user_login`（此时还没有 Token），`UserView.get` 包含 `user_info`（所有角色都要拿菜单权限），`UserView.put` 后续要加普通用户“个人修改密码”，因此只能精准锁内部管理员子方法。
+3. **脱离 Axios 的上传/导出接口慎加装饰器**：学生与考勤模块的 Excel 导出使用的是原生 `fetch(...)`、批量导入使用的是 Element UI `<el-upload action="...">`，这两者默认都不会走 `request.js` 请求拦截器去自动附加 `X-Token` 请求头。在前端未补齐 `headers: {'X-Token': ...}` 前，不能给 `*_import` / `*_export` 加 Token 装饰器，否则管理员自己点击导入导出也会被拦成“请重新登录后访问”。
+4. **资源删除与上传要包含 `teacher` 角色**：前端允许 `teacher` 进入“文件上传”页上传或删除课件，若机械地只写 `@auth_decorator("admin", "super")`，会导致老师登录上传页无法拿七牛云 Token 和删自己传的课件，因此资源写入接口统一放行 `("admin", "super", "teacher")`。
+
+### 五、本节架构总结与后续收尾课程预告
+
+#### 5.1 后端双层安全防护回顾（中间件登录认证 + 装饰器角色鉴权）
+
+至此，我们完成了后端安全防护体系的两层防线建设：
+1. **全局登录认证防线（`CustomerLoginMiddleware`）**：在 `process_request` 中放行 `action == "login"` 请求，对其余所有请求强制检查 `X-Token` 是否存在及是否通过 `CustomerUtils.verify_token` 校验，未认证或伪造 Token 统一拦截返回 401，确保访问后台的必须是合法登录用户。
+2. **按钮级角色鉴权防线（`auth_decorator(*arg)`）**：基于开闭原则，通过三层嵌套带参装饰器在不改动原视图业务代码的前提下完成权限增强，从 `args[1]` 提取 `WSGIRequest` 并解析 Token 中的 `role` 与允许角色列表比对，按需挂载在 `DeptView.delete`、`RolesView.delete` 等高危接口上即可实现细粒度越权拦截。
+
+#### 5.2 下节收尾内容预告（邮箱验证码修改密码、宝塔面板安装与部署）
+
+整个项目开发已接近尾声，下节收尾课程将主要围绕以下两部分内容展开：
+1. **邮箱验证码修改密码**：补充密码修改功能模块，实现通过发送邮箱验证码的方式完成密码修改校验。
+2. **宝塔面板安装与生产部署**：对比之前使用过的 Docker 方案，介绍如何采用更简洁的宝塔面板将前后端项目打包部署到 Linux 服务器中；我们可以提前访问宝塔面板下载页面（`bt.cn/new/download.html`），复制其中的通用安装脚本在 Linux 服务器中执行，完成宝塔面板的自动安装以备后续部署使用。
