@@ -32,7 +32,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -49,7 +49,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -76,7 +76,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -155,7 +155,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
+                "file": "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -262,8 +262,7 @@
               "title": "添加笔记属性"
             }
           }
-        ],
-        "currentTab": 1
+        ]
       }
     ],
     "direction": "horizontal",
@@ -285,10 +284,10 @@
       "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "96a68ccaf8d414c5",
+  "active": "49a97576e082ee6a",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/未命名.md",
     "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
+    "最近笔记/录屏笔记/未命名.md",
     "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
     "最近笔记/录屏笔记/未11111.md",
     "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
