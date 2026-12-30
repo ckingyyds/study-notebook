@@ -330,7 +330,7 @@ class AiView(View):
 
 ---
 
-### 三、API Key 凭证创建、messages 四类对话角色与阻塞式接口联调实测（15:46 - 33:20）
+### 三、API Key 凭证创建、messages 四类对话角色与阻塞式接口联调实测
 
 #### 3.1 迁入官方 requests.post 调用骨架与请求地址、请求头解析
 
