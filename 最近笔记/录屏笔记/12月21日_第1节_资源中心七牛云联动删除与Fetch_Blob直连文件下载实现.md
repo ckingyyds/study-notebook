@@ -520,3 +520,273 @@ export default {
 3. 打开本地“下载”目录，使用“Windows 照片查看器”打开 `1797831267320.png`，原图清晰完整显示，证明前端 `fetch` 直连七牛云拉取二进制流 + `response.blob()` + `saveAs(blob, row.key)` 全链路彻底打通（前两页 `88069` KB 的 `.mp4` 视频资源走完全相同的下载逻辑，仅因七牛云测试域名带宽限速导致大文件传输耗时较长，无需重复等待）。
 
 至此，“资源中心”下的**文件上传（含云端双文件联动删除）**与**文件下载（前端直连七牛云 Blob 保存）**两大子模块已全部开发完毕。最后我们点开左侧菜单的 `在线学习`（`http://localhost:9528/#/online/study`，当前仍显示 `没有可观看的视频，等待上传...`），明确下一节课的衔接任务：虽然“在线学习”与“资源中心”共用同一张 `source` 表，但**不能直接复用查询全量资源的 `sourcePage` 接口**——因为资源中心包含文本、图片和视频，而“在线学习”页面只需要筛选加载 `file_type = 'video'` 的视频资源渲染成课程卡片并支持在线播放，这将在下一节通过新增专属后台接口实现。
+
+
+
+
+
+
+
+
+
+
+### 自己补充:文件下载页新增双下拉筛选功能（文件类型 + 发布人）
+
+为了与前面“用户管理”“考勤管理”等页面的交互保持统一，我们给 `资源中心 -> 文件下载` 新增顶部筛选栏，支持按**文件类型**和**发布人**两个维度进行下拉筛选（均为 `<el-select>` 下拉选择，支持单条件清空与一键重置）。
+
+整体联调链路如下：
+
+```
+页面进入 created()
+  ├─▶ getPublishers() ──▶ GET source/?action=publishers ──▶ 渲染“发布人”下拉选项
+  └─▶ sourcePageData() ──▶ POST source/?action=page（带 file_type / publisher）──▶ 后端 Q() 过滤分页返回
+```
+
+---
+
+#### 一、后端：新增筛选分页逻辑与发布人去重接口
+
+打开后端文件 `django_vue_back/source/views.py`，共改动 3 处：
+
+##### 1.1 导入组合查询对象 `Q`
+
+在文件顶部新增 `Q` 的导入，用于动态拼接可选查询条件：
+
+```python
+from .models import Source
+from django.db import IntegrityError
+from django.db.models import Q
+```
+
+##### 1.2 改造 `source_page` 支持按文件类型与发布人过滤
+
+修改 `SourceView.source_page(self, request)` 方法：
+
+```python
+    def source_page(self, request):
+        search_params = CustomerUtils.get_params(request)
+        file_type = (search_params.get('file_type') or '').strip()
+        publisher = (search_params.get('publisher') or '').strip()
+
+        q = Q()
+        if file_type:
+            q &= Q(file_type=file_type)
+        if publisher:
+            q &= Q(publisher=publisher)
+
+        # 查询资源列表
+        sources = Source.objects.filter(q).values()
+        return CustomerUtils.response_page_data(request, sources)
+```
+
+**核心设计要点**：
+- **兼容文件上传页**：`upload.vue` 调用 `sourcePage` 时只传 `{page, size}`，不会传 `file_type` 和 `publisher`。这里用 `(search_params.get('file_type') or '').strip()` 做兜底：没传或为空时 `q` 保持为空条件 `Q()`，`Source.objects.filter(q)` 等价于查询全部数据，不影响上传页。
+- **动态组合条件**：只选文件类型时按 `file_type` 查，只选发布人时按 `publisher` 查，两个都选时通过 `q &= ...` 做“且（AND）”交集筛选。
+
+##### 1.3 在 `get` 方法中新增发布人列表接口 `action=publishers`
+
+修改 `SourceView.get(self, request)`，新增 `publishers` 分支，返回资源表中已出现过的所有不重复发布人：
+
+```python
+    def get(self, request):
+        action = request.GET.get('action')
+        if action == 'token':
+            token = CustomerUtils.create_qn_token()
+            return CustomerUtils.response_json_data(ResponseResult.success_data(token))
+        elif action == 'publishers':
+            publishers = list(
+                Source.objects.exclude(publisher__isnull=True)
+                .exclude(publisher='')
+                .values_list('publisher', flat=True)
+                .distinct()
+                .order_by('publisher')
+            )
+            return CustomerUtils.response_json_data(ResponseResult.success_data(publishers))
+```
+
+**两个关键细节**：
+1. **为什么单独从 `Source` 表查发布人，而不是查 `User` 表？**
+   - 直接从 `source` 表提取，下拉框里只会出现**真正上传过资源**的用户，不会把普通学生账号也混进来；
+   - 接口归属在 `source/` 下，后续即使给 `user/` 加上管理员权限拦截，学生账号访问下载页拉取发布人下拉列表时也不会报无权限。
+2. **为什么一定要加 `.order_by('publisher')`？**
+   - 因为 `Source` 模型的 `Meta` 中配置了默认排序 `ordering = ['-id']`。在 Django + MySQL 里，如果只写 `.values_list('publisher', flat=True).distinct()` 而不覆盖排序，生成的 SQL 会把 `id` 一并带入排序字段导致**去重失效**；加上 `.order_by('publisher')` 后就能正常去重。
+
+---
+
+#### 二、前端接口层：导出 `sourcePublishers`
+
+打开前端文件 `vue_admin_2617/src/api/source/index.js`，在末尾追加一行发布人下拉选项接口：
+
+```javascript
+import instance from '@/utils/request'
+
+//资源列表查询 Promise
+export const sourcePage = (formdata) => instance.post('source/?action=page', formdata)
+export const getQiNiuToken = () => instance.get('source/?action=token')
+export const sourceAdd = (formData) => instance.post('source/?action=add', formData)
+export const sourceDelete = (id)=>instance.delete('source/?action=delete',{params:{id:id}})
+export const sourceOnline = (formdata) => instance.post('source/?action=online', formdata)
+export const sourcePublishers = () => instance.get('source/?action=publishers')
+```
+
+---
+
+#### 三、前端下载页：补齐下拉搜索栏、状态与方法
+
+打开前端文件 `vue_admin_2617/src/views/template/download.vue`，按 `<template>` -> `<script>` -> `<style>` 三部分改造。
+
+##### 3.1 `<template>` 顶部新增搜索区域
+
+在 `<div class="box">` 内、`<el-table>` 正上方插入内联搜索表单（样式结构与 `user/index.vue`、`attendance/index.vue` 一致）：
+
+```html
+    <!-- 搜索区域 -->
+    <div class="search">
+      <el-form :inline="true" :model="searchForm" class="demo-form-inline" ref="ruleForm">
+        <el-form-item label="文件类型" prop="file_type">
+          <el-select v-model="searchForm.file_type" placeholder="请选择文件类型" clearable>
+            <el-option
+              v-for="item in fileTypeOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="发布人" prop="publisher">
+          <el-select v-model="searchForm.publisher" placeholder="请选择发布人" clearable>
+            <el-option
+              v-for="item in publisherOptions"
+              :key="item"
+              :label="item"
+              :value="item"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="onSubmit">查询</el-button>
+          <el-button type="primary" @click="resetForm('ruleForm')">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </div>
+```
+
+**模板细节说明**：
+- `prop="file_type"` 和 `prop="publisher"` 必须写上，否则点击“重置”调用 `this.$refs['ruleForm'].resetFields()` 时无法清空对应字段。
+- 下拉框加上 `clearable`，鼠标移入后可点击右侧小叉单独清空某一个条件。
+
+##### 3.2 `<script>` 完整逻辑
+
+1. 顶部补充导入 `sourcePublishers`；
+2. `data()` 中新增 `searchForm`、固定的 `fileTypeOptions`（与上传页 5 种类型一一对应）以及动态拉取的 `publisherOptions`；
+3. `methods` 中新增 `onSubmit()`、`resetForm(formName)`、`getPublishers()`，并在 `sourcePageData()` 中传入筛选参数；
+4. `created()` 中同时调用 `this.getPublishers()` 和 `this.sourcePageData()`。
+
+完整 `<script>` 源码如下：
+
+```javascript
+<script>
+import { sourcePage, sourcePublishers } from '@/api/source'
+import {qnServer} from '@/settings'
+import {saveAs} from 'file-saver'
+export default {
+  name: 'index',
+  data() {
+    return {
+      tableData: [],
+      currentPage: 1,
+      pageSizes: [5, 10, 15, 20],
+      pageSize: 5,
+      total: 0,
+      searchForm: {
+        file_type: '',
+        publisher: ''
+      },
+      fileTypeOptions: [
+        { label: '视频', value: 'video' },
+        { label: '文本', value: 'text' },
+        { label: '压缩包', value: 'zip' },
+        { label: '图片', value: 'picture' },
+        { label: '其它', value: 'other' }
+      ],
+      publisherOptions: []
+    }
+  },
+  methods: {
+    async download(row) {
+      const response = await fetch(qnServer + row.key)
+      if (!response.ok) {
+        this.$message.error('文件不存在或七牛云外链异常')
+        return
+      }
+      const blob = await response.blob()
+      saveAs(blob, row.key)
+    },
+    handleSizeChange(val) {
+      this.pageSize = val
+      this.sourcePageData()
+    },
+    handleCurrentChange(val) {
+      this.currentPage = val
+      this.sourcePageData()
+    },
+
+    onSubmit() {
+      this.currentPage = 1
+      this.sourcePageData()
+    },
+    resetForm(formName) {
+      this.$refs[formName].resetFields()
+      this.currentPage = 1
+      this.sourcePageData()
+    },
+    getPublishers() {
+      sourcePublishers().then(res => {
+        this.publisherOptions = res.data || []
+      })
+    },
+    sourcePageData() {
+      sourcePage({
+        page: this.currentPage,
+        size: this.pageSize,
+        file_type: this.searchForm.file_type,
+        publisher: this.searchForm.publisher
+      }).then(res => {
+        let { total, table_data } = res.data
+        this.total = total
+        this.tableData = table_data
+      })
+    }
+  },
+  created() {
+    this.getPublishers()
+    this.sourcePageData()
+  }
+}
+</script>
+```
+
+**为什么要把 `this.currentPage = 1` 写在 `onSubmit()` 和 `resetForm()` 里？**
+假设我们原本停留在第 2 页，此时筛选出一个只有 2 条数据的类型（总计只有 1 页）；如果不把页码重置回第 1 页，前端就会拿 `page=2` 去请求后端，页面会显示异常或停在旧页码。每次查询和重置先归回第 1 页是分页筛选的标准写法。
+
+##### 3.3 `<style>` 调整容器边距并添加搜索栏分割线
+
+去掉原先 `.box` 顶部多余的 `margin-top: 50px;`，补充与其它管理页一致的 `.search` 底部灰线：
+
+```scss
+<style scoped lang="scss">
+.box {
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.search {
+  border-bottom: 1px solid #cccccc;
+  margin-bottom: 15px;
+}
+
+.btn {
+  margin-bottom: 10px;
+}
+</style>
+```
