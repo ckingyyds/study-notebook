@@ -92,8 +92,7 @@
               "title": "12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划"
             }
           }
-        ],
-        "currentTab": 2
+        ]
       }
     ],
     "direction": "vertical"
@@ -172,7 +171,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
+                "file": "最近笔记/django框架.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -297,11 +296,11 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "c6b40fe70198dd01",
+  "active": "80775c90e66b3015",
   "lastOpenFiles": [
+    "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
     "最近笔记/录屏笔记/12月21日_第1节_资源中心七牛云联动删除与Fetch_Blob直连文件下载实现.md",
     "最近笔记/django框架.md",
-    "最近笔记/录屏笔记/12月21日_第2节_在线学习视频卡片渲染弹窗播放与浏览量统计及大模型选型导学.md",
     "最近笔记/录屏笔记/12月21日_第3节_Django对接七牛云DeepSeek大模型与角色提示词及Stream流式解析.md",
     "最近笔记/录屏笔记/12月21日_第4节_StreamingHttpResponse与yield流式响应闭环及工具挂载与项目收官规划.md",
     "笔记大全(备份)/其他技术/git简单使用.md",
