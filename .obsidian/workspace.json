@@ -74,24 +74,9 @@
               "icon": "lucide-file",
               "title": "12月22日_第3节_认证中间件完善与自定义权限装饰器封装"
             }
-          },
-          {
-            "id": "ffbfbff377822509",
-            "type": "leaf",
-            "state": {
-              "type": "markdown",
-              "state": {
-                "file": "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
-                "mode": "source",
-                "source": false,
-                "backlinks": false
-              },
-              "icon": "lucide-file",
-              "title": "12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建"
-            }
           }
         ],
-        "currentTab": 4
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -153,7 +138,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -299,7 +285,7 @@
       "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "ffbfbff377822509",
+  "active": "96a68ccaf8d414c5",
   "lastOpenFiles": [
     "最近笔记/录屏笔记/未命名.md",
     "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
