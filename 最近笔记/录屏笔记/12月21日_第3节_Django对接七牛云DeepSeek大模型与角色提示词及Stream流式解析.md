@@ -1,39 +1,9 @@
-### 第3节：Django 对接七牛云 DeepSeek 大模型、角色提示词与 Stream 流式解析
-
-#### 本节推进脉络总览
-
-在完成前序“资源中心”与“在线学习”模块的文件上传、下载及视频播放业务后，本节正式切入后台管理系统的 **AI 智能问答**模块（`00:00` → `46:08`）。我们先明确企业业务系统嵌入大模型的技术路线，随后依托七牛云 AI 大模型平台提供的 OpenAI 兼容接口，走通从前端原生 `fetch` 请求改造、Django `ai` 应用搭建、API Key 凭证签发、四类对话角色（`system` / `user` / `assistant` / `tool`）设定，到阻塞式响应结构拆解与双端 `stream` 流式 SSE 数据帧逐行解码的完整链路，为下一节通过 `StreamingHttpResponse` 将流式分块实时回推前端做好准备。
-
-```
-[前端 src/views/ai/index.vue]
-  │  导入 uploadServer ('http://localhost:8000')
-  │  原生 fetch POST '/ai/'  ──► JSON 请求体: { prompt: q, stream: true }
-  │  (绕过 Axios JSON 响应拦截器，预留 reader.read() + while(true) 解析 SSE 帧直至 [DONE])
-  ▼
-[Django 后端 django_vue_back2617]
-  ├─ 应用与路由初始化: startapp ai ─► INSTALLED_APPS 注册 "ai" ─► path("ai/", AiView.as_view())
-  ├─ 参数提取: q = CustomerUtils.get_params(request).get("prompt")
-  ├─ 阶段一（阻塞式联调）: payload["stream"] = False
-  │    └─ requests.post("https://api.qnaigc.com/v1/chat/completions", json=payload, headers=headers)
-  │    └─ 逐层解构 response.json()["choices"][0]["message"]["content"]，对比 system 角色提示词效果
-  └─ 阶段二（双端流式解析）: payload["stream"] = True + requests.post(..., stream=True)
-       └─ 排错 iter_row / iter_rows ─► 修正为 for chunk in response.iter_lines(): chunk.decode("utf-8")
-       └─ 剖析三段 SSE 帧: reasoning_content（思考链）─► content（正式回答）─► data: [DONE]
-       └─ 引入 from django.http import StreamingHttpResponse，衔接下节生成器流式回推
-```
-
-| 阶段划分 | 时间区间 | 核心技术动作与交付成果 |
-| :--- | :--- | :--- |
-| **九、模型广场选型与 `ai` 应用初始化** | `00:00 - 06:42` | 对比云端 API 与本地部署优劣；在七牛云模型广场选定 `deepseek/deepseek-v4-flash-20260731` 并解读示例代码；创建 Django `ai` 应用、精简无用文件、注册 `"ai"` 与挂载 `path("ai/", AiView.as_view())`。 |
-| **十、前端 `fetch` 改造与流式交互原理** | `06:43 - 15:45` | 解析 `src/views/ai/index.vue` 采用原生 `fetch` 的原因；导入 `uploadServer` 并放开 `/ai/` 请求代码；排查误触历史命令重复执行 `startapp ai` 的冲突报错；辨析流式（打字机效果）与阻塞式响应；在 `AiView.post` 中提取 `prompt`。 |
-| **十一、API Key、对话角色与阻塞式实测** | `15:46 - 33:20` | 迁入官方 `requests.post` 代码；在七牛云控制台创建 `ai2617` API Key 并掌握限额、掩码与禁用删除规则；拆解 `messages` 四类角色与 `system` 收窄知识域机制；实测阻塞式返回结构并对比定制身份（“大聪明”）与通用助手的回复差异。 |
-| **十二、双端 `stream` 开启与 SSE 帧剖析** | `33:21 - 46:08` | 同步开启 `payload["stream"] = True` 与 `requests.post(..., stream=True)`；排查 `AttributeError: 'Response' object has no attribute 'iter_rows'` 并修正为 `iter_lines()` + `.decode("utf-8")`；拆解 `reasoning_content`、`content` 与 `[DONE]` 帧结构，导入 `StreamingHttpResponse`。 |
 
 ---
 
-#### 九、七牛云 AI 模型广场接入示例解读与 Django ai 应用路由初始化（00:00 - 06:42）
+### 一、七牛云 AI 模型广场接入示例解读与 Django ai 应用路由初始化
 
-##### 9.1 企业级业务嵌入 AI 问答的架构定位与云端 vs 本地模型选型
+#### 1.1 企业级业务嵌入 AI 问答的架构定位与云端 vs 本地模型选型
 
 在实际企业项目（如教务管理、考勤与成绩管理平台）中嵌入 AI 问答模块，最终目标并非仅仅放一个脱离业务的通用聊天框，而是让大模型能够围绕**当前系统的业务上下文**回答问题、执行统计任务。例如在考勤或成绩管理场景下，用户只需用自然语言输入“帮我统计某班级某学生本月的出勤情况”，AI 模块就能调用系统内部的数据查询工具完成检索与汇总。
 
@@ -50,7 +20,7 @@
 
 由于前序资源中心模块已经接入了七牛云平台，而七牛云控制台内同样集成了 **AI 大模型平台**（聚合了多家主流厂商模型并提供统一的接入网关），我们可以直接复用七牛云账号体系完成大模型对接。
 
-##### 9.2 七牛云 AI 模型广场检索 DeepSeek-V4-Flash 与 OpenAI 兼容示例代码解读
+#### 1.2 七牛云 AI 模型广场检索 DeepSeek-V4-Flash 与 OpenAI 兼容示例代码解读
 
 进入七牛云控制台的 **AI 大模型平台 -> 模型服务 -> 模型广场**（`https://portal.qiniu.com/ai-inference/model`），可以看到平台内提供了丰富的在线模型卡片，包括 `DeepSeek-V4.1-Flash-1214`、`DeepSeek-V4-Flash-20260731`、`GLM-5.2`、`Kimi-K2.7-Code`、`Doubao` 等系列。
 
@@ -113,7 +83,7 @@ print(response.json())
 
 与前序七牛云对象存储上传、删除文件直接参考官方 SDK 示例代码的思路一致，这里官方已经给出了完整的 Python HTTP 调用模板，我们只需在 Django 后端新建专门的 `ai` 业务模块承载并改造这段请求逻辑即可。
 
-##### 9.3 创建 Django ai 应用、精简目录、注册 INSTALLED_APPS 与挂载路由
+#### 1.3 创建 Django ai 应用、精简目录、注册 INSTALLED_APPS 与挂载路由
 
 前端工程中已经预置了“AI问答 -> DeepSeek”视图页面（`src/views/ai/index.vue`），为了在后端与之呼应，我们先回到 PyCharm 中的 `django_vue_back2617` 项目创建 `ai` 子应用。
 
@@ -197,9 +167,9 @@ urlpatterns = [
 
 ---
 
-#### 十、前端 ai/index.vue 原生 fetch 请求改造与流式 vs 阻塞式交互原理（06:43 - 15:45）
+### 二、前端 ai/index.vue 原生 fetch 请求改造与流式 vs 阻塞式交互原理（06:43 - 15:45）
 
-##### 10.1 剖析前端 ai/index.vue 为何放弃封装的 Axios 改用原生 fetch
+#### 2.1 剖析前端 ai/index.vue 为何放弃封装的 Axios 改用原生 fetch
 
 切换到前端工程 `src/views/ai/index.vue`，查看 `methods` 中的 `async send()` 方法。在初始模板中，`try { ... }` 块内的请求与流式读取代码处于整体注释状态：
 
@@ -248,7 +218,7 @@ urlpatterns = [
 1. **绕过 Axios 统一拦截器的固定 JSON 校验**：项目中封装的 Axios 请求/响应拦截器是针对常规 CRUD 业务设计的（默认等待一次完整的 JSON 对象 `{ code: 200, data: ... }` 返回并执行状态码拦截）。而大模型问答走的是持续推送文本分块的 SSE（Server-Sent Events）数据流，并不是单个常规业务 JSON 响应包，无需也不宜经过原有的响应拦截器处理。
 2. **原生支持 `ReadableStream` 逐块读取**：浏览器环境下原生 `fetch` 返回的 `resp.body` 天然是 `ReadableStream` 流对象，可以直接调用 `resp.body.getReader()` 配合 `TextDecoder('utf-8')` 在 `while (true)` 循环中边接收边解码渲染。
 
-##### 10.2 导入 uploadServer、放开 fetch 请求代码与接口路径改造
+#### 2.2 导入 uploadServer、放开 fetch 请求代码与接口路径改造
 
 将 `try` 块中被注释的 `fetch` 与流式解析代码全部取消注释后，我们只需重点调整两处核心配置（后续的 SSE 分块解码拼接逻辑模板已经完备，无需手写改动）：
 
@@ -316,7 +286,7 @@ export default {
 - **请求头声明**：`headers: {'Content-Type': 'application/json'}`，声明前端携带的参数格式为 JSON。
 - **请求体序列化**：`body: JSON.stringify({prompt: q, stream: true})`。原生 `fetch` 不会像 Axios 那样自动把 JavaScript 对象序列化为 JSON 字符串，因此必须显式调用 `JSON.stringify(...)` 转换。其中 `q` 来自页面输入框双向绑定的 `this.contentVal`（即用户输入的提问文本），挂载在键名 `prompt`（提示词，键名本身只是前后端约定的字段标识，后端按同名键提取即可）下；`stream: true` 表示期望流式返回（我们后端后续固定按流式实现，因此前端该布尔标记带不带均不影响主逻辑）。
 
-##### 10.3 启动后端排错实录：误触历史命令重复执行 startapp ai 引发冲突
+#### 2.3 启动后端排错实录：误触历史命令重复执行 startapp ai 引发冲突
 
 前端页面登录准备查看 AI 问答界面时，发现后端服务尚未运行。切回 PyCharm 终端准备启动服务时，若直接按方向键“上”调取上一条历史命令回车，会误将刚才执行过的 `python manage.py startapp ai` 再次运行一遍，终端随即抛出如下错误（`10:50 - 11:41`）：
 
@@ -334,7 +304,7 @@ python manage.py runserver
 
 服务输出 `System check identified no issues (0 silenced).` 并监听 `http://127.0.0.1:8000/`，前端即可正常登录进入“AI问答 -> DeepSeek”聊天界面。
 
-##### 10.4 流式响应（打字机效果）vs 阻塞式响应的交互体验对比与 SSE 循环读取机制
+#### 2.4 流式响应（打字机效果）vs 阻塞式响应的交互体验对比与 SSE 循环读取机制
 
 在大模型问答应用中，后端向前端返回生成内容有两种截然不同的传输模式：
 
@@ -348,7 +318,7 @@ python manage.py runserver
 1. **`while (true)` 持续拉取流分块**：由于流式响应会源源不断地输出多帧数据，前端开启 `while (true)` 循环反复调用 `await reader.read()` 读取字节流，直到流彻底关闭（`if (done) break;`）。
 2. **识别 `[DONE]` 结束哨兵**：按 OpenAI 兼容的 SSE 协议规范，每一行有效数据均以 `'data: '` 开头（`l.startsWith('data: ')`），截取掉前 6 个字符（`const txt = l.slice(6)`）后，当模型回答彻底结束时，服务端会发送最后一帧 `data: [DONE]`。前端判断 `if (txt === '[DONE]') return;` 即跳过 JSON 解析；否则执行 `JSON.parse(txt)` 取出增量文本 `obj.choices[0]?.delta?.content || ''`，累加到 `full` 字符串并通过 `this.$set(this.talkList, aiIdx, ...)` 实时刷新聊天气泡，从而呈现平滑的打字机效果。
 
-##### 10.5 后端 AiView.post 提取前端 JSON 请求体中的 prompt 用户问题
+#### 2.5 后端 AiView.post 提取前端 JSON 请求体中的 prompt 用户问题
 
 确认前端发送的是 `POST` 请求且 JSON 请求体携带 `{prompt: q, stream: true}` 后，我们回到后端 `ai/views.py` 编写 `post` 方法。
 
@@ -370,9 +340,9 @@ class AiView(View):
 
 ---
 
-#### 十一、API Key 凭证创建、messages 四类对话角色与阻塞式接口联调实测（15:46 - 33:20）
+### 三、API Key 凭证创建、messages 四类对话角色与阻塞式接口联调实测（15:46 - 33:20）
 
-##### 11.1 迁入官方 requests.post 调用骨架与请求地址、请求头解析
+#### 3.1 迁入官方 requests.post 调用骨架与请求地址、请求头解析
 
 切换到七牛云模型广场的 `DeepSeek-V4-Flash-20260731` 详情抽屉，点击 Python 示例代码右上角的“复制代码”，将其粘贴到 `ai/views.py` 的 `AiView.post` 方法中，并将 `import requests` 移至文件顶部统一管理。我们先逐项梳理请求地址与请求头的作用：
 
@@ -382,7 +352,7 @@ class AiView(View):
    - `"Content-Type": "application/json"`：声明向大模型网关发送的请求载荷 `payload` 为 JSON 格式（配合 `requests.post(url, json=payload, ...)` 自动完成序列化）。
    - `"Authorization": "Bearer <API_KEY>"`：**用户身份识别与计费凭证**。正如调用七牛云对象存储上传文件必须携带签名 Token 一样，在线大模型 API 属于按 Token 消耗计费的商业服务，网关必须通过 `Authorization` 请求头校验调用者身份并从对应账户扣费。
 
-##### 11.2 七牛云控制台创建 API Key（ai2617）及限额、掩码与禁用删除生命周期
+#### 3.2 七牛云控制台创建 API Key（ai2617）及限额、掩码与禁用删除生命周期
 
 为了获取 `<API_KEY>` 凭证，在模型详情抽屉切回 **API 接入** 页签，点击 **前往 API Key 管理**（或从左侧导航栏进入 **接入管理 -> API Key**，地址为 `https://portal.qiniu.com/ai-inference/api-key`）：
 
@@ -398,7 +368,7 @@ class AiView(View):
 > [!IMPORTANT]
 > **API Key 安全脱敏与工程规范**：API Key 直接关联云账户计费额度，严禁写入前端 Vue/JS 代码，也严禁将真实明文密钥提交至公开 Git 仓库。下文所有后端代码块中的密钥统一脱敏表示为 `"Bearer sk-xxxxxxxxxxxxxxxxxxxxxxxx"`（七牛云网关对标准 `"Bearer sk-..."` 及省略 `Bearer ` 前缀的写法均兼容，工程中推荐保留符合 OpenAI 规范的 `"Bearer "` 前缀，生产环境建议从环境变量或独立的私密配置中读取）。
 
-##### 11.3 拆解 payload 载荷与 messages 上下文中的四类对话角色（system / user / assistant / tool）
+#### 3.3 拆解 payload 载荷与 messages 上下文中的四类对话角色（system / user / assistant / tool）
 
 拿到身份凭证后，我们重点拆解发送给大模型的请求体载荷 `payload` 中的三大核心键：
 
@@ -463,7 +433,7 @@ class AiView(View):
         print(">>>>", response.json())
 ```
 
-##### 11.4 阻塞式请求联调、逐层解构 choices[0]['message']['content'] 与角色提示词对比实测
+#### 3.4 阻塞式请求联调、逐层解构 choices[0]['message']['content'] 与角色提示词对比实测
 
 确认 Django 服务正在运行，切到浏览器前端 `http://localhost:9528/#/ai/deepseek` 页面刷新，在底部输入框输入 **`你好`** 并点击发送。
 
@@ -538,16 +508,16 @@ class AiView(View):
 
 ---
 
-#### 十二、开启双端 stream 流式请求、iter_lines 排错与 SSE 思考回答帧剖析（33:21 - 46:08）
+### 四、开启双端 stream 流式请求、iter_lines 排错与 SSE 思考回答帧剖析（33:21 - 46:08）
 
-##### 12.1 双端同步开启流式开关：payload['stream'] = True 与 requests.post(..., stream=True)
+#### 4.1 双端同步开启流式开关：payload['stream'] = True 与 requests.post(..., stream=True)
 
 要让 Django 后端以流式方式从七牛云大模型网关逐块接收生成结果，**必须在两个层面同步开启 `stream` 开关**，缺一不可：
 
 1. **大模型协议层（`payload` 载荷）**：将 `payload` 中的 `"stream": False` 改为 **`"stream": True`**，告知远端 DeepSeek 模型推理引擎采用 SSE 流式协议边生成边推送，而非等待全文生成后打包成单个 JSON。
 2. **HTTP 客户端层（Python `requests.post`）**：在 `requests.post(...)` 调用中显式增加参数 **`stream=True`**。若不开启该参数，`requests` 模块默认仍会阻塞等待服务端把整个 HTTP 响应流全部传输关闭后才返回 `response` 对象；开启 `stream=True` 后，一旦远端大模型产生首帧响应头，客户端立即拿到一个**可遍历（Iterable）的流式 `response` 连接对象**，并可持续读取后续到达的数据块直至输出结束，原有的 `response.json()["choices"]...` 一次性解析写法随之注释停用。
 
-##### 12.2 流式遍历排错实录：从误写 iter_row / iter_rows 报错定位到 iter_lines()
+#### 4.2 流式遍历排错实录：从误写 iter_row / iter_rows 报错定位到 iter_lines()
 
 将 `response` 切换为流式对象后，我们需要使用 `for` 循环逐行遍历大模型推回的数据块。在实际编写时，如果凭记忆联想到按“行”遍历而误写为 `response.iter_row()` 或 `response.iter_rows()`（`34:55 - 40:35`）：
 
@@ -588,7 +558,7 @@ b''
 1. 每收到一点增量生成结果，`iter_lines()` 就会立刻产出一帧并打印，无需等到整段回答结束。
 2. 由于 `chunk` 默认是 `b'...'` 形式的原始二进制 `bytes` 对象，其中的中文字符均显示为 `\xe6\x88\x91...` 形式的 UTF-8 十六进制字节转义序列，直观可读性较差；同时由于 SSE 标准帧与帧之间以双换行 `\n\n` 分隔，`iter_lines()` 每读完一行 `data: ...` 后还会交替读出一行空字节串 `b''`。
 
-##### 12.3 UTF-8 解码与 SSE 数据帧三阶段剖析（reasoning_content 思考链 → content 正式回答 → [DONE]）
+#### 4.3 UTF-8 解码与 SSE 数据帧三阶段剖析（reasoning_content 思考链 → content 正式回答 → [DONE]）
 
 为了看清每一帧携带的真实中文文本，我们对遍历出的 `chunk` 调用 **`.decode("utf-8")`** 进行 UTF-8 解码：
 
@@ -652,7 +622,7 @@ data: [DONE]
 | **3. 正式回答阶段** | **`"content"`** 开始携带非空词元（`"你好"` → `"，"` → `"我是大聪明，"`...） | 思考完毕后进入正式作答，每次推送一个词或标点，前端累加 `full += delta` 并通过 `this.$set` 实时触发打字机渲染。 |
 | **4. 统计收尾与结束哨兵** | `"finish_reason": "stop"` 统计帧 + 末尾 **`data: [DONE]`** | 倒数第二帧给出 `"finish_reason": "stop"` 及本次 `usage` Token 账单；最后一帧固定输出纯文本 `data: [DONE]`，正好匹配前端 `l.slice(6) === '[DONE]'` 的结束判断！ |
 
-##### 12.4 为何常规 HttpResponse 无法承载流式推送及引入 StreamingHttpResponse 铺垫
+#### 4.4 为何常规 HttpResponse 无法承载流式推送及引入 StreamingHttpResponse 铺垫
 
 至此，我们已经实现了“**大模型网关 ──(流式)──► Django 后端**”这一半链路；但整个链路还有最后一步尚未闭合——“**Django 后端 ──(流式)──► Vue 前端**”。
 
