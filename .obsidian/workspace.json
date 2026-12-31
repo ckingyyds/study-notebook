@@ -25,57 +25,75 @@
             }
           },
           {
-            "id": "96a68ccaf8d414c5",
+            "id": "dea1fa3a0e6df227",
             "type": "leaf",
             "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
-                "mode": "source",
+                "file": "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
               "pinned": true,
               "icon": "lucide-file",
-              "title": "12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建"
+              "title": "12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装"
             }
           },
           {
-            "id": "49a97576e082ee6a",
+            "id": "df763a849647991e",
             "type": "leaf",
             "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
-                "mode": "source",
+                "file": "最近笔记/录屏笔记/12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
               "pinned": true,
               "icon": "lucide-file",
-              "title": "12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建"
+              "title": "12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环"
             }
           },
           {
-            "id": "85d8220ca706c207",
+            "id": "3261a0c913897f68",
             "type": "leaf",
             "pinned": true,
             "state": {
               "type": "markdown",
               "state": {
-                "file": "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
-                "mode": "source",
+                "file": "最近笔记/录屏笔记/12月23日_第3节_宝塔面板初始化与前端Vue项目Nginx上线部署.md",
+                "mode": "preview",
                 "source": false,
                 "backlinks": false
               },
               "pinned": true,
               "icon": "lucide-file",
-              "title": "12月22日_第3节_认证中间件完善与自定义权限装饰器封装"
+              "title": "12月23日_第3节_宝塔面板初始化与前端Vue项目Nginx上线部署"
+            }
+          },
+          {
+            "id": "238909288bde72ac",
+            "type": "leaf",
+            "pinned": true,
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "最近笔记/录屏笔记/12月23日_第4节_Django后端宝塔部署全链路联调与项目总结.md",
+                "mode": "preview",
+                "source": false,
+                "backlinks": false
+              },
+              "pinned": true,
+              "icon": "lucide-file",
+              "title": "12月23日_第4节_Django后端宝塔部署全链路联调与项目总结"
             }
           }
-        ]
+        ],
+        "currentTab": 1
       }
     ],
     "direction": "vertical"
@@ -137,7 +155,8 @@
       }
     ],
     "direction": "horizontal",
-    "width": 200
+    "width": 200,
+    "collapsed": true
   },
   "right": {
     "id": "ec6b0fba11e9ed7d",
@@ -153,7 +172,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/django框架.md",
+                "file": "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -282,14 +301,14 @@
       "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "40fb8ea26f911339",
+  "active": "dea1fa3a0e6df227",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
     "最近笔记/录屏笔记/12月23日_第3节_宝塔面板初始化与前端Vue项目Nginx上线部署.md",
     "最近笔记/录屏笔记/12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环.md",
-    "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
     "最近笔记/录屏笔记/12月23日_第4节_Django后端宝塔部署全链路联调与项目总结.md",
+    "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
     "最近笔记/django框架.md",
+    "最近笔记/录屏笔记/12月22日_第3节_认证中间件完善与自定义权限装饰器封装.md",
     "最近笔记/录屏笔记/12月22日_第2节_原生SQL关联统计部门人数与登录认证中间件搭建.md",
     "最近笔记/录屏笔记/12月22日_第1节_DataV可视化组件集成与首页仪表盘静态搭建.md",
     "最近笔记/录屏笔记/未命名.md",
