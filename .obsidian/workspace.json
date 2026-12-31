@@ -32,7 +32,7 @@
               "type": "markdown",
               "state": {
                 "file": "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
-                "mode": "preview",
+                "mode": "source",
                 "source": false,
                 "backlinks": false
               },
@@ -93,7 +93,7 @@
             }
           }
         ],
-        "currentTab": 1
+        "currentTab": 2
       }
     ],
     "direction": "vertical"
@@ -172,7 +172,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
+                "file": "最近笔记/录屏笔记/12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环.md",
                 "followCursor": true,
                 "showSearch": false,
                 "searchQuery": ""
@@ -301,10 +301,10 @@
       "nutstore-sync:打开 Chatbox": false
     }
   },
-  "active": "dea1fa3a0e6df227",
+  "active": "df763a849647991e",
   "lastOpenFiles": [
-    "最近笔记/录屏笔记/12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环.md",
     "最近笔记/录屏笔记/12月23日_第1节_个人邮箱验证码改密前后端联调与邮件发送封装.md",
+    "最近笔记/录屏笔记/12月23日_第2节_Redis缓存验证码集成与个人密码修改全链路闭环.md",
     "最近笔记/django框架.md",
     "最近笔记/录屏笔记/12月23日_第3节_宝塔面板初始化与前端Vue项目Nginx上线部署.md",
     "最近笔记/录屏笔记/12月23日_第4节_Django后端宝塔部署全链路联调与项目总结.md",
